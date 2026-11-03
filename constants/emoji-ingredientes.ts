@@ -127,9 +127,9 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   vinagre: "🍶",
   salsa: "🥫",
   mole: "🥫",
-  mayonesa: "🥫",
-  mostaza: "🥫",
-  ketchup: "🥫",
+  mayonesa: "🥣", 
+   mostaza: "🌭", 
+    ketchup: "🍅",
   sriracha: "🌶️",
   miel: "🍯",
 
@@ -139,6 +139,13 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   te: "🍵",
   jugo: "🧃",
   chocolate: "🍫",
+    consome: "🍜",
+  fondo_res: "🥩",
+  hoja_maguey: "🌿",
+  dashi: "🍵",
+  
+  
+
 };
 
 /**

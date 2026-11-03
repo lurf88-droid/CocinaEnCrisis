@@ -375,97 +375,81 @@ const subirPresupuesto = () => {
           POTENCIAL
       ================================================= */}
 
+      {/* =================================================
+          POTENCIAL / ESTADO INTELIGENTE
+      ================================================= */}
 
       {ingredientes.length > 0 && (
-
         <View style={styles.potentialCard}>
-
-
+          
           <View style={styles.potentialHeader}>
-
-
-            <View>
-
+            <View style={{ flex: 1, paddingRight: 10 }}>
               <AppText style={styles.sectionEyebrow}>
-                POTENCIAL DE TU DESPENSA
+                {porcentajePotencial > 0 ? 'POTENCIAL DE TU DESPENSA' : 'ESTADO DE TU DESPENSA'}
               </AppText>
-
               <AppText style={styles.potentialTitle}>
                 {recetasListas.length > 0
                   ? 'Ya tienes opciones reales'
-                  : 'Todavía podemos desbloquear más'}
+                  : estadisticas.casiListas > 0
+                    ? 'Estás a un paso de cocinar'
+                    : 'Faltan combinar ingredientes'}
               </AppText>
-
             </View>
-
-
-            <View style={styles.potentialPercentWrap}>
-
-              <AppText style={styles.potentialPercent}>
-                {porcentajePotencial}%
-              </AppText>
-
-            </View>
-
-
+            
+            {/* Solo mostramos el porcentaje si es mayor a 0 */}
+            {porcentajePotencial > 0 && (
+              <View style={styles.potentialPercentWrap}>
+                <AppText style={styles.potentialPercent}>
+                  {porcentajePotencial}%
+                </AppText>
+              </View>
+            )}
           </View>
 
-
-          <View style={styles.progressTrack}>
-
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width:
-                    `${porcentajePotencial}%`,
-                },
-              ]}
-            />
-
-          </View>
-
+          {/* Si hay progreso, mostramos la barra. Si es 0, mostramos un consejo */}
+          {porcentajePotencial > 0 ? (
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${porcentajePotencial}%` },
+                ]}
+              />
+            </View>
+          ) : (
+            <AppText style={{ color: '#A98C74', fontSize: 12, marginTop: 8, lineHeight: 18 }}>
+              {estadisticas.casiListas > 0 
+                ? "Te falta muy poco. Revisa la sección de 'Compra estratégica' para ver qué ingrediente te desbloquea recetas."
+                : "Tus ingredientes actuales no forman una receta completa. Prueba agregando más variedad a tu despensa."}
+            </AppText>
+          )}
 
           <View style={styles.potentialFooter}>
-
-
             <View style={styles.potentialMiniItem}>
-
               <MaterialCommunityIcons
                 name="check-circle-outline"
                 size={17}
                 color="#8FB276"
               />
-
               <AppText style={styles.potentialMiniText}>
                 {recetasListas.length} para cocinar
               </AppText>
-
             </View>
 
-
             <View style={styles.potentialMiniItem}>
-
               <MaterialCommunityIcons
                 name="lock-open-variant-outline"
                 size={17}
                 color="#F2B35B"
               />
-
               <AppText style={styles.potentialMiniText}>
                 {estadisticas.casiListas} a 1 ingrediente
               </AppText>
-
             </View>
-
-
           </View>
 
-
         </View>
-
       )}
-
 
       {/* =================================================
           CONTROL DE DESPENSA
@@ -546,84 +530,43 @@ const subirPresupuesto = () => {
 
       {ingredientes.length > 0 && (
 
-        <TouchableOpacity
-
+              <TouchableOpacity
           activeOpacity={0.88}
-
           style={styles.crisisButton}
-
           onPress={() => {
-
-            const receta =
-              ChefEngine.salvameLaComida(
-                resultados
-              );
-
-
+            const receta = ChefEngine.salvameLaComida(resultados);
             if (!receta) {
-  Alert.alert(
-    'Chef Luna necesita un poco más',
-    'Todavía no encuentro una receta suficientemente buena con tu despensa y presupuesto. Agrega uno o dos ingredientes más o ajusta tu presupuesto.'
-  );
-
-  return;
-}
-
-
-            router.push({
-
-              pathname:
-                '/receta/[id]',
-
-              params: {
-                id:
-                  receta.id,
-              },
-
-            });
-
+              Alert.alert(
+                'Chef Luna necesita un poco más',
+                'Todavía no encuentro una receta suficientemente buena con tu despensa y presupuesto.'
+              );
+              return;
+            }
+            router.push({ pathname: '/receta/[id]', params: { id: receta.id } });
           }}
-
         >
-
-
           <View style={styles.crisisIconWrap}>
-
             <MaterialCommunityIcons
               name="chef-hat"
-              size={29}
-              color="#FFF6E9"
+              size={24}
+              color="#E77924"
             />
-
           </View>
 
-
           <View style={styles.crisisContent}>
-
-            <AppText style={styles.crisisEyebrow}>
-              CRISIS CULINARIA
-            </AppText>
-
             <AppText style={styles.crisisTitle}>
               Chef Luna, decide por mí
             </AppText>
-
-            <AppText style={styles.crisisSubtitle}>
-              Usa mi despensa y elige una receta
-            </AppText>
-
           </View>
 
-
-          <MaterialCommunityIcons
-            name="arrow-right"
-            size={26}
-            color="#FFF6E9"
-          />
-
-
+          <View style={styles.crisisArrow}>
+            <MaterialCommunityIcons
+              name="arrow-right"
+              size={20}
+              color="#E77924"
+            />
+          </View>
         </TouchableOpacity>
-
       )}
 
 
@@ -923,7 +866,7 @@ const styles =
         28,
 
       paddingBottom:
-        150,
+        200,
 
       backgroundColor:
         KitchenColors.background,
@@ -1584,138 +1527,58 @@ budgetValue: {
     },
 
 
-    // ==================================================
-    // CRISIS CTA
-    // ==================================================
+  
 
+
+        // ==================================================
+    // CRISIS CTA (Estilo Premium)
+    // ==================================================
 
     crisisButton: {
-
-      marginTop:
-        24,
-
-      minHeight:
-        92,
-
-      backgroundColor:
-        '#E77924',
-
-      borderRadius:
-        23,
-
-      padding:
-        16,
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      shadowColor:
-        '#E77924',
-
-      shadowOpacity:
-        0.25,
-
-      shadowRadius:
-        18,
-
-      shadowOffset: {
-        width: 0,
-        height: 8,
-      },
-
-      elevation:
-        8,
-
+      marginTop: 24,
+      minHeight: 76,
+      backgroundColor: '#2B1D15', // Fondo oscuro
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: '#E77924', // Borde naranja
+      paddingHorizontal: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      shadowColor: '#E77924',
+      shadowOpacity: 0.15,
+      shadowRadius: 10,
+      elevation: 4,
     },
-
 
     crisisIconWrap: {
-
-      width:
-        54,
-
-      height:
-        54,
-
-      borderRadius:
-        17,
-
-      backgroundColor:
-        'rgba(0,0,0,0.16)',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      marginRight:
-        13,
-
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: 'rgba(231, 121, 36, 0.15)', // Fondo naranja translúcido
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 14,
     },
-
 
     crisisContent: {
-
-      flex:
-        1,
-
+      flex: 1,
     },
-
-
-    crisisEyebrow: {
-
-      color:
-        '#482006',
-
-      fontSize:
-        8,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        1.5,
-
-    },
-
 
     crisisTitle: {
-
-      color:
-        '#FFF8EE',
-
-      fontSize:
-        18,
-
-      fontWeight:
-        '900',
-
-      marginTop:
-        3,
-
+      color: '#FFF3DD',
+      fontSize: 18,
+      fontWeight: '900',
     },
 
-
-    crisisSubtitle: {
-
-      color:
-        '#5B2A0D',
-
-      fontSize:
-        11,
-
-      fontWeight:
-        '800',
-
-      marginTop:
-        4,
-
+    crisisArrow: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: 'rgba(231, 121, 36, 0.15)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 8,
     },
-
 
     // ==================================================
     // MEJOR OPCIÓN

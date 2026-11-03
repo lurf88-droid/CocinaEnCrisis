@@ -310,12 +310,12 @@ export default function RecetasScreen() {
       {/* STATS */}
       {recetas.length > 0 && (
         <View style={styles.statsRow}>
-          <View style={styles.statCard}>
+                 <View style={styles.statCard}>
             <View style={styles.statIcon}>
               <MaterialCommunityIcons name="cash" size={20} color="#8FB276" />
             </View>
             <AppText style={styles.statLabel}>MÁS BARATA</AppText>
-            <AppText style={styles.statValue}>
+            <AppText style={styles.statValue} numberOfLines={1}> {/* 👈 AGREGA ESTO */}
               {estadisticas.masBarata ? formatearPrecio(estadisticas.masBarata.costoTotal) : '—'}
             </AppText>
           </View>
@@ -325,7 +325,9 @@ export default function RecetasScreen() {
               <MaterialCommunityIcons name="chart-line" size={20} color="#F2B35B" />
             </View>
             <AppText style={styles.statLabel}>PROMEDIO</AppText>
-            <AppText style={styles.statValue}>{formatearPrecio(estadisticas.promedio)}</AppText>
+            <AppText style={styles.statValue} numberOfLines={1}> {/* 👈 AGREGA ESTO */}
+              {formatearPrecio(estadisticas.promedio)}
+            </AppText>
           </View>
 
           <View style={styles.statCard}>
@@ -333,7 +335,7 @@ export default function RecetasScreen() {
               <MaterialCommunityIcons name="clock-fast" size={20} color="#D7A86E" />
             </View>
             <AppText style={styles.statLabel}>MÁS RÁPIDA</AppText>
-            <AppText style={styles.statValue}>
+            <AppText style={styles.statValue} numberOfLines={1}> {/* 👈 AGREGA ESTO */}
               {estadisticas.masRapida ? `${estadisticas.masRapida.tiempoMinutos} min` : '—'}
             </AppText>
           </View>
@@ -341,13 +343,20 @@ export default function RecetasScreen() {
       )}
 
       {/* DESTACADA */}
+           {/* DESTACADA */}
       {recetaDestacada && (
         <View style={styles.featuredSection}>
+          
           <View style={styles.featuredHeader}>
-            <View>
-              <AppText style={styles.sectionEyebrow}>DESCUBRE</AppText>
-              <AppText style={styles.sectionTitle}>Una buena opción para empezar</AppText>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <AppText style={styles.sectionEyebrow}>
+                DESCUBRE
+              </AppText>
+              <AppText style={styles.sectionTitle} numberOfLines={2}>
+                Una buena opción para empezar
+              </AppText>
             </View>
+
             <View style={styles.featuredBadge}>
               <MaterialCommunityIcons name="star-four-points" size={13} color="#F2B35B" />
               <AppText style={styles.featuredBadgeText}>DESTACADA</AppText>
@@ -448,8 +457,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     backgroundColor: KitchenColors.background,
     paddingHorizontal: Spacing.xl,
-    paddingTop: 28,
-    paddingBottom: 140,
+    paddingTop: 64,
+    paddingBottom: 200,
   },
 
   // HERO
@@ -496,7 +505,7 @@ const styles = StyleSheet.create({
   filterSection: { marginTop: 24 },
   filterHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   filterCount: { color: '#9B7D68', fontSize: 10, fontWeight: '800' },
-  filtersContent: { paddingTop: 13, paddingRight: 12, gap: 9 },
+  filtersContent: { paddingTop: 13, paddingRight: 24, gap: 9 },
   filterChip: {
     height: 43, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 14,
     backgroundColor: '#241A14', borderRadius: 999, borderWidth: 1, borderColor: '#4C3529',
@@ -531,11 +540,14 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', marginBottom: 9,
   },
   statLabel: { color: '#8D725E', fontSize: 7, fontWeight: '900', letterSpacing: 1 },
-  statValue: { color: '#F4DEC7', fontSize: 14, fontWeight: '900', marginTop: 3 },
+  statValue: { color: '#F4DEC7', fontSize: 12, fontWeight: '900', marginTop: 3 ,textAlign: 'center',},
 
   // FEATURED
   featuredSection: { marginTop: 30 },
-  featuredHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 12 },
+  featuredHeader: {     flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'flex-end', 
+    marginBottom: 12, },
   featuredBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5,
     borderRadius: 999, backgroundColor: '#382419',

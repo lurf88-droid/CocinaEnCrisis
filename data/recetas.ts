@@ -386,6 +386,14 @@ import { ENSALADA_BISTEC } from './recetas/ensaladas/ensalada-bistec';
 import { ENSALADA_POLLO_PARRILLA } from './recetas/ensaladas/ensalada-pollo-parrilla';
 import { ENSALADA_PAPA_HUEVO } from './recetas/ensaladas/ensalada-papa-huevo';
 import { AGUACATE_RELLENO_ATUN } from './recetas/ensaladas/aguacate-relleno-atun';
+
+//VEGANAS//
+import { TACOS_LENTEJAS } from './recetas/veganas/tacos-lentejas';
+import { BOWL_ARROZ_VERDURAS } from './recetas/veganas/bowl-arroz-verduras';
+import { SOPA_LENTEJAS } from './recetas/veganas/sopa-lentejas';
+import { ENSALADA_GARBANZOS_AGUACATE } from './recetas/veganas/ensalada-garbanzos-aguacate';
+import { NOPALES_ASADOS_SALSA } from './recetas/veganas/nopales-asados-salsa';
+import { ARROZ_JARDINERA } from './recetas/veganas/arroz-jardinera';
 //POSTRES//
 import { PLATANOS_FRITOS_CREMA } from './recetas/postres/platanos-fritos-crema';
 // ======================================================
@@ -507,7 +515,7 @@ export const RECETAS: Receta[] = [
   PAPAS_HUEVO,
 
   TOSTADAS_ATUN,
-  LICUADO_PLATANO,
+  
   SINCRONIZADAS,
   SOPA_PASTA_JITOMATE,
   TACOS_DORADOS_PAPA,
@@ -570,7 +578,13 @@ TORTITAS_BROCOLI,
   TACOS_CHAMPINONES_PASTOR,
   TARTA_CEBOLLA_QUESO,
 
-
+//VEGANAS//
+  TACOS_LENTEJAS,
+  BOWL_ARROZ_VERDURAS,
+  SOPA_LENTEJAS,
+  ENSALADA_GARBANZOS_AGUACATE,
+  NOPALES_ASADOS_SALSA,
+  ARROZ_JARDINERA,
 
 
 
@@ -601,6 +615,49 @@ ENSALADA_CESAR,
 PLATANOS_FRITOS_CREMA,
 ];
 
+if (__DEV__) {
+  const arr = RECETAS as any[];
+
+  // 1) Recetas undefined o null
+  const rotos: { i: number; valor: any }[] = [];
+  arr.forEach((r, i) => {
+    if (r === undefined || r === null) rotos.push({ i, valor: r });
+  });
+  if (rotos.length > 0) {
+    console.warn('⚠️ Recetas undefined/rotas:', rotos);
+  }
+
+  // 2) Recetas con titulo que no es string
+  const tituloNoString: { i: number; id: any; titulo: any }[] = [];
+  arr.forEach((r, i) => {
+    if (r && typeof r.titulo !== 'string') {
+      tituloNoString.push({ i, id: r.id, titulo: r.titulo });
+    }
+  });
+  if (tituloNoString.length > 0) {
+    console.warn('⚠️ Recetas con titulo NO-string:', tituloNoString);
+  }
+
+  // 3) IDs duplicados
+  const ids = arr.map((r) => r?.id).filter((x) => x !== undefined);
+  const duplicados = Array.from(new Set(ids.filter((id, i) => ids.indexOf(id) !== i)));
+  if (duplicados.length > 0) {
+    console.warn('⚠️ IDs duplicados en RECETAS:', duplicados);
+  }
+}
+
+  const tituloNoString = RECETAS
+    .map((r: any, i) => (r && typeof r.titulo !== 'string' ? { i, id: r.id, titulo: r.titulo } : null))
+    .filter((x): x is { i: number; id: any; titulo: any } => x !== null);
+  if (tituloNoString.length > 0) {
+    console.warn('⚠️ Recetas con titulo NO-string:', tituloNoString);
+  }
+
+  const ids = RECETAS.map((r: any) => r?.id).filter((x) => x !== undefined);
+  const duplicados = Array.from(new Set(ids.filter((id, i) => ids.indexOf(id) !== i)));
+  if (duplicados.length > 0) {
+    console.warn('⚠️ IDs duplicados en RECETAS:', duplicados);
+  }
 
 
 // ======================================================

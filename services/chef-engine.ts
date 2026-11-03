@@ -2158,12 +2158,7 @@ private static esComplementaria(
     else if (modo === 'antojo') mejor = mejorAntojo;
     else mejor = this.mejorReceta(resultados, modo);
 
-    // 🔎 LOG DE VERIFICACIÓN (Para que veamos si funciona)
-    if (__DEV__) {
-      console.warn(
-        `🏆 LOS 4 MODOS:\n🔥 Crisis: ${mejorCrisis?.titulo}\n💰 Ahorro: ${mejorAhorro?.titulo}\n⚡ Rápido: ${mejorRapido?.titulo}\n❤️ Antojo: ${mejorAntojo?.titulo}`
-      );
-    }
+
 
     const listas = this.recetasListas(resultados);
     const cocinables = this.recetasCocinables(resultados);

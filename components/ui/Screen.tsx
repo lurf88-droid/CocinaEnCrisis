@@ -1,64 +1,42 @@
 import { ReactNode, Ref } from 'react';
-
 import {
   ScrollView,
   StyleSheet,
   ViewStyle,
   StyleProp,
 } from 'react-native';
-
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { Spacing } from '@/constants/theme';
-
+import { useTheme } from '@/context/ThemeContext';
 
 type ScreenProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
-  scrollRef?: Ref<ScrollView>;
+  scrollRef?: Ref<any>; 
 };
 
-
-export function Screen({
-  children,
-  style,
-  scrollRef,
-}: ScreenProps) {
+export function Screen({ children, style, scrollRef }: ScreenProps) {
+  const { colors } = useTheme(); // 👈 Lee el tema
 
   return (
-    <SafeAreaView style={styles.safe}>
-
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.container,
-          style,
-        ]}
+        contentContainerStyle={[styles.container, style]}
       >
-
         {children}
-
       </ScrollView>
-
     </SafeAreaView>
   );
 }
 
-
 const styles = StyleSheet.create({
-
-  safe: {
-    flex: 1,
-    backgroundColor: '#1C1512',
-  },
-
-
+  safe: { flex: 1 }, // 👈 Ya no tiene backgroundColor fijo
   container: {
     flexGrow: 1,
     paddingHorizontal: Spacing.xl,
     paddingTop: 0,
     paddingBottom: 80,
   },
-
 });

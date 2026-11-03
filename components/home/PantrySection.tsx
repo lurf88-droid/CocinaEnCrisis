@@ -67,27 +67,28 @@ type CategoriaConfig = {
   key: string;
   titulo: string;
   descripcion: string;
+    icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 };
 
 const CATEGORIAS: CategoriaConfig[] = [
-  { key: 'despensa', titulo: 'Fondo de despensa', descripcion: 'Lo básico que siempre ayuda' },
-  { key: 'proteinas', titulo: 'Proteínas', descripcion: 'Carnes, huevo y otras opciones' },
-  { key: 'carnes', titulo: 'Carnes', descripcion: 'Res, cerdo y más' },
-  { key: 'lacteos', titulo: 'Lácteos', descripcion: 'Leche, queso y derivados' },
-  { key: 'verduras', titulo: 'Verduras', descripcion: 'Vegetales de tu cocina' },
-  { key: 'frutas', titulo: 'Frutas', descripcion: 'Frescas y versátiles' },
-  { key: 'especias', titulo: 'Especias', descripcion: 'Sabor y aroma' },
-  { key: 'condimentos', titulo: 'Condimentos', descripcion: 'Para completar tus platillos' },
-  { key: 'chiles', titulo: 'Chiles', descripcion: 'Frescos y secos' },
-  { key: 'chiles_secos', titulo: 'Chiles secos', descripcion: 'Para salsas y guisos' },
-  { key: 'panaderia', titulo: 'Panadería', descripcion: 'Pan, tortillas y similares' },
-  { key: 'reposteria', titulo: 'Repostería', descripcion: 'Ingredientes dulces' },
-  { key: 'bebidas', titulo: 'Bebidas', descripcion: 'Lo que tienes para tomar' },
-  { key: 'refrigerador', titulo: 'Refrigerador', descripcion: 'Productos que mantienes fríos' },
-  { key: 'botanas', titulo: 'Botanas', descripcion: 'Snacks y acompañamientos' },
-  { key: 'proteinas_vegetales', titulo: 'Proteínas vegetales', descripcion: 'Frijol, lenteja, etc.' },
-  { key: 'bases_culinarias', titulo: 'Bases culinarias', descripcion: 'Masa, caldos, etc.' },
-  { key: 'salsas', titulo: 'Salsas', descripcion: 'Rojas, verdes y más' },
+   { key: 'despensa', titulo: 'Fondo de despensa', descripcion: 'Lo básico que siempre ayuda', icon: 'package-variant-closed' },
+  { key: 'proteinas', titulo: 'Proteínas', descripcion: 'Carnes, huevo y otras opciones', icon: 'food-drumstick' },
+  { key: 'carnes', titulo: 'Carnes', descripcion: 'Res, cerdo y más', icon: 'food-steak' },
+  { key: 'lacteos', titulo: 'Lácteos', descripcion: 'Leche, queso y derivados', icon: 'cheese' },
+  { key: 'verduras', titulo: 'Verduras', descripcion: 'Vegetales de tu cocina', icon: 'carrot' },
+  { key: 'frutas', titulo: 'Frutas', descripcion: 'Frescas y versátiles', icon: 'food-apple' },
+  { key: 'especias', titulo: 'Especias', descripcion: 'Sabor y aroma', icon: 'shaker-outline' },
+  { key: 'condimentos', titulo: 'Condimentos', descripcion: 'Para completar tus platillos', icon: 'bottle-tonic-outline' },
+  { key: 'chiles', titulo: 'Chiles', descripcion: 'Frescos y secos', icon: 'chili-hot' },
+  { key: 'chiles_secos', titulo: 'Chiles secos', descripcion: 'Para salsas y guisos', icon: 'chili-mild' },
+  { key: 'panaderia', titulo: 'Panadería', descripcion: 'Pan, tortillas y similares', icon: 'bread-slice' },
+  { key: 'reposteria', titulo: 'Repostería', descripcion: 'Ingredientes dulces', icon: 'cupcake' },
+  { key: 'bebidas', titulo: 'Bebidas', descripcion: 'Lo que tienes para tomar', icon: 'glass-mug-variant' },
+  { key: 'refrigerador', titulo: 'Refrigerador', descripcion: 'Productos que mantienes fríos', icon: 'fridge-outline' },
+  { key: 'botanas', titulo: 'Botanas', descripcion: 'Snacks y acompañamientos', icon: 'popcorn' },
+  { key: 'proteinas_vegetales', titulo: 'Proteínas vegetales', descripcion: 'Frijol, lenteja, etc.', icon: 'sprout' },
+  { key: 'bases_culinarias', titulo: 'Bases culinarias', descripcion: 'Masa, caldos, etc.', icon: 'pot-steam' },
+  { key: 'salsas', titulo: 'Salsas', descripcion: 'Rojas, verdes y más', icon: 'bowl-mix' },
 ];
 
 // ======================================================
@@ -266,27 +267,42 @@ export function PantrySection({
   // 📂 RENDER CATEGORÍA (INVENTARIO)
   // ====================================================
 
-  const renderCategoria = (titulo: string, descripcion: string, lista: string[] = []) => {
+  const renderCategoria = (categoria: CategoriaConfig, lista: string[] = []) => {
     if (lista.length === 0) return null;
 
     return (
       <View style={styles.categoryBlock}>
         <View style={styles.categoryHeader}>
           <View style={styles.categoryIcon}>
-            <MaterialCommunityIcons name="food" size={18} color="#F2B35B" />
+            <MaterialCommunityIcons
+              name={categoria.icon}
+              size={18}
+              color="#F2B35B"
+            />
           </View>
           <View style={styles.categoryHeaderText}>
-            <AppText style={styles.categoryTitle}>{titulo}</AppText>
-            <AppText style={styles.categoryDescription}>{descripcion}</AppText>
+            <AppText style={styles.categoryTitle}>
+              {categoria.titulo}
+            </AppText>
+            <AppText style={styles.categoryDescription}>
+              {categoria.descripcion}
+            </AppText>
           </View>
           <View style={styles.categoryCount}>
-            <AppText style={styles.categoryCountText}>{lista.length}</AppText>
+            <AppText style={styles.categoryCountText}>
+              {lista.length}
+            </AppText>
           </View>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ingredientsRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.ingredientsRow}
+        >
           {lista.map(id => {
             const datos = obtenerIngrediente(id);
+
             return (
               <Pressable
                 key={id}
@@ -299,17 +315,29 @@ export function PantrySection({
                 <View style={styles.ingredientIconWrap}>
                   <IngredientIcon id={id} size={42} />
                 </View>
+
                 <View style={styles.ingredientInfo}>
-                  <AppText numberOfLines={1} style={styles.ingredientName}>
+                  <AppText
+                    numberOfLines={1}
+                    style={styles.ingredientName}
+                  >
                     {datos?.nombre ?? id}
                   </AppText>
+
                   <View style={styles.ingredientStatusRow}>
                     <View style={styles.availableDot} />
-                    <AppText style={styles.availableText}>Disponible</AppText>
+                    <AppText style={styles.availableText}>
+                      Disponible
+                    </AppText>
                   </View>
                 </View>
+
                 <View style={styles.removeButton}>
-                  <MaterialCommunityIcons name="close" size={15} color="#BE9072" />
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={15}
+                    color="#BE9072"
+                  />
                 </View>
               </Pressable>
             );
@@ -318,7 +346,6 @@ export function PantrySection({
       </View>
     );
   };
-
 
   // ====================================================
   // 🎨 UI
@@ -425,7 +452,11 @@ export function PantrySection({
             </View>
           )}
 
-          <AppButton variant="rustic" onPress={handleAgregar}>
+                   <AppButton
+            variant="rustic"
+            onPress={handleAgregar}
+            style={{ height: 44, marginTop: 10 }} 
+          >
             Agregar coincidencia
           </AppButton>
         </View>
@@ -469,8 +500,8 @@ export function PantrySection({
                   >
                     <IngredientIcon id={item.id} size={28} />
                     <AppText numberOfLines={1} style={styles.catGridName}>{item.nombre}</AppText>
-                    {!yaAgregado && <MaterialCommunityIcons name="plus-circle" size={18} color="#F2B35B" />}
-                    {yaAgregado && <MaterialCommunityIcons name="check-circle" size={18} color="#8FB276" />}
+                                    {!yaAgregado && <MaterialCommunityIcons name="plus-circle" size={18} color="#F2B35B" />}
+                  {yaAgregado && <MaterialCommunityIcons name="check-circle" size={18} color="#9BC78A" />}
                   </Pressable>
                 );
               })}
@@ -530,12 +561,12 @@ export function PantrySection({
         const lista = despensaAgrupada[categoria.key as keyof typeof despensaAgrupada] ?? [];
         return (
           <View key={categoria.key}>
-            {renderCategoria(categoria.titulo, categoria.descripcion, lista)}
+         {renderCategoria(categoria, lista)}
           </View>
         );
       })}
 
-      {/* ESTADO VACÍO */}
+     
       {ingredientes.length === 0 && (
         <View style={styles.emptyInventory}>
           <View style={styles.emptyInventoryIcon}>
@@ -635,7 +666,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     padding: 16,
     backgroundColor: '#251A14',
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: '#503629',
   },
@@ -840,11 +871,12 @@ const styles = StyleSheet.create({
     opacity: 0.6,
     backgroundColor: '#15100C',
   },
-  catGridName: {
+ catGridName: {
     flex: 1,
     color: '#FFF0DE',
     fontSize: 13,
     fontWeight: '700',
+    textAlign: 'left', 
   },
 
   // QUICK SECTION
@@ -870,7 +902,7 @@ const styles = StyleSheet.create({
   },
   quickRow: {
     paddingTop: 13,
-    paddingRight: 10,
+    paddingRight: 20,
     gap: 9,
   },
   quickChip: {
@@ -970,10 +1002,10 @@ const styles = StyleSheet.create({
   },
   ingredientsRow: {
     gap: 9,
-    paddingRight: 12,
+    paddingRight: 20,
   },
   ingredientCard: {
-    width: 166,
+    width: 190,
     minHeight: 70,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1007,6 +1039,7 @@ const styles = StyleSheet.create({
     color: '#FFF1DF',
     fontSize: 12,
     fontWeight: '900',
+     paddingRight: 16,
   },
   ingredientStatusRow: {
     flexDirection: 'row',

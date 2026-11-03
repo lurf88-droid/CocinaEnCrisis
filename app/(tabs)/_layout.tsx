@@ -27,377 +27,169 @@ export default function TabLayout() {
 
         headerShown: false,
 
-        tabBarButton:
-          HapticTab,
+        tabBarButton: HapticTab,
 
-        tabBarHideOnKeyboard:
-          true,
+        tabBarHideOnKeyboard: true,
 
+        tabBarActiveTintColor: '#F2B35B',
 
-        // =================================================
-        // COLORS
-        // =================================================
-
-        tabBarActiveTintColor:
-          '#F2B35B',
-
-        tabBarInactiveTintColor:
-          '#8E7866',
-
-
-        // =================================================
-        // BAR
-        // =================================================
+        tabBarInactiveTintColor: '#8E7866',
 
         tabBarStyle: {
-
-          position:
-            'absolute',
-
-          left:
-            12,
-
-          right:
-            12,
-
-          bottom:
-            10,
-
-          height:
-            76,
-
-          paddingTop:
-            8,
-
-          paddingBottom:
-            10,
-
-          paddingHorizontal:
-            6,
-
-          backgroundColor:
-            '#1B120E',
-
-          borderTopWidth:
-            0,
-
-          borderWidth:
-            1,
-
-          borderColor:
-            '#4C3428',
-
-          borderRadius:
-            24,
-
-          shadowColor:
-            '#000',
-
-          shadowOpacity:
-            0.4,
-
-          shadowRadius:
-            18,
-
-          shadowOffset: {
-            width: 0,
-            height: -6,
-          },
-
-          elevation:
-            22,
-
+          position: 'absolute',
+          left: 8,       // 👈 Ajustado un poco para que respire
+          right: 8,      // 👈 Ajustado un poco para que respire
+          bottom: 10,
+          height: 76,
+          paddingTop: 8,
+          paddingBottom: 10,
+          paddingHorizontal: 4, // 👈 Ajustado
+          backgroundColor: '#1B120E',
+          borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: '#4C3428',
+          borderRadius: 24,
+          shadowColor: '#000',
+          shadowOpacity: 0.4,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: -6 },
+          elevation: 22,
         },
-
-
-        // =================================================
-        // LABEL
-        // =================================================
 
         tabBarLabelStyle: {
-
-          fontSize:
-            9,
-
-          fontWeight:
-            '900',
-
-          letterSpacing:
-            0.3,
-
-          marginTop:
-            2,
-
+          fontSize: 8, // 👈 Reducido un poco de 9 a 8 para que quepan
+          fontWeight: '900',
+          letterSpacing: 0.3,
+          marginTop: 2,
         },
-
-
-        // =================================================
-        // ITEM
-        // =================================================
 
         tabBarItemStyle: {
-
-          borderRadius:
-            18,
-
-          marginHorizontal:
-            2,
-
+          borderRadius: 18,
+          marginHorizontal: 1, // 👈 Reducido de 2 a 1
         },
 
-
         tabBarIconStyle: {
-
-          marginBottom:
-            1,
-
+          marginBottom: 1,
         },
 
       }}
     >
 
-
-      {/* =================================================
-          INICIO
-      ================================================= */}
-
-
+      {/* INICIO */}
       <Tabs.Screen
         name="index"
         options={{
-
-          title:
-            'Inicio',
-
-          tabBarLabel:
-            'Inicio',
-
-          tabBarIcon:
-            ({
-              color,
-              focused,
-            }) => (
-
-              <MaterialCommunityIcons
-                name={
-                  focused
-                    ? 'home-variant'
-                    : 'home-variant-outline'
-                }
-                size={26}
-                color={color as string}
-              />
-
-            ),
-
+          title: 'Inicio',
+          tabBarLabel: 'Inicio',
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'home-variant' : 'home-variant-outline'}
+              size={24} // 👈 Reducido de 26 a 24
+              color={color as string}
+            />
+          ),
         }}
       />
 
-
-      {/* =================================================
-          DESPENSA
-      ================================================= */}
-
-
+      {/* DESPENSA */}
       <Tabs.Screen
         name="despensa"
         options={{
-
-          title:
-            'Despensa',
-
-          tabBarLabel:
-            'Despensa',
-
-          tabBarIcon:
-            ({
-              color,
-              focused,
-            }) => (
-
-              <MaterialCommunityIcons
-                name={
-                  focused
-                    ? 'basket'
-                    : 'basket-outline'
-                }
-                size={26}
-                color={color as string}
-              />
-
-            ),
-
+          title: 'Despensa',
+          tabBarLabel: 'Despensa',
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'basket' : 'basket-outline'}
+              size={24}
+              color={color as string}
+            />
+          ),
         }}
       />
 
-
-      {/* =================================================
-          CHEF LUNA
-      ================================================= */}
-
-
+      {/* CHEF LUNA (Botón central) */}
       <Tabs.Screen
         name="chef"
         options={{
-
-          title:
-            'Chef Luna',
-
-          tabBarLabel:
-            '',
-
-          tabBarButton:
-            () => (
-
-              <ChefButton
-                onPress={() => {
-
-                  router.push(
-                    '/chef'
-                  );
-
-                }}
-              />
-
-            ),
-
+          title: 'Chef Luna',
+          tabBarLabel: '',
+          tabBarButton: () => (
+            <ChefButton
+              onPress={() => {
+                router.push('/chef');
+              }}
+            />
+          ),
         }}
       />
 
-
-      {/* =================================================
-          RECETAS
-      ================================================= */}
-
-
+      {/* RECETAS */}
       <Tabs.Screen
         name="explore"
         options={{
-
-          title:
-            'Recetas',
-
-          tabBarLabel:
-            'Recetas',
-
-          tabBarIcon:
-            ({
-              color,
-              focused,
-            }) => (
-
-              <MaterialCommunityIcons
-                name={
-                  focused
-                    ? 'book-open-variant'
-                    : 'book-open-outline'
-                }
-                size={26}
-                color={color as string}
-              />
-
-            ),
-
+          title: 'Recetas',
+          tabBarLabel: 'Recetas',
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'book-open-variant' : 'book-open-outline'}
+              size={24}
+              color={color as string}
+            />
+          ),
         }}
       />
 
-
-      {/* =================================================
-          FAVORITOS
-      ================================================= */}
-
-
+      {/* MENÚ SEMANAL (NUEVO) */}
       <Tabs.Screen
-        name="favoritos"
+        name="menu-semanal"
         options={{
-
-          title:
-            'Favoritos',
-
-          tabBarLabel:
-            'Favoritos',
-
-          tabBarIcon:
-            ({
-              color,
-              focused,
-            }) => (
-
-              <MaterialCommunityIcons
-                name={
-                  focused
-                    ? 'heart'
-                    : 'heart-outline'
-                }
-                size={26}
-                color={color as string}
-              />
-
-            ),
-
+          title: 'Menú',
+          tabBarLabel: 'Menú',
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'calendar-month' : 'calendar-month-outline'}
+              size={24}
+              color={color as string}
+            />
+          ),
         }}
       />
 
-
-      {/* =================================================
-          PERFIL
-      ================================================= */}
-
-
+      {/* PERFIL */}
       <Tabs.Screen
         name="perfil"
         options={{
-
-          title:
-            'Perfil',
-
-          tabBarLabel:
-            'Perfil',
-
-          tabBarIcon:
-            ({
-              color,
-              focused,
-            }) => (
-
-              <MaterialCommunityIcons
-                name={
-                  focused
-                    ? 'account'
-                    : 'account-outline'
-                }
-                size={26}
-                color={color as string}
-              />
-
-            ),
-
+          title: 'Perfil',
+          tabBarLabel: 'Perfil',
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'account' : 'account-outline'}
+              size={24}
+              color={color as string}
+            />
+          ),
         }}
       />
 
-
       {/* =================================================
-          RUTAS OCULTAS
+          RUTAS OCULTAS (No aparecen en la barra)
       ================================================= */}
 
+     
 
       <Tabs.Screen
         name="carrito"
         options={{
-          href:
-            null,
+          href: null,
         }}
       />
-
 
       <Tabs.Screen
         name="scanner"
         options={{
-          href:
-            null,
+          href: null,
         }}
       />
-
 
     </Tabs>
 
