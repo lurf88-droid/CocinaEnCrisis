@@ -14,9 +14,12 @@ function RootLayoutContent() {
   const statusBarStyle = mode === 'cream' ? 'dark' : 'light';
 
   return (
-    // ❌ QUITAMOS NavigationThemeProvider, solo dejamos Stack
     <>
-      <Stack>
+      {/* 👇 Agregamos screenOptions para ocultar headers por defecto */}
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* 👇 Declaramos la pantalla index explícitamente */}
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        
         <Stack.Screen name="intro" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="receta/[id]" options={{ headerShown: false }} />

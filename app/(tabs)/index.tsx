@@ -195,7 +195,7 @@ export default function HomeScreen() {
   // ====================================================
 
   return (
-    <Screen style={[styles.container, { backgroundColor: theme.background }]}>
+  <Screen style={styles.container}>
       
       {/* HERO */}
       <View style={[styles.hero, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>

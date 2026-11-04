@@ -62,7 +62,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     cargarTema();
   }, []);
 
-  // 👇 useCallback para que la función no cambie de referencia
   const toggleTheme = useCallback((isCream: boolean) => {
     const newMode: ThemeMode = isCream ? 'cream' : 'dark';
     setMode(newMode);
@@ -73,7 +72,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, []);
 
-  // 👇 useMemo para que el objeto "value" solo se recree cuando "mode" cambie
+  // 👇 EL SECRETO PARA EVITAR EL BUCLE ESTÁ AQUÍ
   const value = useMemo(
     () => ({
       mode,
