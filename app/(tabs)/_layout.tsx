@@ -1,53 +1,34 @@
 import React from 'react';
-
-import {
-  Tabs,
-  router,
-} from 'expo-router';
-
-import {
-  MaterialCommunityIcons,
-} from '@expo/vector-icons';
-
-import {
-  HapticTab,
-} from '@/components/haptic-tab';
-
-import {
-  ChefButton,
-} from '@/components/navigation/ChefButton';
-
+import { Tabs, router } from 'expo-router';
+import { House, ShoppingBasket, BookOpen, CalendarDays, User } from 'lucide-react-native';
+import { HapticTab } from '@/components/haptic-tab';
+import { ChefButton } from '@/components/navigation/ChefButton';
+import { useTheme } from '@/context/ThemeContext';
 
 export default function TabLayout() {
+  const { colors } = useTheme();
 
   return (
-
     <Tabs
       screenOptions={{
-
         headerShown: false,
-
         tabBarButton: HapticTab,
-
         tabBarHideOnKeyboard: true,
-
-        tabBarActiveTintColor: '#F2B35B',
-
-        tabBarInactiveTintColor: '#8E7866',
-
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           position: 'absolute',
-          left: 8,       // 👈 Ajustado un poco para que respire
-          right: 8,      // 👈 Ajustado un poco para que respire
+          left: 8,
+          right: 8,
           bottom: 10,
           height: 76,
           paddingTop: 8,
           paddingBottom: 10,
-          paddingHorizontal: 4, // 👈 Ajustado
-          backgroundColor: '#1B120E',
+          paddingHorizontal: 4,
+          backgroundColor: colors.card,
           borderTopWidth: 0,
           borderWidth: 1,
-          borderColor: '#4C3428',
+          borderColor: colors.cardBorder,
           borderRadius: 24,
           shadowColor: '#000',
           shadowOpacity: 0.4,
@@ -55,144 +36,87 @@ export default function TabLayout() {
           shadowOffset: { width: 0, height: -6 },
           elevation: 22,
         },
-
         tabBarLabelStyle: {
-          fontSize: 8, // 👈 Reducido un poco de 9 a 8 para que quepan
+          fontSize: 8,
           fontWeight: '900',
           letterSpacing: 0.3,
           marginTop: 2,
         },
-
         tabBarItemStyle: {
           borderRadius: 18,
-          marginHorizontal: 1, // 👈 Reducido de 2 a 1
+          marginHorizontal: 1,
         },
-
         tabBarIconStyle: {
           marginBottom: 1,
         },
-
       }}
     >
-
-      {/* INICIO */}
       <Tabs.Screen
         name="index"
         options={{
           title: 'Inicio',
           tabBarLabel: 'Inicio',
           tabBarIcon: ({ color, focused }) => (
-            <MaterialCommunityIcons
-              name={focused ? 'home-variant' : 'home-variant-outline'}
-              size={24} // 👈 Reducido de 26 a 24
-              color={color as string}
-            />
+            <House size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),
         }}
       />
 
-      {/* DESPENSA */}
       <Tabs.Screen
         name="despensa"
         options={{
           title: 'Despensa',
           tabBarLabel: 'Despensa',
           tabBarIcon: ({ color, focused }) => (
-            <MaterialCommunityIcons
-              name={focused ? 'basket' : 'basket-outline'}
-              size={24}
-              color={color as string}
-            />
+            <ShoppingBasket size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),
         }}
       />
 
-      {/* CHEF LUNA (Botón central) */}
       <Tabs.Screen
         name="chef"
         options={{
           title: 'Chef Luna',
           tabBarLabel: '',
-          tabBarButton: () => (
-            <ChefButton
-              onPress={() => {
-                router.push('/chef');
-              }}
-            />
-          ),
+          tabBarButton: () => <ChefButton onPress={() => router.push('/chef')} />,
         }}
       />
 
-      {/* RECETAS */}
       <Tabs.Screen
         name="explore"
         options={{
           title: 'Recetas',
           tabBarLabel: 'Recetas',
           tabBarIcon: ({ color, focused }) => (
-            <MaterialCommunityIcons
-              name={focused ? 'book-open-variant' : 'book-open-outline'}
-              size={24}
-              color={color as string}
-            />
+            <BookOpen size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),
         }}
       />
 
-      {/* MENÚ SEMANAL (NUEVO) */}
       <Tabs.Screen
         name="menu-semanal"
         options={{
           title: 'Menú',
           tabBarLabel: 'Menú',
           tabBarIcon: ({ color, focused }) => (
-            <MaterialCommunityIcons
-              name={focused ? 'calendar-month' : 'calendar-month-outline'}
-              size={24}
-              color={color as string}
-            />
+            <CalendarDays size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),
         }}
       />
 
-      {/* PERFIL */}
       <Tabs.Screen
         name="perfil"
         options={{
           title: 'Perfil',
           tabBarLabel: 'Perfil',
           tabBarIcon: ({ color, focused }) => (
-            <MaterialCommunityIcons
-              name={focused ? 'account' : 'account-outline'}
-              size={24}
-              color={color as string}
-            />
+            <User size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),
         }}
       />
 
-      {/* =================================================
-          RUTAS OCULTAS (No aparecen en la barra)
-      ================================================= */}
-
-     
-
-      <Tabs.Screen
-        name="carrito"
-        options={{
-          href: null,
-        }}
-      />
-
-      <Tabs.Screen
-        name="scanner"
-        options={{
-          href: null,
-        }}
-      />
-
+      <Tabs.Screen name="carrito" options={{ href: null }} />
+      <Tabs.Screen name="scanner" options={{ href: null }} />
     </Tabs>
-
   );
-
 }

@@ -797,5 +797,112 @@ recetasCompatibles:[
 ]
 
 },
-
+{
+  id: 'caldo_verduras',
+  nombre: 'Caldo de verduras',
+  aliases: [
+    'caldo vegetal',
+    'caldo de vegetales',
+    'fondo de verduras',
+    'vegetable broth',
+    'caldo vegano'
+  ],
+  precioUnitario: 40,
+  unidad: 'litro',
+  precio: {
+    minimo: 20,
+    promedio: 40,
+    maximo: 80,
+    moneda: 'MXN',
+    actualizado: '2026-08'
+  },
+  categoria: 'bases_culinarias',
+  subcategoria: 'fondos_y_caldos',
+  basico: true,
+  tags: [
+    'base',
+    'vegano',
+    'vegetariano',
+    'umami',
+    'versatil'
+  ],
+  cocinas: [
+    'mexicana',
+    'internacional',
+    'francesa',
+    'vegana'
+  ],
+  tecnicas: [
+    'hervir',
+    'cocer_lento',
+    'reducir'
+  ],
+  nivel: 'basico',
+  familias: [
+    'fondos',
+    'caldos',
+    'bases_de_sabor',
+    'bases_vegetales'
+  ],
+  usos: [
+    'sopas',
+    'arroces',
+    'guisos',
+    'tamales',
+    'salsas',
+    'cremas'
+  ],
+  roles: [
+    'umami',
+    'liquido',
+    'profundidad'
+  ],
+  combinaCon: [
+    'arroz',
+    'verduras',
+    'pasta',
+    'setas',
+    'jitomate'
+  ],
+  sustitutos: [
+    'caldo_de_pollo',
+    'agua_con_especias'
+  ],
+  sustitutosEconomicos: [
+    'agua'
+  ],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2,
+    acido: 0,
+    salado: 3,
+    amargo: 0,
+    umami: 4,
+    picante: 0,
+    ahumado: 0,
+    graso: 0,
+    fresco: 3,
+    aromatico: 5
+  },
+  sabores: [
+    'umami',
+    'vegetal',
+    'casero'
+  ],
+  texturas: [
+    'liquida'
+  ],
+  temporada: [
+    'todo_el_año'
+  ],
+  conservacion:
+    'refrigerado o congelado',
+  recetasCompatibles: [
+    'tamales-setas-salsa-verde',
+    'mole-de-olla-vegano',
+    'sopa-verduras',
+    'crema-calabaza-vegana',
+    'arroz-jardinera'
+  ]
+},
 ];

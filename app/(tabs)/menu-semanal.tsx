@@ -12,7 +12,19 @@ import {
   Platform,
   Image,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { 
+  XCircle, 
+  UtensilsCrossed, 
+  Banknote, 
+  BadgeCheck, 
+  Pencil, 
+  Wand2, 
+  RefreshCw, 
+  CheckCircle2, 
+  ChevronRight, 
+  X,
+  Search
+} from 'lucide-react-native';
 import { router } from 'expo-router';
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
@@ -23,6 +35,7 @@ import { RECETAS, formatearPrecio } from '@/data/recetas';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/context/ThemeContext';
 import { useWeeklyMenu } from '@/context/WeeklyMenuContext';
+
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
 type DiaSemana = typeof DIAS[number];
 
@@ -36,10 +49,7 @@ function indiceHoy(): number {
 }
 
 export default function MenuSemanalScreen() {
-  // 👈 EXTRAEMOS semanaConfirmada y confirmarMenu
-  
   const { menu, asignarReceta, limpiarMenu, semanaConfirmada, confirmarMenu } = useWeeklyMenu();
-  
   const { presupuesto, setPresupuesto, agregarAlCarrito } = useIngredientes();
   const { recetasConCosto } = useCiudad();
   const { mode, colors: theme } = useTheme();
@@ -87,7 +97,6 @@ export default function MenuSemanalScreen() {
   const idRecetaActual = diaSeleccionado ? menu[diaSeleccionado] ?? null : null;
   const indiceHoyVal = indiceHoy();
   const diasLibres = 7 - diasPlanificados;
-  const disponibleDespues = presupuesto - totalSemanal;
 
   // ======================================================
   // Handlers
@@ -192,14 +201,14 @@ export default function MenuSemanalScreen() {
   const procesarConfirmacion = () => {
     setPresupuesto(Math.max(0, presupuesto - totalSemanal));
     recetasSeleccionadas.forEach((r) => agregarAlCarrito(r.id));
-    confirmarMenu(); // 👈 Marcamos la semana como confirmada
+    confirmarMenu();
     
     Alert.alert(
       '¡Menú Confirmado!',
       `Se descontaron ${formatearPrecio(totalSemanal)} de tu presupuesto.`,
       [
         { text: 'Ver lista', onPress: () => router.push('/(tabs)/carrito') },
-        { text: 'Entendido' }, // 👈 Ya NO borra el menú
+        { text: 'Entendido' },
       ]
     );
   };
@@ -225,7 +234,7 @@ export default function MenuSemanalScreen() {
   // Render de un día
   // ======================================================
 
-    const renderDia = (dia: DiaSemana, index: number) => {
+  const renderDia = (dia: DiaSemana, index: number) => {
     const idReceta = menu[dia];
     const receta = idReceta ? RECETAS.find((r) => r?.id === idReceta) ?? null : null;
     const costo = receta ? recetasConCosto.find((r) => r?.id === receta.id)?.costoTotal ?? 0 : 0;
@@ -251,7 +260,7 @@ export default function MenuSemanalScreen() {
           </View>
           {receta && !semanaConfirmada && (
             <TouchableOpacity onPress={() => asignarReceta(dia, null)}>
-              <MaterialCommunityIcons name="close-circle" size={20} color="#FF9A6A" />
+              <XCircle size={20} color="#FF9A6A" strokeWidth={2.5} />
             </TouchableOpacity>
           )}
         </View>
@@ -259,7 +268,6 @@ export default function MenuSemanalScreen() {
         {receta ? (
           <TouchableOpacity
             style={styles.recetaAsignada}
-            // 👇 LÓGICA NUEVA: confirmado → abrir receta | no confirmado → abrir picker
             onPress={() => {
               if (semanaConfirmada) {
                 router.push({ pathname: '/receta/[id]', params: { id: receta.id } });
@@ -277,7 +285,7 @@ export default function MenuSemanalScreen() {
                 />
               ) : (
                 <View style={styles.recetaImgPlaceholder}>
-                  <MaterialCommunityIcons name="silverware-fork-knife" size={20} color={theme.textMuted} />
+                  <UtensilsCrossed size={20} color={theme.textMuted} strokeWidth={2} />
                 </View>
               )}
             </View>
@@ -287,17 +295,16 @@ export default function MenuSemanalScreen() {
                 {receta.titulo}
               </AppText>
               <View style={styles.recetaCostoRow}>
-                <MaterialCommunityIcons name="cash" size={12} color="#8FB276" />
+                <Banknote size={12} color="#8FB276" strokeWidth={2.5} />
                 <AppText style={styles.recetaCosto}>{formatearPrecio(costo)}</AppText>
               </View>
             </View>
 
-            {/* 👇 Ícono dinámico: flecha si está confirmada, lápiz si se puede editar */}
-            <MaterialCommunityIcons
-              name={semanaConfirmada ? 'chevron-right' : 'pencil-outline'}
-              size={18}
-              color={theme.textMuted}
-            />
+            {semanaConfirmada ? (
+              <ChevronRight size={18} color={theme.textMuted} strokeWidth={2.5} />
+            ) : (
+              <Pencil size={18} color={theme.textMuted} strokeWidth={2.5} />
+            )}
           </TouchableOpacity>
         ) : (
           <TouchableOpacity 
@@ -305,7 +312,7 @@ export default function MenuSemanalScreen() {
             onPress={() => setDiaSeleccionado(dia)}
             disabled={semanaConfirmada}
           >
-            <MaterialCommunityIcons name="plus" size={20} color={semanaConfirmada ? theme.textMuted : theme.accent} />
+            <UtensilsCrossed size={20} color={semanaConfirmada ? theme.textMuted : theme.accent} strokeWidth={2} />
             <AppText style={[styles.addButtonText, { color: semanaConfirmada ? theme.textMuted : theme.accent }]}>
               {semanaConfirmada ? 'Sin asignar' : 'Asignar receta'}
             </AppText>
@@ -316,110 +323,96 @@ export default function MenuSemanalScreen() {
   };
 
   return (
-    <Screen style={[styles.container, { backgroundColor: theme.background }]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={styles.header}>
-          <AppText style={[styles.eyebrow, { color: theme.accent }]}>PLANIFICADOR</AppText>
-          
+    <Screen style={styles.container}>
       
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 3 }}>
-            <AppText style={[styles.title, { color: theme.text }]}>Mi Menú Semanal</AppText>
-            
-            {semanaConfirmada && (
-              <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: 'transparent',
-                paddingHorizontal: 8,
-                paddingVertical: 4,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: '#8FB276', // Verde oliva de tu paleta
-              }}>
-                <MaterialCommunityIcons name="check-decagram" size={14} color="#8FB276" style={{ marginRight: 4 }} />
-                <AppText style={{ color: '#8FB276', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>
-                  CONFIRMADO
-                </AppText>
-              </View>
-            )}
-          </View>
-
-          <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
-            {semanaConfirmada 
-              ? 'Tu menú está listo. ¡A cocinar!'
-              : diasPlanificados === 0
-                ? 'Aún no has planificado ningún día'
-                : `${diasPlanificados} de 7 días planificados`}
-          </AppText>
-        </View>
-
-        {/* TARJETA DE PRESUPUESTO (Deshabilitada si está confirmado) */}
-        <TouchableOpacity
-          style={[
-            styles.budgetCard, 
-            { backgroundColor: theme.card, borderColor: theme.cardBorder },
-            semanaConfirmada && { opacity: 0.7 } // Se ve un poco apagada si ya se pagó
-          ]}
-          onPress={handleOpenEditBudget}
-          disabled={semanaConfirmada}
-          activeOpacity={0.8}
-        >
-          <View style={{ flex: 1 }}>
-            <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>Costo del menú</AppText>
-            <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(totalSemanal)}</AppText>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <View style={styles.budgetLabelRow}>
-              <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>Presupuesto actual</AppText>
-              {!semanaConfirmada && <MaterialCommunityIcons name="pencil-outline" size={12} color={theme.accent} />}
-            </View>
-            <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(presupuesto)}</AppText>
-          </View>
-        </TouchableOpacity>
-
-        {/* BOTÓN GENERADOR (Solo si no está confirmado) */}
-        {!semanaConfirmada && (
-          <>
-            <TouchableOpacity 
-              style={[styles.autoButton, { backgroundColor: theme.iconBg, borderColor: theme.accent }]} 
-              onPress={handleAutoGenerar}
-            >
-              <MaterialCommunityIcons name="auto-fix" size={20} color={theme.accent} />
-              <AppText style={[styles.autoButtonText, { color: theme.accent }]}>
-                {diasPlanificados === 0 ? 'Generar menú automático' : diasPlanificados === 7 ? 'Regenerar menú' : 'Completar días vacíos'}
+      <View style={styles.header}>
+        <AppText style={[styles.eyebrow, { color: theme.accent }]}>PLANIFICADOR</AppText>
+        
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 3 }}>
+          <AppText style={[styles.title, { color: theme.text }]}>Mi Menú Semanal</AppText>
+          
+          {semanaConfirmada && (
+            <View style={[styles.confirmedBadge, { borderColor: '#8FB276' }]}>
+              <BadgeCheck size={14} color="#8FB276" strokeWidth={2.5} style={{ marginRight: 4 }} />
+              <AppText style={{ color: '#8FB276', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>
+                CONFIRMADO
               </AppText>
-            </TouchableOpacity>
-            <AppText style={[styles.autoHint, { color: theme.textMuted }]}>
-              {diasPlanificados === 7 ? 'Reemplaza todo por una nueva combinación' : `Faltan ${diasLibres} días por planificar`}
-            </AppText>
-          </>
-        )}
-
-        <View style={styles.diasContainer}>
-          {DIAS.map((dia, index) => renderDia(dia, index))}
+            </View>
+          )}
         </View>
 
-        {/* BOTÓN PRINCIPAL: CONFIRMAR O REINICIAR */}
-        {semanaConfirmada ? (
-          <TouchableOpacity 
-            style={[styles.confirmButton, { backgroundColor: 'transparent', borderColor: '#FF9A6A', borderWidth: 1 }]} 
-            onPress={handleReiniciarSemana}
-          >
-            <MaterialCommunityIcons name="refresh" size={22} color="#FF9A6A" />
-            <AppText style={[styles.confirmText, { color: '#FF9A6A' }]}>Reiniciar semana</AppText>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity 
-            style={[styles.confirmButton, { backgroundColor: theme.primary }]} 
-            onPress={handleConfirmarMenu}
-          >
-            <MaterialCommunityIcons name="check-circle" size={22} color={theme.primaryText} />
-            <AppText style={[styles.confirmText, { color: theme.primaryText }]}>Confirmar y descontar</AppText>
-          </TouchableOpacity>
-        )}
+        <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
+          {semanaConfirmada 
+            ? 'Tu menú está listo. ¡A cocinar!'
+            : diasPlanificados === 0
+              ? 'Aún no has planificado ningún día'
+              : `${diasPlanificados} de 7 días planificados`}
+        </AppText>
+      </View>
 
-        <View style={{ height: 100 }} />
-      </ScrollView>
+      <TouchableOpacity
+        style={[
+          styles.budgetCard, 
+          { backgroundColor: theme.card, borderColor: theme.cardBorder },
+          semanaConfirmada && { opacity: 0.7 }
+        ]}
+        onPress={handleOpenEditBudget}
+        disabled={semanaConfirmada}
+        activeOpacity={0.8}
+      >
+        <View style={{ flex: 1 }}>
+          <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>Costo del menú</AppText>
+          <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(totalSemanal)}</AppText>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <View style={styles.budgetLabelRow}>
+            <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>Presupuesto actual</AppText>
+            {!semanaConfirmada && <Pencil size={12} color={theme.accent} strokeWidth={2.5} />}
+          </View>
+          <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(presupuesto)}</AppText>
+        </View>
+      </TouchableOpacity>
+
+      {!semanaConfirmada && (
+        <>
+          <TouchableOpacity 
+            style={[styles.autoButton, { backgroundColor: theme.iconBg, borderColor: theme.accent }]} 
+            onPress={handleAutoGenerar}
+          >
+            <Wand2 size={20} color={theme.accent} strokeWidth={2.5} />
+            <AppText style={[styles.autoButtonText, { color: theme.accent }]}>
+              {diasPlanificados === 0 ? 'Generar menú automático' : diasPlanificados === 7 ? 'Regenerar menú' : 'Completar días vacíos'}
+            </AppText>
+          </TouchableOpacity>
+          <AppText style={[styles.autoHint, { color: theme.textMuted }]}>
+            {diasPlanificados === 7 ? 'Reemplaza todo por una nueva combinación' : `Faltan ${diasLibres} días por planificar`}
+          </AppText>
+        </>
+      )}
+
+      <View style={styles.diasContainer}>
+        {DIAS.map((dia, index) => renderDia(dia, index))}
+      </View>
+
+      {semanaConfirmada ? (
+        <TouchableOpacity 
+          style={[styles.confirmButton, { backgroundColor: 'transparent', borderColor: '#FF9A6A', borderWidth: 1 }]} 
+          onPress={handleReiniciarSemana}
+        >
+          <RefreshCw size={22} color="#FF9A6A" strokeWidth={2.5} />
+          <AppText style={[styles.confirmText, { color: '#FF9A6A' }]}>Reiniciar semana</AppText>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity 
+          style={[styles.confirmButton, { backgroundColor: theme.primary }]} 
+          onPress={handleConfirmarMenu}
+        >
+          <CheckCircle2 size={22} color={theme.primaryText} strokeWidth={2.5} />
+          <AppText style={[styles.confirmText, { color: theme.primaryText }]}>Confirmar y descontar</AppText>
+        </TouchableOpacity>
+      )}
+
+      <View style={{ height: 120 }} />
 
       {/* ===================== MODAL: EDITAR PRESUPUESTO ===================== */}
       <Modal
@@ -474,12 +467,12 @@ export default function MenuSemanalScreen() {
                 </AppText>
               </View>
               <TouchableOpacity onPress={() => setDiaSeleccionado(null)}>
-                <MaterialCommunityIcons name="close" size={24} color={theme.text} />
+                <X size={24} color={theme.text} strokeWidth={2.5} />
               </TouchableOpacity>
             </View>
 
             <View style={[styles.searchContainer, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
-              <MaterialCommunityIcons name="magnify" size={20} color={theme.textMuted} />
+              <Search size={20} color={theme.textMuted} strokeWidth={2.5} />
               <TextInput
                 style={[styles.searchInput, { color: theme.text }]}
                 placeholder="Buscar receta..."
@@ -499,7 +492,7 @@ export default function MenuSemanalScreen() {
                   <AppText style={[styles.modalItemText, { color: theme.text }]} numberOfLines={1}>
                     {item.titulo}
                   </AppText>
-                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.accent} />
+                  <ChevronRight size={20} color={theme.accent} strokeWidth={2.5} />
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -511,11 +504,17 @@ export default function MenuSemanalScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: Spacing.xl },
-  header: { marginTop: 20, marginBottom: 20 },
+  container: {
+    // ❌ Quitamos flex: 1 para que el scroll funcione
+    padding: Spacing.xl,
+    paddingTop: 60,
+    paddingBottom: 120,
+  },
+  header: { marginTop: 0, marginBottom: 20 },
   eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.8 },
   title: { fontSize: 32, fontWeight: '900', marginTop: 3 },
   subtitle: { fontSize: 13, fontWeight: '700', marginTop: 6 },
+  confirmedBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
 
   budgetCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: 20, borderRadius: 20, borderWidth: 1, marginBottom: 16 },
   budgetLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

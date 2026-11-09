@@ -1,0 +1,47 @@
+import type { Receta } from '@/types/receta';
+
+export const ARROZ_CON_LECHE: Receta = {
+  id: 'arroz-con-leche',
+  titulo: 'Arroz con leche',
+  imagen: require('../../../assets/images/recetas/postres/arroz-con-leche.webp'),
+  descripcion: 'El postre de la abuela por excelencia. Arroz cremoso cocido a fuego lento con leche, canela y un toque de vainilla. Reconfortante y económico.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'cocción lenta de arroz en lácteos',
+  categoria: 'postre',
+  rolCulinario: 'postre',
+  porciones: 6,
+  tiempoMinutos: 40,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['cocción de arroz dulce', 'infusión de canela', 'espesado natural'],
+  ingredientes: [
+    { id: 'arroz', cantidad: 0.200, unidad: 'kg' },
+    { id: 'leche', cantidad: 1.000, unidad: 'litro' },
+    { id: 'azucar', cantidad: 0.150, unidad: 'kg' },
+    { id: 'canela', cantidad: 2, unidad: 'pieza' },
+    { id: 'vainilla', cantidad: 0.005, unidad: 'litro' },
+    { id: 'leche_condensada', cantidad: 0.100, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Remoja el arroz', descripcion: 'Lava el arroz y déjalo remojar en agua tibia por 15 minutos. Escurre.', tiempo: '15 minutos', consejo: 'Esto ayuda a que el grano se abra y suelte el almidón más rápido.', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Cuece con canela', descripcion: 'En una olla, pon la leche a fuego medio con la canela y el arroz escurrido. Cocina moviendo constantemente para que no se pegue.', tiempo: '20 minutos', porQue: 'La leche se quema fácilmente, mover es crucial.', nivelImportancia: 'critico', señalCorrecta: 'Arroz suave y leche ligeramente espesa.' },
+    { numero: 3, titulo: 'Endulza', descripcion: 'Agrega el azúcar, la leche condensada y la vainilla. Cocina 5 minutos más hasta que tome consistencia cremosa.', tiempo: '5 minutos', chefPregunta: '¿Por qué se le echa la canela al principio y no al final?', respuestaEsperada: 'Porque infusionar la canela en la leche caliente durante la cocción extrae mucho más su aroma y sabor.', señalCorrecta: 'Textura cubre la cuchara sin escurrirse de inmediato.' },
+    { numero: 4, titulo: 'Enfría y sirve', descripcion: 'Retira la canela, sirve en tazones y espolvorea canela en polvo. Puede comerse tibio o frío.', tiempo: '5 minutos' },
+  ],
+  tip: 'Si te gusta más espeso, déjalo reposar en el refri, se espesa aún más al enfriar.',
+  ahorro: 'Rinde para 6 personas con ingredientes de despensa básicos.',
+  errorComun: 'No moverlo y que se pegue al fondo de la olla.',
+  popularidad: 95,
+  tags: ['vegetariano', 'postre', 'economico', 'tradicional', 'mexicano'],
+  tipoComida: 'barata',
+  historiaChef: 'El arroz con leche tiene raíces árabes y europeas, pero en México se adoptó como postre casero por excelencia.',
+  trucoChef: 'Unas gotas de esencia de limón cortan el dulzor y equilibran el sabor.',
+  sustituciones: [{ falta: 'leche_condensada', reemplazo: 'más azúcar y un poco de crema' }],
+  chefInicio: 'Hoy hacemos el postre que nos recuerda a la infancia. Cremoso, dulce y aromático.',
+  chefFinal: '¡Perfecto! Un arroz con leche que se defiende solo.',
+  señalesExito: { vista: 'Arroz blanco brillante bañado en leche espesa.', olor: 'Aroma intenso a canela y vainilla.', textura: 'Granos de arroz suaves y líquido cremoso.' },
+  rescates: [
+    { problema: 'Quedó muy líquido', solucion: 'Deja reducir a fuego bajo 5 minutos más moviendo.' },
+    { problema: 'Se pegó al fondo', solucion: 'Pásalo a otra olla sin raspar el fondo quemado.' },
+  ]
+};

@@ -45,8 +45,7 @@ import {
 import type {
   PerfilSabor,
 } from '@/types/perfilSabor';
-
-
+import { REPOSTERIA } from './catalogo-ingredientes/reposteria/reposteria';
 // ======================================================
 // 🧺 TIPO INGREDIENTE DEL CATÁLOGO
 // ======================================================
@@ -263,6 +262,7 @@ export const CATALOGO_INGREDIENTES:
     ...BEBIDAS,
 
     ...PANADERIA,
+     ...REPOSTERIA, 
 
   ];
 

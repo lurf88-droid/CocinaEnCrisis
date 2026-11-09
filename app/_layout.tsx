@@ -1,3 +1,4 @@
+import { useEffect } from 'react'; // 👈 Importamos useEffect
 import { validarCatalogo } from '@/data/validadores/validarCatalogo';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -15,11 +16,8 @@ function RootLayoutContent() {
 
   return (
     <>
-      {/* 👇 Agregamos screenOptions para ocultar headers por defecto */}
       <Stack screenOptions={{ headerShown: false }}>
-        {/* 👇 Declaramos la pantalla index explícitamente */}
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        
         <Stack.Screen name="intro" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="receta/[id]" options={{ headerShown: false }} />
@@ -33,9 +31,16 @@ function RootLayoutContent() {
 }
 
 export default function RootLayout() {
-  if (__DEV__) {
-    validarCatalogo();
-  }
+  // 👇 Movemos la validación a un useEffect con retraso
+  useEffect(() => {
+    if (__DEV__) {
+      const timer = setTimeout(() => {
+        validarCatalogo();
+      }, 2000); // Espera 2 segundos después de abrir la app
+      
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   return (
     <AppThemeProvider>

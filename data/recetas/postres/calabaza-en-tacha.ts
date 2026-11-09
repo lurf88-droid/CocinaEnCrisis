@@ -1,0 +1,43 @@
+import type { Receta } from '@/types/receta';
+
+export const CALABAZA_EN_TACHA: Receta = {
+  id: 'calabaza-en-tacha',
+  titulo: 'Calabaza en tacha',
+  imagen: require('../../../assets/images/recetas/postres/calabaza-en-tacha.webp'),
+  descripcion: 'La calabaza de castilla cocida lentamente en un jarabe de piloncillo y canela.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'cocción lenta en piloncillo',
+  categoria: 'postre',
+  rolCulinario: 'postre',
+  porciones: 6,
+  tiempoMinutos: 60,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['jarabe de piloncillo', 'cocción de calabaza'],
+  ingredientes: [
+    { id: 'calabaza_castilla', cantidad: 1.000, unidad: 'kg' },
+    { id: 'piloncillo', cantidad: 0.300, unidad: 'kg' },
+    { id: 'agua', cantidad: 1.000, unidad: 'litro' },
+    { id: 'canela', cantidad: 2, unidad: 'pieza' },
+    { id: 'clavo', cantidad: 2, unidad: 'pieza' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara la calabaza', descripcion: 'Corta la calabaza en trozos grandes sin quitar la cáscara.', tiempo: '10 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Haz el jarabe', descripcion: 'Hierve agua con piloncillo, canela y clavo.', tiempo: '10 minutos' },
+    { numero: 3, titulo: 'Cocina', descripcion: 'Cocina la calabaza en el jarabe por 30-40 min.', tiempo: '40 minutos', nivelImportancia: 'critico' },
+    { numero: 4, titulo: 'Reposa', descripcion: 'Deja enfriar en el jarabe y sirve.', tiempo: '15 minutos' },
+  ],
+  tip: 'Puedes agregar leche al servir.',
+  ahorro: 'La calabaza es muy económica.',
+  errorComun: 'Cortar trozos muy pequeños, se deshace.',
+  popularidad: 85,
+  tags: ['vegano', 'vegetariano', 'postre', 'mexicano', 'prehispanico', 'economico'],
+  tipoComida: 'barata',
+  historiaChef: 'Era un postre prehispánico endulzado con miel de maguey.',
+  trucoChef: 'Un chorrito de limón evita que el piloncillo se cristalice.',
+  sustituciones: [{ falta: 'calabaza_castilla', reemplazo: 'camote' }],
+  chefInicio: 'Hoy vamos a cocinar calabaza en tacha.',
+  chefFinal: '¡Mira ese color!',
+  señalesExito: { vista: 'Calabaza marrón brillante.', olor: 'Aroma a piloncillo.', textura: 'Suave.' },
+  rescates: [{ problema: 'Jarabe líquido', solucion: 'Reduce a fuego alto.' }]
+};

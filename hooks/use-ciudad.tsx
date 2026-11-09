@@ -1,11 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-import { RECETAS } from '@/data/recetas';
 import {
   REGION_NACIONAL_ID,
   STORAGE_KEY_REGION,
-  ajustarPrecioRegional,
   etiquetaRegion,
   obtenerRegion,
   type RegionConfig,
@@ -22,13 +20,19 @@ type CiudadContextValue = {
   recetasConCosto: RecetaConCosto[];
   buscarRecetas: (ingredientes: string[], presupuesto?: number) => ResultadoBusqueda[];
   fuentePrecios: string;
+  cargando: boolean; // 👈 NUEVO: Para mostrar spinners
 };
 
 const CiudadContext = createContext<CiudadContextValue | null>(null);
 
 export function CiudadProvider({ children }: React.PropsWithChildren) {
   const [regionId, setRegionIdState] = useState<RegionId>(REGION_NACIONAL_ID);
+  
+  // 👇 NUEVOS ESTADOS
+  const [recetasConCosto, setRecetasConCosto] = useState<RecetaConCosto[]>([]);
+  const [cargando, setCargando] = useState(true);
 
+  // Cargar la región guardada
   useEffect(() => {
     let activo = true;
     AsyncStorage.getItem(STORAGE_KEY_REGION)
@@ -47,31 +51,50 @@ export function CiudadProvider({ children }: React.PropsWithChildren) {
     };
   }, []);
 
+  // 👇 CALCULAMOS LOS COSTOS EN SEGUNDO PLANO (No bloquea la UI)
+  useEffect(() => {
+    let activo = true;
+    setCargando(true);
+
+    // Usamos un setTimeout de 0 para que React pinte la primera pantalla primero
+    const timer = setTimeout(() => {
+      const calculadas = obtenerRecetasConCosto(regionId);
+      if (activo) {
+        setRecetasConCosto(calculadas);
+        setCargando(false);
+      }
+    }, 0);
+
+    return () => {
+      activo = false;
+      clearTimeout(timer);
+    };
+  }, [regionId]);
+
   const setRegionId = async (id: RegionId) => {
     const regionValida = obtenerRegion(id).id;
     setRegionIdState(regionValida);
     try {
       await AsyncStorage.setItem(STORAGE_KEY_REGION, regionValida);
-    } catch {
-      // Keep the selection in memory if device storage is unavailable.
-    }
+    } catch {}
   };
 
   const value = useMemo<CiudadContextValue>(() => {
     const region = obtenerRegion(regionId);
-    const recetasConCosto = obtenerRecetasConCosto(regionId);
+    
     return {
       region,
       regionId,
       setRegionId,
       recetasConCosto,
+      cargando,
       buscarRecetas: (ingredientes, presupuesto = 0) => {
-        const costos = obtenerRecetasConCosto(regionId);
-        return buscarRecetasEnCatalogo(ingredientes, presupuesto, costos, regionId);
+        // Usamos el array ya calculado, no volvemos a calcular
+        return buscarRecetasEnCatalogo(ingredientes, presupuesto, recetasConCosto, regionId);
       },
       fuentePrecios: `Precios estimados para ${etiquetaRegion(region)}`,
     };
-  }, [regionId]);
+  }, [regionId, recetasConCosto, cargando]);
 
   return <CiudadContext.Provider value={value}>{children}</CiudadContext.Provider>;
 }

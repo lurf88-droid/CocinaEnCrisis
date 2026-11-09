@@ -1,0 +1,46 @@
+import type { Receta } from '@/types/receta';
+
+export const CHOCOLATE_CALIENTE: Receta = {
+  id: 'chocolate-caliente',
+  titulo: 'Chocolate caliente',
+  imagen: require('../../../../assets/images/recetas/bebidas/calientes/chocolate-caliente.webp'),
+  descripcion: 'La bebida reconfortante por excelencia. Chocolate de mesa disuelto en leche caliente, con canela y un toque de vainilla. Como el de la abuela.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'disolución de chocolate de mesa en leche',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 4,
+  tiempoMinutos: 10,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['temperar chocolate', 'infusionar canela', 'batir para espumar'],
+  ingredientes: [
+    { id: 'leche', cantidad: 1.000, unidad: 'litro' },
+    { id: 'chocolate', cantidad: 0.150, unidad: 'kg' },
+    { id: 'azucar', cantidad: 0.030, unidad: 'kg' },
+    { id: 'canela', cantidad: 1, unidad: 'pieza' },
+    { id: 'vainilla', cantidad: 0.005, unidad: 'litro' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Calienta la leche', descripcion: 'Calienta la leche con la canela hasta que hierva suavemente. Retira la canela.', tiempo: '4 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Disuelve el chocolate', descripcion: 'Agrega el chocolate picado y mueve hasta que se disuelva.', tiempo: '3 minutos', porQue: 'El chocolate de mesa se disuelve mejor si está picado en trozos pequeños.', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Endulza y aromatiza', descripcion: 'Agrega azúcar al gusto y la vainilla. Prueba y ajusta.', tiempo: '1 minuto' },
+    { numero: 4, titulo: 'Espuma y sirve', descripcion: 'Bate con molinillo o batidor hasta formar espuma. Sirve caliente.', tiempo: '2 minutos', chefPregunta: '¿Por qué se bate el chocolate caliente con molinillo?', respuestaEsperada: 'Para emulsionar la grasa del cacao con la leche y crear una espuma densa y aireada, además de mejorar la textura.', nivelImportancia: 'clave' },
+  ],
+  tip: 'Acompáñalo con pan dulce o un bolillo para mojar.',
+  ahorro: 'Rinde 4 tazas por menos de $40 MXN.',
+  errorComun: 'Usar chocolate para repostería; no se disuelve bien en leche.',
+  popularidad: 97,
+  tags: ['vegetariano', 'bebida', 'mexicano', 'caliente', 'tradicional', 'navidad'],
+  tipoComida: 'barata',
+  historiaChef: 'El chocolate caliente se consumía en Mesoamérica desde antes de la Colonia, pero los españoles lo mezclaron con leche y azúcar de caña.',
+  trucoChef: 'Una pizca de chile en polvo le da un toque mexicano auténtico.',
+  sustituciones: [{ falta: 'chocolate', reemplazo: 'cacao en polvo + azúcar' }],
+  chefInicio: 'Hoy hacemos chocolate caliente, la bebida que abraza.',
+  chefFinal: '¡Espumoso, dulce y con todo el sabor del cacao!',
+  señalesExito: { vista: 'Bebida marrón oscuro con espuma arriba.', olor: 'Aroma a chocolate y canela.', textura: 'Cremosa, con espuma densa.' },
+  rescates: [
+    { problema: 'Se cortó la leche', solucion: 'Baja el fuego y agrega 1 cucharada de leche fría.' },
+    { problema: 'Sin espuma', solucion: 'Bate con más energía o usa un batidor de globo.' },
+  ]
+};

@@ -1,0 +1,47 @@
+import type { Receta } from '@/types/receta';
+
+export const GELATINA_MOSAICO: Receta = {
+  id: 'gelatina-mosaico',
+  titulo: 'Gelatina de mosaico',
+  imagen: require('../../../assets/images/recetas/postres/gelatina-mosaico.webp'),
+  descripcion: 'El clásico cumpleaños mexicano. Cubos de gelatina de colores suspendidos en una base cremosa de leche.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'gelificación y suspensión',
+  categoria: 'postre',
+  rolCulinario: 'postre',
+  porciones: 10,
+  tiempoMinutos: 240,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['hidratar grenetina', 'temperatura de gelificación'],
+  ingredientes: [
+    { id: 'gelatina_sabor', cantidad: 4, unidad: 'pieza' },
+    { id: 'grenetina', cantidad: 0.030, unidad: 'kg' },
+   { id: 'leche_condensada', cantidad: 0.397, unidad: 'kg' },
+{ id: 'leche_evaporada', cantidad: 0.340, unidad: 'litro' },
+    { id: 'crema', cantidad: 0.200, unidad: 'litro' },
+    { id: 'vainilla', cantidad: 0.010, unidad: 'litro' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara las gelatinas', descripcion: 'Prepara las 4 gelatinas de sabores. Refrigera hasta que cuajen bien.', tiempo: '3 horas', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Corta en cubos', descripcion: 'Corta las gelatinas en cubos y distribúyelos en un molde grande.', tiempo: '10 minutos' },
+    { numero: 3, titulo: 'Hidrata grenetina', descripcion: 'Hidrata la grenetina en agua fría 5 min y derrítela a baño maría sin hervir.', tiempo: '8 minutos', porQue: 'Si hierve, pierde su poder gelificante.', nivelImportancia: 'critico' },
+    { numero: 4, titulo: 'Licúa la base', descripcion: 'Licúa las leches, crema, vainilla y agrega la grenetina.', tiempo: '3 minutos' },
+    { numero: 5, titulo: 'Vierte y refrigera', descripcion: 'Vierte la mezcla sobre los cubos. Refrigera por 4 horas.', tiempo: '4 horas' },
+  ],
+  tip: 'Engrasa el molde con aceite en aerosol para que sea más fácil desmoldar.',
+  ahorro: 'Rinde para 10 personas, súper económica.',
+  errorComun: 'Usar gelatina de piña o kiwi frescos; impiden que cuaje.',
+  popularidad: 92,
+  tags: ['vegetariano', 'postre', 'fiesta', 'mexicano', 'para_ninos'],
+  tipoComida: 'barata',
+  historiaChef: 'La gelatina de mosaico es el postre de las fiestas infantiles mexicanas por excelencia.',
+  trucoChef: 'Usa 3 colores contrastantes (rojo, verde, azul) para que resalte más.',
+  sustituciones: [{ falta: 'gelatina_sabor', reemplazo: 'gelatina sin sabor + jugos de frutas' }],
+  chefInicio: 'Hoy hacemos la gelatina que nunca falla en las fiestas.',
+  chefFinal: '¡Mira el mosaico! Colorida, cremosa y lista.',
+  señalesExito: { vista: 'Bloque cremoso con cubos de colores definidos.', olor: 'Aroma dulce a vainilla.', textura: 'Firme, se corta en rebanadas limpias.' },
+  rescates: [
+    { problema: 'No cuajó', solucion: 'Recalienta, agrega 1 cda más de grenetina hidratada y refrigera.' },
+  ]
+};

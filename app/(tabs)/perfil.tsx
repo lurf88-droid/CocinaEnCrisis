@@ -1,41 +1,43 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
   Switch,
-  Linking, // 👈 IMPORTANTE: Para abrir links externos
+  Linking,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { 
+  UserCircle, 
+  Wallet, 
+  CalendarCheck, 
+  Leaf, 
+  Sprout, 
+  Wheat, 
+  MilkOff, 
+  Moon, 
+  Sun, 
+  ChevronRight 
+} from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
 import { useIngredientes } from '@/context/IngredientesContext';
 import { useWeeklyMenu } from '@/context/WeeklyMenuContext';
 import { formatearPrecio } from '@/data/recetas';
 import { useTheme } from '@/context/ThemeContext';
+// 👇 IMPORTAMOS EL CONTEXTO DE PREFERENCIAS
+import { useUserPreferences } from '@/context/UserPreferencesContext';
 
 export default function PerfilScreen() {
   const { presupuesto } = useIngredientes();
   const { menu } = useWeeklyMenu();
   const { mode, colors: theme, toggleTheme } = useTheme();
-
-  // Estados de preferencias
-  const [prefs, setPrefs] = useState({
-    vegetariano: true,
-    vegano: false,
-    sinGluten: false,
-    sinLacteos: true,
-  });
-
-  const togglePref = (key: keyof typeof prefs) => {
-    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  
+  // 👇 TRAEMOS LAS PREFERENCIAS GLOBALES
+  const { preferences, togglePreference } = useUserPreferences();
 
   const recetasPlanificadas = Object.keys(menu).filter(k => menu[k as keyof typeof menu] !== null).length;
   const isDark = mode === 'dark';
 
-  // 👇 FUNCIÓN PARA ABRIR LA POLÍTICA DE PRIVACIDAD
   const abrirPolitica = () => {
     Linking.openURL('https://torch-asphalt-981.notion.site/3f159575e70d80d4ad9ddfb8dbbefc6b');
   };
@@ -46,7 +48,7 @@ export default function PerfilScreen() {
       {/* HEADER PERFIL */}
       <View style={styles.header}>
         <View style={[styles.avatarWrapper, { borderColor: theme.accent }]}>
-          <MaterialCommunityIcons name="account" size={60} color={theme.accent} />
+          <UserCircle size={70} color={theme.accent} strokeWidth={1.5} />
         </View>
         <AppText style={[styles.title, { color: theme.text }]}>Mi Perfil</AppText>
         <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
@@ -57,14 +59,14 @@ export default function PerfilScreen() {
       {/* TARJETAS DE STATS */}
       <View style={styles.statsRow}>
         <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <MaterialCommunityIcons name="wallet-outline" size={24} color={theme.accent} />
+          <Wallet size={24} color={theme.accent} strokeWidth={2} />
           <AppText style={[styles.statValue, { color: theme.text }]}>
             {formatearPrecio(presupuesto)}
           </AppText>
           <AppText style={[styles.statLabel, { color: theme.textMuted }]}>Presupuesto</AppText>
         </View>
         <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <MaterialCommunityIcons name="calendar-check" size={24} color={theme.accent} />
+          <CalendarCheck size={24} color={theme.accent} strokeWidth={2} />
           <AppText style={[styles.statValue, { color: theme.text }]}>
             {recetasPlanificadas} días
           </AppText>
@@ -80,17 +82,17 @@ export default function PerfilScreen() {
       <View style={[styles.listContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={styles.listItem}>
           <View style={[styles.iconBox, { backgroundColor: theme.iconBg }]}>
-            <MaterialCommunityIcons name="leaf" size={20} color={theme.accent} />
+            <Leaf size={20} color={theme.accent} strokeWidth={2.5} />
           </View>
           <View style={styles.listTexts}>
             <AppText style={[styles.itemTitle, { color: theme.text }]}>Vegetariano</AppText>
             <AppText style={[styles.itemDesc, { color: theme.textMuted }]}>No carnes ni pescados</AppText>
           </View>
           <Switch
-            value={prefs.vegetariano}
-            onValueChange={() => togglePref('vegetariano')}
+            value={preferences.vegetariano}
+            onValueChange={() => togglePreference('vegetariano')}
             trackColor={{ false: theme.divider, true: theme.accent }}
-            thumbColor={prefs.vegetariano ? theme.primaryText : theme.textMuted}
+            thumbColor={preferences.vegetariano ? theme.primaryText : theme.textMuted}
           />
         </View>
 
@@ -98,17 +100,17 @@ export default function PerfilScreen() {
 
         <View style={styles.listItem}>
           <View style={[styles.iconBox, { backgroundColor: theme.iconBg }]}>
-            <MaterialCommunityIcons name="sprout" size={20} color={theme.accent} />
+            <Sprout size={20} color={theme.accent} strokeWidth={2.5} />
           </View>
           <View style={styles.listTexts}>
             <AppText style={[styles.itemTitle, { color: theme.text }]}>Vegano</AppText>
             <AppText style={[styles.itemDesc, { color: theme.textMuted }]}>Sin productos de origen animal</AppText>
           </View>
           <Switch
-            value={prefs.vegano}
-            onValueChange={() => togglePref('vegano')}
+            value={preferences.vegano}
+            onValueChange={() => togglePreference('vegano')}
             trackColor={{ false: theme.divider, true: theme.accent }}
-            thumbColor={prefs.vegano ? theme.primaryText : theme.textMuted}
+            thumbColor={preferences.vegano ? theme.primaryText : theme.textMuted}
           />
         </View>
 
@@ -116,17 +118,17 @@ export default function PerfilScreen() {
 
         <View style={styles.listItem}>
           <View style={[styles.iconBox, { backgroundColor: theme.iconBg }]}>
-            <MaterialCommunityIcons name="barley" size={20} color={theme.accent} />
+            <Wheat size={20} color={theme.accent} strokeWidth={2.5} />
           </View>
           <View style={styles.listTexts}>
             <AppText style={[styles.itemTitle, { color: theme.text }]}>Sin Gluten</AppText>
             <AppText style={[styles.itemDesc, { color: theme.textMuted }]}>Sin trigo, cebada ni centeno</AppText>
           </View>
           <Switch
-            value={prefs.sinGluten}
-            onValueChange={() => togglePref('sinGluten')}
+            value={preferences.sinGluten}
+            onValueChange={() => togglePreference('sinGluten')}
             trackColor={{ false: theme.divider, true: theme.accent }}
-            thumbColor={prefs.sinGluten ? theme.primaryText : theme.textMuted}
+            thumbColor={preferences.sinGluten ? theme.primaryText : theme.textMuted}
           />
         </View>
 
@@ -134,29 +136,33 @@ export default function PerfilScreen() {
 
         <View style={styles.listItem}>
           <View style={[styles.iconBox, { backgroundColor: theme.iconBg }]}>
-            <MaterialCommunityIcons name="cup-off" size={20} color={theme.accent} />
+            <MilkOff size={20} color={theme.accent} strokeWidth={2.5} />
           </View>
           <View style={styles.listTexts}>
             <AppText style={[styles.itemTitle, { color: theme.text }]}>Sin Lácteos</AppText>
             <AppText style={[styles.itemDesc, { color: theme.textMuted }]}>Sin leche ni queso</AppText>
           </View>
           <Switch
-            value={prefs.sinLacteos}
-            onValueChange={() => togglePref('sinLacteos')}
+            value={preferences.sinLacteos}
+            onValueChange={() => togglePreference('sinLacteos')}
             trackColor={{ false: theme.divider, true: theme.accent }}
-            thumbColor={prefs.sinLacteos ? theme.primaryText : theme.textMuted}
+            thumbColor={preferences.sinLacteos ? theme.primaryText : theme.textMuted}
           />
         </View>
       </View>
 
-      {/* APARIENCIA (MODO OSCURO / CREMA) */}
+      {/* APARIENCIA */}
       <AppText style={[styles.sectionTitle, { color: theme.accent, marginTop: 24 }]}>
         APARIENCIA
       </AppText>
       <View style={[styles.listContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={styles.listItem}>
           <View style={[styles.iconBox, { backgroundColor: theme.iconBg }]}>
-            <MaterialCommunityIcons name={isDark ? 'moon-waning-crescent' : 'white-balance-sunny'} size={20} color={theme.accent} />
+            {isDark ? (
+              <Moon size={20} color={theme.accent} strokeWidth={2.5} />
+            ) : (
+              <Sun size={20} color={theme.accent} strokeWidth={2.5} />
+            )}
           </View>
           <View style={styles.listTexts}>
             <AppText style={[styles.itemTitle, { color: theme.text }]}>Modo Crema</AppText>
@@ -171,26 +177,21 @@ export default function PerfilScreen() {
         </View>
       </View>
 
-      {/* AJUSTES Y LEGALES */}
+      {/* ACERCA DE */}
       <AppText style={[styles.sectionTitle, { color: theme.accent, marginTop: 24 }]}>
         ACERCA DE
       </AppText>
       <View style={[styles.listContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        
-        {/* 👇 BOTÓN POLÍTICA DE PRIVACIDAD CON LINK REAL */}
         <TouchableOpacity style={styles.linkItem} onPress={abrirPolitica}>
           <AppText style={[styles.itemTitle, { color: theme.text }]}>Política de Privacidad</AppText>
-          <MaterialCommunityIcons name="chevron-right" size={20} color={theme.textMuted} />
+          <ChevronRight size={20} color={theme.textMuted} />
         </TouchableOpacity>
         
         <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
         
-        <TouchableOpacity 
-          style={styles.linkItem}
-          onPress={() => alert('Términos y condiciones en construcción.')}
-        >
+        <TouchableOpacity style={styles.linkItem} onPress={() => alert('Términos y condiciones en construcción.')}>
           <AppText style={[styles.itemTitle, { color: theme.text }]}>Términos y Condiciones</AppText>
-          <MaterialCommunityIcons name="chevron-right" size={20} color={theme.textMuted} />
+          <ChevronRight size={20} color={theme.textMuted} />
         </TouchableOpacity>
         
         <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
@@ -208,11 +209,10 @@ export default function PerfilScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     paddingHorizontal: 24,
     paddingTop: 60,
+    paddingBottom: 120,
   },
-  
   header: { alignItems: 'center', marginBottom: 30 },
   avatarWrapper: {
     width: 100, height: 100, borderRadius: 50,
@@ -220,7 +220,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5 },
   subtitle: { fontSize: 14, fontWeight: '500', textAlign: 'center', marginTop: 8, paddingHorizontal: 20 },
-
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
   statCard: {
     flex: 1, borderRadius: 16, padding: 16, borderWidth: 1,
@@ -228,17 +227,13 @@ const styles = StyleSheet.create({
   },
   statValue: { fontSize: 18, fontWeight: '900', marginTop: 8 },
   statLabel: { fontSize: 12, fontWeight: '600', marginTop: 4 },
-
   sectionTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5, marginBottom: 12, marginLeft: 4 },
-  
   listContainer: { borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   listItem: { flexDirection: 'row', alignItems: 'center', padding: 16 },
   linkItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 },
-  
   iconBox: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   listTexts: { flex: 1, paddingRight: 10 },
   itemTitle: { fontSize: 15, fontWeight: '800' },
   itemDesc: { fontSize: 12, fontWeight: '500', marginTop: 2 },
-  
   divider: { height: 1, marginLeft: 68 },
 });

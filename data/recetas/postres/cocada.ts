@@ -1,0 +1,43 @@
+import type { Receta } from '@/types/receta';
+
+export const COCADA: Receta = {
+  id: 'cocada',
+  titulo: 'Cocada',
+  imagen: require('../../../assets/images/recetas/postres/cocada.webp'),
+  descripcion: 'Dulce tradicional de coco rallado y piloncillo.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'cocción de coco en piloncillo',
+  categoria: 'postre',
+  rolCulinario: 'postre',
+  porciones: 10,
+  tiempoMinutos: 30,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['jarabe de piloncillo con coco', 'punto de bola'],
+  ingredientes: [
+    { id: 'coco_rallado', cantidad: 0.250, unidad: 'kg' },
+    { id: 'piloncillo', cantidad: 0.200, unidad: 'kg' },
+    { id: 'agua', cantidad: 0.250, unidad: 'litro' },
+    { id: 'canela', cantidad: 1, unidad: 'pieza' },
+    { id: 'leche', cantidad: 0.200, unidad: 'litro' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Haz el jarabe', descripcion: 'Hierve piloncillo con agua y canela.', tiempo: '10 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Agrega el coco', descripcion: 'Incorpora coco y leche. Cocina moviendo.', tiempo: '15 minutos', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Forma', descripcion: 'Forma montoncitos sobre papel encerado.', tiempo: '5 minutos' },
+    { numero: 4, titulo: 'Enfría', descripcion: 'Deja enfriar hasta que estén firmes.', tiempo: '30 minutos' },
+  ],
+  tip: 'Puedes darles color con colorante.',
+  ahorro: 'Rinde 10 cocadas.',
+  errorComun: 'Mover poco y que se queme.',
+  popularidad: 83,
+  tags: ['vegetariano', 'postre', 'mexicano', 'tropical', 'economico'],
+  tipoComida: 'barata',
+  historiaChef: 'Dulce tradicional de la época colonial.',
+  trucoChef: 'Una pizca de sal resalta el dulzor.',
+  sustituciones: [{ falta: 'coco_rallado', reemplazo: 'coco fresco' }],
+  chefInicio: 'Hoy hacemos cocadas.',
+  chefFinal: '¡Listas!',
+  señalesExito: { vista: 'Montoncitos marrones.', olor: 'Aroma a coco.', textura: 'Masticable.' },
+  rescates: [{ problema: 'No cuajaron', solucion: 'Cocina 5 min más.' }]
+};

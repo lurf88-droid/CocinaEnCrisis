@@ -1,0 +1,51 @@
+import type { Receta } from '@/types/receta';
+
+export const PONCHE_NAVIDENO: Receta = {
+  id: 'ponche-navideno',
+  titulo: 'Ponche navideño',
+  imagen: require('../../../../assets/images/recetas/bebidas/calientes/ponche-navideno.webp'),
+  descripcion: 'La bebida de las posadas. Frutas de temporada hervidas con piloncillo, canela y clavo. Dulce, aromática y reconfortante.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'infusión de frutas con piloncillo',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 8,
+  tiempoMinutos: 40,
+  dificultad: 'media',
+  nivelChef: 2,
+  aprendizajes: ['infusión de frutas', 'jarabe de piloncillo', 'balance de sabores'],
+  ingredientes: [
+    { id: 'agua', cantidad: 2.000, unidad: 'litro' },
+    { id: 'piloncillo', cantidad: 0.200, unidad: 'kg' },
+    { id: 'guayaba', cantidad: 0.300, unidad: 'kg' },
+    { id: 'tejocote', cantidad: 0.200, unidad: 'kg' },
+    { id: 'tamarindo', cantidad: 0.100, unidad: 'kg' },
+    { id: 'canela', cantidad: 2, unidad: 'pieza' },
+    { id: 'clavo', cantidad: 3, unidad: 'pieza' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara el jarabe', descripcion: 'Hierve el agua con el piloncillo, canela y clavo por 10 minutos.', tiempo: '10 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Agrega las frutas duras', descripcion: 'Agrega el tejocote y el tamarindo. Cocina 15 minutos.', tiempo: '15 minutos', porQue: 'Las frutas duras necesitan más tiempo para suavizarse.', nivelImportancia: 'clave' },
+    { numero: 3, titulo: 'Agrega las frutas suaves', descripcion: 'Agrega la guayaba y cocina 10 minutos más.', tiempo: '10 minutos', nivelImportancia: 'critico', señalCorrecta: 'Frutas suaves pero enteras, caldo rojizo aromático.' },
+    { numero: 4, titulo: 'Reposa y sirve', descripcion: 'Deja reposar 5 minutos. Sirve caliente con las frutas.', tiempo: '5 minutos', chefPregunta: '¿Cuáles son las frutas clásicas del ponche navideño?', respuestaEsperada: 'Tejocote, guayaba, caña de azúcar y tamarindo. A veces también manzana y pasas.', nivelImportancia: 'clave' },
+  ],
+  tip: 'Puedes agregar ron o brandy al servir, pero tradicionalmente se sirve sin alcohol.',
+  ahorro: 'Rinde para 8 personas por menos de $60 MXN.',
+  errorComun: 'Cocer demasiado las frutas y que se deshagan.',
+  popularidad: 93,
+  tags: ['vegetariano', 'bebida', 'mexicano', 'navidad', 'tradicional', 'posadas'],
+  tipoComida: 'barata',
+  historiaChef: 'El ponche navideño es una tradición mexicana que fusiona frutas prehispánicas (tejocote, guayaba) con especias españolas (canela, clavo).',
+  trucoChef: 'Añade cáscaras de naranja y piloncillo extra al final para dar brillo.',
+  sustituciones: [
+    { falta: 'tejocote', reemplazo: 'manzana o pera' },
+    { falta: 'guayaba', reemplazo: 'manzana o membrillo' },
+  ],
+  chefInicio: 'Hoy hacemos ponche navideño, la bebida de las posadas.',
+  chefFinal: '¡Mira ese color! Un ponche que huele a tradición.',
+  señalesExito: { vista: 'Líquido rojizo con frutas flotando.', olor: 'Aroma a canela, clavo y frutas.', textura: 'Líquida, frutas suaves.' },
+  rescates: [
+    { problema: 'Muy dulce', solucion: 'Agrega más agua caliente.' },
+    { problema: 'Muy ácido', solucion: 'Agrega más piloncillo o azúcar.' },
+  ]
+};

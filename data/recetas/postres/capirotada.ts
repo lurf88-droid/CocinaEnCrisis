@@ -1,0 +1,48 @@
+import type { Receta } from '@/types/receta';
+
+export const CAPIROTADA: Receta = {
+  id: 'capirotada',
+  titulo: 'Capirotada',
+  imagen: require('../../../assets/images/recetas/postres/capirotada.webp'),
+  descripcion: 'El pan dulce horneado con piloncillo, queso y frutos secos. Un postre tradicional de Cuaresma.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'horneado de pan con jarabe de piloncillo',
+  categoria: 'postre',
+  rolCulinario: 'postre',
+  porciones: 8,
+  tiempoMinutos: 45,
+  dificultad: 'media',
+  nivelChef: 2,
+  aprendizajes: ['jarabe de piloncillo', 'horneado de pan remojado'],
+  ingredientes: [
+    { id: 'pan_bolillo', cantidad: 4, unidad: 'pieza' },
+    { id: 'piloncillo', cantidad: 0.250, unidad: 'kg' },
+    { id: 'agua', cantidad: 1.000, unidad: 'litro' },
+    { id: 'canela', cantidad: 2, unidad: 'pieza' },
+    { id: 'clavo', cantidad: 3, unidad: 'pieza' },
+    { id: 'queso_panela', cantidad: 0.200, unidad: 'kg' },
+    { id: 'pasas', cantidad: 0.100, unidad: 'kg' },
+    { id: 'cacahuate', cantidad: 0.100, unidad: 'kg' },
+    { id: 'mantequilla', cantidad: 0.050, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Haz el jarabe', descripcion: 'Hierve el agua con piloncillo, canela y clavo por 15 min.', tiempo: '15 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Tuesta el pan', descripcion: 'Rebana el bolillo y tuéstalo ligeramente.', tiempo: '5 minutos', porQue: 'Tostar el pan evita que se deshaga al remojarlo.' },
+    { numero: 3, titulo: 'Arma las capas', descripcion: 'En un refractario, coloca capas de pan, jarabe, queso, pasas y cacahuates.', tiempo: '10 minutos' },
+    { numero: 4, titulo: 'Hornea', descripcion: 'Cubre con aluminio y hornea a 180°C por 20 min. Retira y hornea 10 min más.', tiempo: '30 minutos', nivelImportancia: 'critico' },
+    { numero: 5, titulo: 'Reposa', descripcion: 'Deja reposar 10 min antes de servir.', tiempo: '10 minutos' },
+  ],
+  tip: 'Puedes usar pan de muerto en lugar de bolillo.',
+  ahorro: 'Rinde para 8 personas.',
+  errorComun: 'Bañar el pan con jarabe hirviendo, lo deshace.',
+  popularidad: 88,
+  tags: ['vegetariano', 'postre', 'mexicano', 'cuaresma', 'tradicional'],
+  
+  historiaChef: 'La capirotada tiene origen árabe y llegó a México con los españoles.',
+  trucoChef: 'Un toque de queso cotija rallado al final le da un contraste salado.',
+  sustituciones: [{ falta: 'pan_bolillo', reemplazo: 'baguette o pan tostado' }],
+  chefInicio: 'Hoy vamos a hornear la capirotada, el postre de los abuelos.',
+  chefFinal: '¡Lista! Pan suave, queso derretido y el toque de piloncillo.',
+  señalesExito: { vista: 'Pan dorado, queso derretido.', olor: 'Aroma a piloncillo y canela.', textura: 'Pan suave y húmedo.' },
+  rescates: [{ problema: 'Muy seca', solucion: 'Agrega más jarabe tibio.' }]
+};

@@ -342,6 +342,18 @@ import { LICUADO_AVENA_PLATANO } from './recetas/bebidas/licuados/licuado-avena-
 
 //CAFES//
 import { CAFE_DE_OLLA } from './recetas/bebidas/cafes/cafe-de-olla';
+import { CAFE_AMERICANO } from './recetas/bebidas/cafes/cafe-americano';
+import { CAPUCHINO_CASERO } from './recetas/bebidas/cafes/capuchino-casero';
+import { LATTE } from './recetas/bebidas/cafes/latte';
+import { CAFE_CON_LECHE } from './recetas/bebidas/cafes/cafe-con-leche';
+
+//BEBIDAS CALIENTES//
+import { ATOLE_VAINILLA } from './recetas/bebidas/calientes/atole-vainilla';
+import { CHAMPURRADO } from './recetas/bebidas/calientes/champurrado';
+import { CHOCOLATE_CALIENTE } from './recetas/bebidas/calientes/chocolate-caliente';
+import { TE_MANZANILLA } from './recetas/bebidas/calientes/te-manzanilla';
+import { TE_LIMON_MIEL } from './recetas/bebidas/calientes/te-limon-miel';
+import { PONCHE_NAVIDENO } from './recetas/bebidas/calientes/ponche-navideno';
 
 
 //SNACKS//
@@ -394,8 +406,33 @@ import { SOPA_LENTEJAS } from './recetas/veganas/sopa-lentejas';
 import { ENSALADA_GARBANZOS_AGUACATE } from './recetas/veganas/ensalada-garbanzos-aguacate';
 import { NOPALES_ASADOS_SALSA } from './recetas/veganas/nopales-asados-salsa';
 import { ARROZ_JARDINERA } from './recetas/veganas/arroz-jardinera';
+import { TINGA_SETAS } from './recetas/veganas/tinga-setas';
+import { ALBONDIGAS_LENTEJAS_CHIPOTLE } from './recetas/veganas/albondigas-lentejas-chipotle';
+import { CHILES_RELLENOS_QUINOA } from './recetas/veganas/chiles-rellenos-quinoa';
+import { SOPES_FRIJOL_NOPALES } from './recetas/veganas/sopes-frijol-nopales';
+import { PASTA_SALSA_AGUACATE } from './recetas/veganas/pasta-salsa-aguacate';
+import { HAMBURGUESA_GARBANZO } from './recetas/veganas/hamburguesa-garbanzo';
+
+
+//VEGANAS - Batch 2 (Perronas)//
+import { BIRRIA_JACKFRUIT } from './recetas/veganas/birria-jackfruit';
+import { POZOLE_VERDE_VEGANO } from './recetas/veganas/pozole-verde-vegano';
+import { COCHINITA_PIBIL_JACKFRUIT } from './recetas/veganas/cochinita-pibil-jackfruit';
+import { TAMALES_SETAS_SALSA_VERDE } from './recetas/veganas/tamales-setas-salsa-verde';
+import { MOLE_DE_OLLA_VEGANO } from './recetas/veganas/mole-de-olla-vegano';
+
 //POSTRES//
 import { PLATANOS_FRITOS_CREMA } from './recetas/postres/platanos-fritos-crema';
+import { ARROZ_CON_LECHE } from './recetas/postres/arroz-con-leche';
+import { FLAN_NAPOLITANO } from './recetas/postres/flan-napolitano';
+import { GELATINA_MOSAICO } from './recetas/postres/gelatina-mosaico';
+import { CAPIROTADA } from './recetas/postres/capirotada';
+import { JERICALLA } from './recetas/postres/jericalla';
+import { BUNUELOS } from './recetas/postres/bunuelos';
+import { PAN_DE_ELOTE } from './recetas/postres/pan-de-elote';
+import { CALABAZA_EN_TACHA } from './recetas/postres/calabaza-en-tacha';
+import { COCADA } from './recetas/postres/cocada';
+import { GALLETAS_AVENA } from './recetas/postres/galletas-avena';
 // ======================================================
 // 📚 RECETARIO CENTRAL
 // ======================================================
@@ -556,7 +593,19 @@ AGUA_HORCHATA,
   LICUADO_AVENA_PLATANO,
 LICUADO_PLATANO,
   //CAFES//
-   CAFE_DE_OLLA,
+CAFE_DE_OLLA,
+CAFE_AMERICANO,
+CAPUCHINO_CASERO,
+LATTE,
+CAFE_CON_LECHE,
+//BEBIDAS CALIENTES//
+ATOLE_VAINILLA,
+CHAMPURRADO,
+CHOCOLATE_CALIENTE,
+TE_MANZANILLA,
+TE_LIMON_MIEL,
+PONCHE_NAVIDENO,
+  
 //snacks//
 GUACAMOLE_TRADICIONAL,
 //VEGETARIANO//
@@ -585,7 +634,17 @@ TORTITAS_BROCOLI,
   ENSALADA_GARBANZOS_AGUACATE,
   NOPALES_ASADOS_SALSA,
   ARROZ_JARDINERA,
-
+TINGA_SETAS,
+ALBONDIGAS_LENTEJAS_CHIPOTLE,
+CHILES_RELLENOS_QUINOA,
+SOPES_FRIJOL_NOPALES,
+PASTA_SALSA_AGUACATE,
+HAMBURGUESA_GARBANZO,
+BIRRIA_JACKFRUIT,
+POZOLE_VERDE_VEGANO,
+COCHINITA_PIBIL_JACKFRUIT,
+TAMALES_SETAS_SALSA_VERDE,
+MOLE_DE_OLLA_VEGANO,
 
 
 //ENSALADAS//
@@ -609,10 +668,23 @@ ENSALADA_CESAR,
   ENSALADA_PAPA_HUEVO,
   AGUACATE_RELLENO_ATUN,
 
+  // ====================================================
+  // POSTRES
+  // ====================================================
+  
+  PLATANOS_FRITOS_CREMA,
+  ARROZ_CON_LECHE,
+  FLAN_NAPOLITANO,
+  GELATINA_MOSAICO,
+  CAPIROTADA,
+  JERICALLA,
+  BUNUELOS,
+  PAN_DE_ELOTE,
+  CALABAZA_EN_TACHA,
+  COCADA,
+  GALLETAS_AVENA,
 
-//POSTRES//
 
-PLATANOS_FRITOS_CREMA,
 ];
 
 if (__DEV__) {
