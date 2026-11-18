@@ -27,24 +27,24 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 280,
+          "resizeMode": "contain",
+          "backgroundColor": "#1D1410",
+          "dark": {
+            "backgroundColor": "#1D1410"
+          }
+        }
+      ],
       "expo-router",
       [
         "expo-camera",
         {
           "cameraPermission": "Chef Luna necesita acceder a tu cámara para escanear ingredientes.",
           "recordAudioAndroid": false
-        }
-      ],
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#1D1410",
-          "dark": {
-            "backgroundColor": "#1D1410"
-          }
         }
       ],
       "expo-font",

@@ -2,7 +2,37 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const FRESCOS: IngredienteCatalogo[] = [
-
+{
+  id: 'queso_amarillo',
+  nombre: 'Queso amarillo',
+  aliases: ['queso americano', 'queso para fundir', 'queso amarillo para fundir'],
+  precioUnitario: 180,
+  unidad: 'kg',
+  precio: { minimo: 120, promedio: 180, maximo: 280, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'lacteos',
+  subcategoria: 'quesos',
+  basico: false,
+  tags: ['lacteo', 'queso', 'fundir', 'bar'],
+  cocinas: ['americana', 'mexicana', 'internacional'],
+  tecnicas: ['derretir', 'rallar', 'fundir'],
+  nivel: 'basico',
+  familias: ['lacteos', 'quesos'],
+  usos: ['snacks', 'nachos', 'sandwiches', 'hamburguesas'],
+  roles: ['cremosidad', 'sabor', 'textura'],
+  combinaCon: ['tocino', 'jalapeno', 'totopos', 'papa'],
+  sustitutos: ['queso_manchego', 'queso_gouda'],
+  sustitutosEconomicos: ['queso_asadero'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2, acido: 1, salado: 6, amargo: 0, umami: 6, picante: 0,
+    ahumado: 2, graso: 8, fresco: 1, aromatico: 3,
+  },
+  sabores: ['salado', 'cremoso'],
+  texturas: ['solido', 'derretido_elastico'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado',
+  recetasCompatibles: ['dedos-queso', 'nachos-queso', 'papas-cargadas'],
+},
   // ====================================================
   // 🧀 QUESO CREMA
   // ====================================================

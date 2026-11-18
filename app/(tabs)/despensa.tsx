@@ -1,29 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useDeferredValue } from 'react';
 import {
   Alert,
-  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
+  ActivityIndicator,
 } from 'react-native';
 import { router } from 'expo-router';
 import { 
-  ShoppingBasket, 
-  Minus, 
-  Plus, 
-  CheckCircle2, 
-  LockOpen, 
-  ChefHat, 
-  ArrowRight, 
-  Sparkles, 
-  BadgeCheck, 
-  Banknote, 
-  Refrigerator, 
-  Lightbulb 
+  ShoppingBasket, Minus, Plus, CheckCircle2, LockOpen, 
+  ChefHat, ArrowRight, Sparkles, BadgeCheck, Banknote, 
+  Refrigerator, Lightbulb 
 } from 'lucide-react-native';
-
+import { SkeletonLoader } from '@/components/ui/SkeletonLoader';
 import { ChefShoppingOpportunityCard } from '@/components/chef/ChefShoppingOpportunityCard';
-import { PantrySection } from '@/components/home/PantrySection';
+import PantrySection from '@/components/home/PantrySection'; // 👈 Sin llaves
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
 
@@ -33,41 +24,95 @@ import { useTheme } from '@/context/ThemeContext';
 import { ChefEngine } from '@/services/chef-engine';
 import { Radius, Spacing } from '@/constants/theme';
 
+const INGREDIENTES_RAPIDOS = ['huevo', 'tortilla', 'jitomate', 'frijol', 'queso', 'arroz', 'papa', 'cebolla'];
+
 export default function DespensaScreen() {
   const { ingredientes, agregarIngrediente, eliminarIngrediente, presupuesto: presupuestoNum, setPresupuesto } = useIngredientes();
   const { buscarRecetas } = useCiudad();
   const { colors: theme } = useTheme();
 
   const [ingrediente, setIngrediente] = useState('');
+  
+  const ingredientesDeferred = useDeferredValue(ingredientes);
+  const presupuestoDeferred = useDeferredValue(presupuestoNum);
+
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsReady(true), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   // 🔎 RESULTADOS
   const resultados = useMemo(() => {
-    if (ingredientes.length === 0) return [];
-    return buscarRecetas(ingredientes, presupuestoNum);
-  }, [ingredientes, presupuestoNum, buscarRecetas]);
+    if (!isReady || ingredientesDeferred.length === 0) return [];
+    return buscarRecetas(ingredientesDeferred, presupuestoDeferred);
+  }, [ingredientesDeferred, presupuestoDeferred, buscarRecetas, isReady]);
 
   // 🧠 CHEF LUNA
-  const dashboard = ChefEngine.dashboard({
-    resultados,
-    presupuesto: presupuestoNum,
-    modo: 'crisis',
-  });
+  const dashboard = useMemo(() => {
+    if (!isReady || resultados.length === 0) {
+      return { 
+        mejorReceta: null, 
+        recetasListas: [], 
+        recetasParciales: [], 
+        desbloqueo: null, 
+        estadisticas: { casiListas: 0 } 
+      };
+    }
+    return ChefEngine.dashboard({
+      resultados,
+      presupuesto: presupuestoDeferred,
+      modo: 'crisis',
+    });
+  }, [resultados, presupuestoDeferred, isReady]);
 
   const { mejorReceta, recetasListas, recetasParciales, desbloqueo, estadisticas } = dashboard;
 
-  // 💰 CONTROL DE PRESUPUESTO
+  // DESPUÉS
+if (!isReady || ingredientesDeferred !== ingredientes) {
+  return (
+    <Screen style={styles.container}>
+      {/* Hero skeleton */}
+      <View style={[styles.hero, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <View style={styles.heroTop}>
+          <SkeletonLoader width={52} height={52} borderRadius={17} />
+          <View style={{ flex: 1, marginLeft: 13, gap: 8 }}>
+            <SkeletonLoader width="40%" height={10} borderRadius={4} />
+            <SkeletonLoader width="70%" height={24} borderRadius={6} />
+          </View>
+          <SkeletonLoader width={90} height={60} borderRadius={15} />
+        </View>
+        <View style={{ marginTop: 18 }}>
+          <SkeletonLoader height={16} borderRadius={4} />
+          <View style={{ marginTop: 8 }}>
+            <SkeletonLoader width="70%" height={16} borderRadius={4} />
+          </View>
+        </View>
+        <View style={{ marginTop: 20 }}>
+          <SkeletonLoader height={60} borderRadius={17} />
+        </View>
+      </View>
+      
+      {/* Section skeleton */}
+      <View style={{ marginTop: 30 }}>
+        <SkeletonLoader width="30%" height={10} borderRadius={4} />
+        <View style={{ marginTop: 10 }}>
+          <SkeletonLoader width="50%" height={24} borderRadius={6} />
+        </View>
+        <View style={{ marginTop: 20 }}>
+          <SkeletonLoader height={120} borderRadius={24} />
+        </View>
+      </View>
+    </Screen>
+  );
+}
   const bajarPresupuesto = () => setPresupuesto(Math.max(0, presupuestoNum - 50));
   const subirPresupuesto = () => setPresupuesto(presupuestoNum + 50);
 
-  // 🔓 OPORTUNIDAD
   const recetaOportunidad = desbloqueo?.recetasNuevas?.length
     ? (resultados.find(receta => receta.titulo === desbloqueo.recetasNuevas[0]) ?? null)
     : null;
 
-  // ⚡ INGREDIENTES RÁPIDOS
-  const ingredientesRapidos = ['huevo', 'tortilla', 'jitomate', 'frijol', 'queso', 'arroz', 'papa', 'cebolla'];
-
-  // 📊 ESTADO VISUAL
   const porcentajePotencial = ingredientes.length === 0 ? 0 : Math.min(100, Math.round((recetasListas.length / Math.max(1, resultados.length)) * 100));
 
   const mensajeDespensa = ingredientes.length === 0
@@ -80,7 +125,6 @@ export default function DespensaScreen() {
 
   return (
     <Screen style={styles.container}>
-      
       {/* HERO */}
       <View style={[styles.hero, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={styles.heroTop}>
@@ -91,7 +135,6 @@ export default function DespensaScreen() {
             <AppText style={[styles.eyebrow, { color: theme.accent }]}>TU COCINA</AppText>
             <AppText style={[styles.heroTitle, { color: theme.text }]}>Mi despensa</AppText>
           </View>
-
           <View style={[styles.budgetControl, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
             <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>PRESUPUESTO</AppText>
             <View style={styles.budgetRow}>
@@ -128,7 +171,7 @@ export default function DespensaScreen() {
         </View>
       </View>
 
-      {/* POTENCIAL / ESTADO INTELIGENTE */}
+      {/* POTENCIAL */}
       {ingredientes.length > 0 && (
         <View style={[styles.potentialCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.potentialHeader}>
@@ -146,7 +189,6 @@ export default function DespensaScreen() {
               </View>
             )}
           </View>
-
           {porcentajePotencial > 0 ? (
             <View style={[styles.progressTrack, { backgroundColor: theme.divider }]}>
               <View style={[styles.progressFill, { width: `${porcentajePotencial}%`, backgroundColor: theme.accent }]} />
@@ -158,17 +200,6 @@ export default function DespensaScreen() {
                 : "Tus ingredientes actuales no forman una receta completa. Prueba agregando más variedad a tu despensa."}
             </AppText>
           )}
-
-          <View style={styles.potentialFooter}>
-            <View style={styles.potentialMiniItem}>
-              <CheckCircle2 size={17} color="#8FB276" strokeWidth={2.5} />
-              <AppText style={[styles.potentialMiniText, { color: theme.textMuted }]}>{recetasListas.length} para cocinar</AppText>
-            </View>
-            <View style={styles.potentialMiniItem}>
-              <LockOpen size={17} color={theme.accent} strokeWidth={2.5} />
-              <AppText style={[styles.potentialMiniText, { color: theme.textMuted }]}>{estadisticas.casiListas} a 1 ingrediente</AppText>
-            </View>
-          </View>
         </View>
       )}
 
@@ -179,14 +210,10 @@ export default function DespensaScreen() {
             <AppText style={[styles.sectionEyebrow, { color: theme.accent }]}>LO QUE TIENES</AppText>
             <AppText style={[styles.sectionTitle, { color: theme.text }]}>Ingredientes</AppText>
           </View>
-          <View style={[styles.countBadge, { backgroundColor: theme.iconBg, borderColor: theme.accent }]}>
-            <AppText style={[styles.countBadgeText, { color: theme.accent }]}>{ingredientes.length}</AppText>
-          </View>
         </View>
-
         <View style={[styles.pantryPanel, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
           <PantrySection
-            ingredientesRapidos={ingredientesRapidos}
+            ingredientesRapidos={INGREDIENTES_RAPIDOS}
             ingredientes={ingredientes}
             ingrediente={ingrediente}
             setIngrediente={setIngrediente}
@@ -204,7 +231,7 @@ export default function DespensaScreen() {
           onPress={() => {
             const receta = ChefEngine.salvameLaComida(resultados);
             if (!receta) {
-              Alert.alert('Chef Luna necesita un poco más', 'Todavía no encuentro una receta suficientemente buena con tu despensa y presupuesto.');
+              Alert.alert('Chef Luna necesita un poco más', 'Todavía no encuentro una receta suficientemente buena.');
               return;
             }
             router.push({ pathname: '/receta/[id]', params: { id: receta.id } });
@@ -222,7 +249,7 @@ export default function DespensaScreen() {
         </TouchableOpacity>
       )}
 
-      {/* MEJOR OPCIÓN ACTUAL */}
+      {/* MEJOR OPCIÓN */}
       {mejorReceta && (
         <View style={[styles.quickDecisionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.quickDecisionTop}>
@@ -231,9 +258,7 @@ export default function DespensaScreen() {
               <AppText style={[styles.quickBadgeText, { color: theme.accent }]}>MEJOR OPCIÓN AHORA</AppText>
             </View>
           </View>
-
           <AppText style={[styles.quickTitle, { color: theme.text }]}>{mejorReceta.titulo}</AppText>
-
           <View style={styles.quickMetaRow}>
             <View style={styles.quickMeta}>
               <BadgeCheck size={17} color="#8FB276" strokeWidth={2.5} />
@@ -244,7 +269,6 @@ export default function DespensaScreen() {
               <AppText style={[styles.quickMetaText, { color: theme.textMuted }]}>${Math.round(mejorReceta.costoTotal)}</AppText>
             </View>
           </View>
-
           <TouchableOpacity
             activeOpacity={0.84}
             style={[styles.quickButton, { backgroundColor: theme.primary }]}
@@ -291,7 +315,7 @@ export default function DespensaScreen() {
           </View>
           <AppText style={[styles.emptyTitle, { color: theme.text }]}>Tu despensa empieza aquí</AppText>
           <AppText style={[styles.emptyText, { color: theme.textMuted }]}>
-            Agrega ingredientes comunes de tu cocina. Chef Luna usará esa información para descubrir qué puedes cocinar hoy.
+            Agrega ingredientes comunes de tu cocina.
           </AppText>
         </View>
       )}
@@ -303,7 +327,7 @@ export default function DespensaScreen() {
           <View style={styles.footerInsightContent}>
             <AppText style={[styles.footerInsightTitle, { color: theme.text }]}>Tu despensa está trabajando</AppText>
             <AppText style={[styles.footerInsightText, { color: theme.textMuted }]}>
-              Chef Luna encontró {resultados.length} coincidencias, {recetasListas.length} listas y {recetasParciales.length} oportunidades por completar.
+              Chef Luna encontró {resultados.length} coincidencias, {recetasListas.length} listas y {recetasParciales.length} oportunidades.
             </AppText>
           </View>
         </View>
@@ -315,11 +339,7 @@ export default function DespensaScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: Spacing.xl,
-    paddingTop: 60,
-    paddingBottom: 120,
-  },
+  container: { paddingHorizontal: Spacing.xl, paddingTop: 60, paddingBottom: 120 },
   hero: { padding: 22, borderRadius: 28, borderWidth: 1, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 9 },
   heroTop: { flexDirection: 'row', alignItems: 'center' },
   heroIcon: { width: 52, height: 52, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: 13 },
@@ -345,17 +365,12 @@ const styles = StyleSheet.create({
   potentialPercent: { fontWeight: '900', fontSize: 15 },
   progressTrack: { height: 8, borderRadius: 999, marginTop: 18, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 999 },
-  potentialFooter: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 },
-  potentialMiniItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  potentialMiniText: { fontSize: 11, fontWeight: '700' },
   section: { marginTop: 30 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 14 },
   sectionEyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.6 },
   sectionTitle: { fontSize: 23, fontWeight: '900', marginTop: 3 },
-  countBadge: { minWidth: 36, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  countBadgeText: { fontWeight: '900', fontSize: 13 },
   pantryPanel: { borderRadius: 24, borderWidth: 1, padding: 14 },
-  crisisButton: { marginTop: 24, minHeight: 76, borderRadius: 20, borderWidth: 1, borderColor: '#E77924', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', shadowColor: '#E77924', shadowOpacity: 0.15, shadowRadius: 10, elevation: 4 },
+  crisisButton: { marginTop: 24, minHeight: 76, borderRadius: 20, borderWidth: 1, borderColor: '#E77924', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', elevation: 4 },
   crisisIconWrap: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   crisisContent: { flex: 1 },
   crisisTitle: { fontSize: 18, fontWeight: '900' },

@@ -1,0 +1,45 @@
+import type { Receta } from '@/types/receta';
+
+export const LICUADO_PAPAYA_AVENA: Receta = {
+  id: 'licuado-papaya-avena',
+  titulo: 'Licuado de papaya y avena',
+  imagen: require('../../../../assets/images/recetas/bebidas/licuados/licuado-papaya-avena.webp'),
+  descripcion: 'El desayuno perfecto para el sistema digestivo. La papaya y la avena se combinan para crear un licuado llenador y lleno de fibra.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'licuado de fruta con cereal',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 2,
+  tiempoMinutos: 7,
+  dificultad: 'facil',
+  nivelChef: 2,
+  aprendizajes: ['incorporación de avena', 'textura espesa natural'],
+  ingredientes: [
+    { id: 'papaya', cantidad: 0.250, unidad: 'kg' },
+    { id: 'avena', cantidad: 0.040, unidad: 'kg' },
+    { id: 'leche', cantidad: 0.400, unidad: 'litro' },
+    { id: 'miel', cantidad: 0.010, unidad: 'kg' },
+    { id: 'hielo', cantidad: 0.100, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara la avena', descripcion: 'Si tienes tiempo, remoja la avena en la leche por 10 minutos. Si no, directo a la licuadora.', tiempo: '2 minutos', consejo: 'Remojar la avena la hace más digerible y cremosa.', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Licúa', descripcion: 'Licúa la leche, la papaya, la avena y la miel hasta que quede terso.', tiempo: '3 minutos', porQue: 'La avena espesa el licuado de forma natural y aporta fibra.', señalCorrecta: 'Color naranja pálido, textura espesa.', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Sirve', descripcion: 'Sirve con hielo y espolvorea un poco de avena encima.', tiempo: '2 minutos' },
+  ],
+  tip: 'Puedes agregar un plátano para endulzar sin necesidad de miel.',
+  ahorro: 'Rinde 2 desayunos completos por menos de $25 MXN.',
+  errorComun: 'Licuar la avena sin remojar y que quede con grumos.',
+  popularidad: 86,
+  tags: ['vegetariano', 'bebida', 'licuado', 'desayuno', 'saludable'],
+  tipoComida: 'barata',
+  historiaChef: 'La papaya es una fruta tropical originaria de América. Combinada con avena, se convirtió en un desayuno clásico para quienes buscan algo ligero y nutritivo.',
+  trucoChef: 'Un toque de canela en polvo le da un sabor más cálido.',
+  sustituciones: [{ falta: 'papaya', reemplazo: 'mango o melón' }],
+  chefInicio: 'Hoy preparamos un licuado que es desayuno y medicina para el estómago.',
+  chefFinal: '¡Listo! Cremoso, dulce y con toda la fibra que necesitas para empezar.',
+  señalesExito: { vista: 'Color naranja pálido, sin grumos.', olor: 'Aroma a papaya y avena.', textura: 'Cremosa y espesa.' },
+  rescates: [
+    { problema: 'Quedó muy espeso', solucion: 'Agrega más leche y licúa 5 segundos.' },
+    { problema: 'Sabe a avena cruda', solucion: 'Agrega más miel o un plátano para disimular.' },
+  ]
+};

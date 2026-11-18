@@ -4,14 +4,13 @@ import {
   Package, Drumstick, Beef, Milk, Carrot, Apple, FlaskConical, 
   BottleWine, Flame, Croissant, CakeSlice, GlassWater, Refrigerator, 
   Popcorn, Sprout, CookingPot, Soup, Search, X, Plus, Check, 
-  Database, Lightbulb, ShoppingBasket
+  ShoppingBasket
 } from 'lucide-react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { AppText } from '@/components/ui/AppText';
 import { IngredientIcon } from '@/components/ingredients/IngredientIcon';
-import { Radius } from '@/constants/theme';
 import { useTheme } from '@/context/ThemeContext';
 
 import { agruparDespensa } from '@/utils/agruparDespensa';
@@ -99,7 +98,7 @@ function buscarIngredientesCatalogo(consulta: string): IngredienteCatalogo[] {
     .map(res => res.item);
 }
 
-export function PantrySection({
+function PantrySection({
   ingredientesRapidos,
   ingredientes,
   ingrediente,
@@ -108,23 +107,8 @@ export function PantrySection({
   eliminarIngrediente,
 }: Props) {
   const { colors: theme } = useTheme();
-  const [categoriaActiva, setCategoriaActiva] = useState<string | null>(null);
 
   const despensaAgrupada = agruparDespensa(ingredientes);
-
-  const catalogoAgrupado = useMemo(() => {
-    const grupos: Record<string, IngredienteCatalogo[]> = {};
-    CATALOGO_INGREDIENTES.forEach(item => {
-      const cat = item.categoria || 'otros';
-      if (!grupos[cat]) grupos[cat] = [];
-      grupos[cat].push(item);
-    });
-    Object.keys(grupos).forEach(key => {
-      grupos[key].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-    });
-    return grupos;
-  }, []);
-
   const resultadosBusqueda = useMemo(() => buscarIngredientesCatalogo(ingrediente), [ingrediente]);
 
   const agregarDesdeResultado = (item: IngredienteCatalogo) => {
@@ -153,16 +137,18 @@ export function PantrySection({
     }
   };
 
-  const rapidosDisponibles = ingredientesRapidos.filter(entrada => {
-    const normalizado = normalizarBusqueda(entrada);
-    const candidato = CATALOGO_INGREDIENTES.find(item => {
-      if (normalizarBusqueda(item.id) === normalizado) return true;
-      if (normalizarBusqueda(item.nombre) === normalizado) return true;
-      return item.aliases.some(alias => normalizarBusqueda(alias) === normalizado);
+  const rapidosDisponibles = useMemo(() => {
+    return ingredientesRapidos.filter(entrada => {
+      const normalizado = normalizarBusqueda(entrada);
+      const candidato = CATALOGO_INGREDIENTES.find(item => {
+        if (normalizarBusqueda(item.id) === normalizado) return true;
+        if (normalizarBusqueda(item.nombre) === normalizado) return true;
+        return item.aliases.some(alias => normalizarBusqueda(alias) === normalizado);
+      });
+      if (candidato) return !ingredientes.includes(candidato.id);
+      return !ingredientes.includes(entrada);
     });
-    if (candidato) return !ingredientes.includes(candidato.id);
-    return !ingredientes.includes(entrada);
-  });
+  }, [ingredientesRapidos, ingredientes]);
 
   const agregarRapido = (entrada: string) => {
     const normalizado = normalizarBusqueda(entrada);
@@ -179,7 +165,7 @@ export function PantrySection({
     const Icon = categoria.icon;
 
     return (
-      <View style={styles.categoryBlock}>
+      <View style={styles.categoryBlock} key={categoria.key}>
         <View style={styles.categoryHeader}>
           <View style={[styles.categoryIcon, { backgroundColor: theme.iconBg, borderColor: theme.cardBorder }]}>
             <Icon size={18} color={theme.accent} strokeWidth={2.5} />
@@ -193,7 +179,6 @@ export function PantrySection({
           </View>
         </View>
 
-        {/* 👇 AHORA ES UNA LISTA VERTICAL (1 COLUMNA) PARA QUE NO SE CORTE EL TEXTO */}
         <View style={styles.ingredientsList}>
           {lista.map(id => {
             const datos = obtenerIngrediente(id);
@@ -234,7 +219,6 @@ export function PantrySection({
 
   return (
     <View style={[styles.container, { backgroundColor: 'transparent' }]}>
-      
       <View style={[styles.header, { borderBottomColor: theme.divider }]}>
         <View style={styles.headerLeft}>
           <View style={[styles.headerIcon, { backgroundColor: theme.iconBg, borderColor: theme.cardBorder }]}>
@@ -341,7 +325,7 @@ export function PantrySection({
 
       {CATEGORIAS.map(categoria => {
         const lista = despensaAgrupada[categoria.key as keyof typeof despensaAgrupada] ?? [];
-        return <View key={categoria.key}>{renderCategoria(categoria, lista)}</View>;
+        return renderCategoria(categoria, lista);
       })}
 
       {ingredientes.length === 0 && (
@@ -351,10 +335,11 @@ export function PantrySection({
           <AppText style={[styles.emptyInventoryText, { color: theme.textMuted }]}>Busca ingredientes arriba para empezar.</AppText>
         </View>
       )}
-
     </View>
   );
 }
+
+export default React.memo(PantrySection);
 
 const styles = StyleSheet.create({
   container: { borderRadius: 24 },
@@ -398,41 +383,16 @@ const styles = StyleSheet.create({
   categoryDescription: { fontSize: 9, marginTop: 1 },
   categoryCount: { minWidth: 28, height: 28, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
   categoryCountText: { fontSize: 10, fontWeight: '900' },
-  
-
-  ingredientsList: {
-    gap: 8,
-  },
-  ingredientCard: {
-    width: '100%',
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 10,
-  },
-   ingredientCardPressed: {
-    opacity: 0.72,
-    transform: [{ scale: 0.98 }],
-  },
-  ingredientIconWrap: { 
-    width: 44, 
-    height: 44, 
-    borderRadius: 22, 
-    borderWidth: 1, 
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    marginRight: 12 
-  },
-
+  ingredientsList: { gap: 8 },
+  ingredientCard: { width: '100%', minHeight: 64, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, padding: 10 },
+  ingredientCardPressed: { opacity: 0.72, transform: [{ scale: 0.98 }] },
+  ingredientIconWrap: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   ingredientInfo: { flex: 1 },
   ingredientName: { fontSize: 14, fontWeight: '900' },
   ingredientStatusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   availableDot: { width: 6, height: 6, borderRadius: 99, backgroundColor: '#8FB276', marginRight: 5 },
   availableText: { color: '#8FB276', fontSize: 9, fontWeight: '800' },
   removeButton: { width: 28, height: 28, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
-  
   emptyInventory: { marginTop: 25, borderRadius: 20, borderWidth: 1, padding: 24, alignItems: 'center' },
   emptyInventoryTitle: { fontSize: 18, fontWeight: '900', textAlign: 'center', marginTop: 15 },
   emptyInventoryText: { fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: 7 },

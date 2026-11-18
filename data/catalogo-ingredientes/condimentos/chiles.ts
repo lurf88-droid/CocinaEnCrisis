@@ -273,7 +273,7 @@ export const CHILES: IngredienteCatalogo[] = [
     precioUnitario: 180,
 
     unidad: 'kg',
-
+ pesoPorUnidad: 5, 
     precio: {
       minimo: 120,
       promedio: 180,

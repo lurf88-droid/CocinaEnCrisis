@@ -338,7 +338,25 @@ import {
   LICUADO_PLATANO,
 } from './recetas/bebidas/licuados/licuado-platano';
 import { LICUADO_AVENA_PLATANO } from './recetas/bebidas/licuados/licuado-avena-platano';
-
+import { LICUADO_MELON } from './recetas/bebidas/licuados/licuado-melon';
+import { LICUADO_DURAZNO_YOGUR } from './recetas/bebidas/licuados/licuado-durazno-yogur';
+import { LICUADO_FRESA_PLATANO } from './recetas/bebidas/licuados/licuado-fresa-platano';
+import { LICUADO_VERDE } from './recetas/bebidas/licuados/licuado-verde';
+import { LICUADO_MAMEY } from './recetas/bebidas/licuados/licuado-mamey';
+import { LICUADO_GUAYABA } from './recetas/bebidas/licuados/licuado-guayaba';
+import { LICUADO_CHOCOLATE_PLATANO } from './recetas/bebidas/licuados/licuado-chocolate-platano';
+import { LICUADO_PAPAYA_AVENA } from './recetas/bebidas/licuados/licuado-papaya-avena';
+import { LICUADO_FRUTOS_ROJOS } from './recetas/bebidas/licuados/licuado-frutos-rojos';
+import { LICUADO_TROPICAL_PINA_COCO } from './recetas/bebidas/licuados/licuado-tropical-pina-coco';
+import { LICUADO_MANZANA_CANELA } from './recetas/bebidas/licuados/licuado-manzana-canela';
+import { LICUADO_AVENA_CANELA } from './recetas/bebidas/licuados/licuado-avena-canela';
+import { LICUADO_PLATANO_NUEZ } from './recetas/bebidas/licuados/licuado-platano-nuez';
+import { LICUADO_COCO } from './recetas/bebidas/licuados/licuado-coco';
+import { LICUADO_FRESA } from './recetas/bebidas/licuados/licuado-fresa';
+import { LICUADO_MANGO } from './recetas/bebidas/licuados/licuado-mango';
+import { LICUADO_CAFE } from './recetas/bebidas/licuados/licuado-cafe';
+import { LICUADO_CACAHUATE } from './recetas/bebidas/licuados/licuado-cacahuate';
+import { LICUADO_OREO } from './recetas/bebidas/licuados/licuado-oreo';
 
 //CAFES//
 import { CAFE_DE_OLLA } from './recetas/bebidas/cafes/cafe-de-olla';
@@ -358,7 +376,16 @@ import { PONCHE_NAVIDENO } from './recetas/bebidas/calientes/ponche-navideno';
 
 //SNACKS//
 import { GUACAMOLE_TRADICIONAL } from './recetas/snacks/guacamole-tradicional';
-
+import { ALITAS_BBQ } from './recetas/snacks/alitas-bbq';
+import { ALITAS_BUFFALO } from './recetas/snacks/alitas-buffalo';
+import { DEDOS_QUESO } from './recetas/snacks/dedos-queso';
+import { PAPAS_GAJO } from './recetas/snacks/papas-gajo';
+import { NACHOS_QUESO } from './recetas/snacks/nachos-queso';
+import { BANDERILLAS_SALCHICHA } from './recetas/snacks/banderillas-salchicha';
+import { PAPAS_CARGADAS } from './recetas/snacks/papas-cargadas';
+import { AROS_CEBOLLA } from './recetas/snacks/aros-cebolla';
+import { BONELESS_POLLO } from './recetas/snacks/boneless-pollo';
+import { CHICHARRON_QUESO } from './recetas/snacks/chicharron-queso';
 
 //VEGETARIANOS//
 import { TORTITAS_BROCOLI } from './recetas/vegetarianos/tortitas-brocoli';
@@ -592,6 +619,28 @@ AGUA_HORCHATA,
 //LICUADOS//
   LICUADO_AVENA_PLATANO,
 LICUADO_PLATANO,
+
+
+LICUADO_FRESA_PLATANO,
+
+LICUADO_VERDE,
+LICUADO_MAMEY,
+LICUADO_GUAYABA,
+LICUADO_CHOCOLATE_PLATANO,
+LICUADO_PAPAYA_AVENA,
+LICUADO_FRUTOS_ROJOS,
+LICUADO_TROPICAL_PINA_COCO,
+LICUADO_MANZANA_CANELA,
+LICUADO_MELON,
+LICUADO_DURAZNO_YOGUR,
+LICUADO_AVENA_CANELA,
+LICUADO_PLATANO_NUEZ,
+LICUADO_COCO,
+LICUADO_FRESA,
+LICUADO_MANGO,
+LICUADO_CAFE,
+LICUADO_CACAHUATE,
+LICUADO_OREO,
   //CAFES//
 CAFE_DE_OLLA,
 CAFE_AMERICANO,
@@ -608,6 +657,16 @@ PONCHE_NAVIDENO,
   
 //snacks//
 GUACAMOLE_TRADICIONAL,
+ALITAS_BBQ,
+ALITAS_BUFFALO,
+DEDOS_QUESO,
+PAPAS_GAJO,
+NACHOS_QUESO,
+BANDERILLAS_SALCHICHA,
+PAPAS_CARGADAS,
+AROS_CEBOLLA,
+BONELESS_POLLO,
+CHICHARRON_QUESO,
 //VEGETARIANO//
 TORTITAS_BROCOLI,
  CURRY_GARBANZO,

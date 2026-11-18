@@ -3,6 +3,37 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 export const PANES: IngredienteCatalogo[] = [
   {
+  id: 'totopos',
+  nombre: 'Totopos',
+  aliases: ['totopos de maiz', 'chips de tortilla', 'tortilla chips', 'nachos'],
+  precioUnitario: 100,
+  unidad: 'kg',
+  precio: { minimo: 70, promedio: 100, maximo: 150, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'panaderia',
+  subcategoria: 'botanas',
+  basico: false,
+  tags: ['maiz', 'botana', 'crujiente', 'mexicano'],
+  cocinas: ['mexicana', 'tex-mex'],
+  tecnicas: ['freir', 'hornear'],
+  nivel: 'basico',
+  familias: ['tortillas', 'botanas'],
+  usos: ['nachos', 'chilaquiles', 'botanas', 'snacks'],
+  roles: ['textura', 'base'],
+  combinaCon: ['queso', 'salsa', 'frijol', 'jalapeno'],
+  sustitutos: ['tortilla_maiz'],
+  sustitutosEconomicos: ['tortilla_maiz'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 1, acido: 0, salado: 3, amargo: 1, umami: 3, picante: 0,
+    ahumado: 2, graso: 4, fresco: 0, aromatico: 3,
+  },
+  sabores: ['salado', 'maiz'],
+  texturas: ['crujiente'],
+  temporada: ['todo_el_año'],
+  conservacion: 'bolsa cerrada',
+  recetasCompatibles: ['nachos-queso'],
+},
+  {
     id: 'pan_hamburguesa',
 
     nombre: 'Pan para hamburguesa',

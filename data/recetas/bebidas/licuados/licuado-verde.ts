@@ -1,0 +1,47 @@
+import type { Receta } from '@/types/receta';
+
+export const LICUADO_VERDE: Receta = {
+  id: 'licuado-verde',
+  titulo: 'Licuado verde detox',
+  imagen: require('../../../../assets/images/recetas/bebidas/licuados/licuado-verde.webp'),
+  descripcion: 'Refrescante, lleno de nutrientes y con un sabor sorprendente. La piña y el jengibre esconden la espinaca perfectamente.',
+  cocina: 'internacional',
+  tecnicaPrincipal: 'licuado de vegetales y frutas',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 2,
+  tiempoMinutos: 7,
+  dificultad: 'facil',
+  nivelChef: 2,
+  aprendizajes: ['equilibrio de sabores verdes', 'uso de jengibre', 'textura sin colar'],
+  ingredientes: [
+    { id: 'espinaca', cantidad: 0.100, unidad: 'kg' },
+    { id: 'pina', cantidad: 0.200, unidad: 'kg' },
+    { id: 'pepino', cantidad: 0.100, unidad: 'kg' },
+    { id: 'jengibre', cantidad: 0.010, unidad: 'kg' },
+    { id: 'limon', cantidad: 1, unidad: 'pieza' },
+    { id: 'agua', cantidad: 0.300, unidad: 'litro' },
+    { id: 'hielo', cantidad: 0.100, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara los ingredientes', descripcion: 'Lava la espinaca, el pepino y la piña. Pela el jengibre y exprime el limón.', tiempo: '3 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Licúa', descripcion: 'Agrega el agua, la espinaca, la piña, el pepino, el jengibre y el jugo de limón. Licúa a velocidad alta por 1 minuto.', tiempo: '2 minutos', porQue: 'La piña y el jengibre son los que equilibran el sabor de la espinaca.', señalCorrecta: 'Color verde brillante, textura ligeramente espesa.', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Sirve', descripcion: 'Sirve con hielo y una rodaja de limón. No es necesario colar.', tiempo: '2 minutos', chefPregunta: '¿Por qué no se debe colar este licuado?', respuestaEsperada: 'Porque la fibra de la espinaca y la piña es la que da saciedad y ayuda al sistema digestivo.' },
+  ],
+  tip: 'Si el sabor a verde es muy fuerte, agrega media manzana para endulzar.',
+  ahorro: 'Rinde 2 vasos llenos de vitaminas por menos de $20 MXN.',
+  errorComun: 'No licuar lo suficiente; la espinaca queda fibrosa y desagradable.',
+  popularidad: 88,
+  tags: ['vegano', 'vegetariano', 'bebida', 'licuado', 'saludable', 'detox', 'sin_gluten'],
+  tipoComida: 'barata',
+  historiaChef: 'Los licuados verdes se popularizaron en la última década como una forma deliciosa de consumir vegetales de hoja verde sin el sabor amargo.',
+  trucoChef: 'Un toque de menta fresca le da un sabor aún más refrescante.',
+  sustituciones: [{ falta: 'espinaca', reemplazo: 'acelga o kale' }],
+  chefInicio: 'Hoy vamos a hacer un licuado verde que sí sabe rico, te lo prometo.',
+  chefFinal: '¡Listo! Verde, refrescante y lleno de energía. ¡Salud!',
+  señalesExito: { vista: 'Color verde brillante, textura tersa.', olor: 'Aroma a piña y jengibre.', textura: 'Ligeramente espesa, sin grumos.' },
+  rescates: [
+    { problema: 'Sabe muy verde', solucion: 'Agrega media manzana o un plátano para endulzar.' },
+    { problema: 'Quedó muy líquido', solucion: 'Agrega más piña congelada y licúa.' },
+  ]
+};

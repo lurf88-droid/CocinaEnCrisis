@@ -1,0 +1,45 @@
+import type { Receta } from '@/types/receta';
+
+export const LICUADO_FRESA_PLATANO: Receta = {
+  id: 'licuado-fresa-platano',
+  titulo: 'Licuado de fresa y plátano',
+  imagen: require('../../../../assets/images/recetas/bebidas/licuados/licuado-fresa-platano.webp'),
+  descripcion: 'El clásico de los desayunos. Cremoso, dulce y con el equilibrio perfecto entre la acidez de la fresa y el dulzor del plátano.',
+  cocina: 'internacional',
+  tecnicaPrincipal: 'licuado de frutas con lácteos',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 2,
+  tiempoMinutos: 5,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['proporción fruta-líquido', 'evitar oxidación', 'textura perfecta'],
+  ingredientes: [
+    { id: 'fresa', cantidad: 0.150, unidad: 'kg' },
+    { id: 'platano', cantidad: 1, unidad: 'pieza' },
+    { id: 'leche', cantidad: 0.400, unidad: 'litro' },
+    { id: 'azucar', cantidad: 0.015, unidad: 'kg' },
+    { id: 'hielo', cantidad: 0.100, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara la fruta', descripcion: 'Lava las fresas y quítales el rabo. Pela el plátano y córtalo en trozos.', tiempo: '2 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Licúa', descripcion: 'Agrega la leche primero, luego las frutas y el azúcar. Licúa a velocidad alta hasta que no queden grumos.', tiempo: '2 minutos', porQue: 'Poner el líquido primero ayuda a que las aspas giren mejor y no se atoren.', señalCorrecta: 'Mezcla homogénea, color rosa pálido y textura espesa.', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Sirve', descripcion: 'Agrega hielo al vaso y vierte el licuado. Toma inmediato.', tiempo: '1 minuto' },
+  ],
+  tip: 'Si quieres un licuado más espeso, congela el plátano antes de licuarlo.',
+  ahorro: 'Rinde 2 vasos grandes por menos de $25 MXN.',
+  errorComun: 'Licuar demasiado tiempo; el calor de las aspas oxida la fruta y sabe raro.',
+  popularidad: 96,
+  tags: ['vegetariano', 'bebida', 'licuado', 'desayuno', 'rapida'],
+  tipoComida: 'barata',
+  historiaChef: 'El licuado de fresa y plátano es un clásico de las fondas mexicanas, donde se sirve como desayuno completo o como acompañamiento de los chilaquiles.',
+  trucoChef: 'Una pizca de canela en polvo por encima le da un aroma increíble.',
+  sustituciones: [{ falta: 'leche', reemplazo: 'agua o leche de almendra' }],
+  chefInicio: 'Hoy vamos a hacer el licuado más clásico y delicioso para desayunar.',
+  chefFinal: '¡Mira esa textura! Cremoso, dulce y perfecto para empezar el día.',
+  señalesExito: { vista: 'Color rosa pálido con espuma arriba.', olor: 'Aroma dulce a fresa y plátano.', textura: 'Cremosa y espesa.' },
+  rescates: [
+    { problema: 'Quedó muy espeso', solucion: 'Agrega un poco más de leche y licúa 5 segundos.' },
+    { problema: 'Sabe muy simple', solucion: 'Agrega una cucharadita de miel o vainilla.' },
+  ]
+};

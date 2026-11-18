@@ -112,8 +112,11 @@ export default function HomeScreen() {
 
   const IconoBoton = MODOS.find(m => m.id === modo)?.icon || Flame;
 
+   if (__DEV__) console.timeEnd('⏱️ 0. Render Completo Despensa');
+
   return (
     <Screen style={styles.container}>
+      {/* ... */}
       {/* HERO */}
       <View style={[styles.hero, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <View style={styles.heroTop}>

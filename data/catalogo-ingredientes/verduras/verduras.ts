@@ -2543,7 +2543,7 @@ aliases:[
 precioUnitario:60,
 
 unidad:'kg',
-
+  pesoPorUnidad: 20, 
 precio:{
 minimo:40,
 promedio:60,

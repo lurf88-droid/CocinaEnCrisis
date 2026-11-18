@@ -2,7 +2,37 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const VINOS: IngredienteCatalogo[] = [
-
+{
+  id: 'hielo',
+  nombre: 'Hielo',
+  aliases: ['hielo en cubos', 'hielo picado', 'cubos de hielo'],
+  precioUnitario: 10,
+  unidad: 'kg',
+  precio: { minimo: 5, promedio: 10, maximo: 20, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'bebidas',
+  subcategoria: 'hielo',
+  basico: true,
+  tags: ['frio', 'basico', 'bebida'],
+  cocinas: ['internacional'],
+  tecnicas: ['congelar'],
+  nivel: 'basico',
+  familias: ['agua', 'basicos'],
+  usos: ['bebidas', 'licuados', 'cocteles', 'postres'],
+  roles: ['temperatura', 'textura'],
+  combinaCon: ['agua', 'limon', 'refresco', 'licuado'],
+  sustitutos: ['agua_fria'],
+  sustitutosEconomicos: ['agua_fria'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 0, acido: 0, salado: 0, amargo: 0, umami: 0, picante: 0,
+    ahumado: 0, graso: 0, fresco: 10, aromatico: 0,
+  },
+  sabores: ['neutro', 'frio'],
+  texturas: ['solido', 'cristalino'],
+  temporada: ['todo_el_año'],
+  conservacion: 'congelador',
+  recetasCompatibles: [],
+},
     {
     id: 'agua',
     nombre: 'Agua',

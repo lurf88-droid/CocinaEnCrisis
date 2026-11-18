@@ -2,7 +2,38 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const CERDO: IngredienteCatalogo[] = [
-
+{
+  id: 'salchicha',
+  nombre: 'Salchicha',
+  aliases: ['salchichas', 'hot dog', 'salchicha de pavo', 'salchicha vienesa'],
+  precioUnitario: 70,
+  unidad: 'kg',
+  pesoPorUnidad: 50,
+  precio: { minimo: 50, promedio: 70, maximo: 110, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'proteinas',
+  subcategoria: 'embutidos',
+  basico: false,
+  tags: ['embutido', 'rapida', 'fiesta', 'mexicano'],
+  cocinas: ['mexicana', 'internacional'],
+  tecnicas: ['hervir', 'freir', 'asar', 'hornear'],
+  nivel: 'basico',
+  familias: ['embutidos', 'carnes_procesadas'],
+  usos: ['snacks', 'desayunos', 'botanas', 'hot_dogs'],
+  roles: ['proteina', 'textura'],
+  combinaCon: ['tocino', 'queso', 'catsup', 'mostaza'],
+  sustitutos: ['salchicha_pavo', 'chorizo'],
+  sustitutosEconomicos: ['salchicha_pavo'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2, acido: 0, salado: 5, amargo: 0, umami: 5, picante: 0,
+    ahumado: 3, graso: 6, fresco: 0, aromatico: 3,
+  },
+  sabores: ['salado', 'ahumado'],
+  texturas: ['firme', 'jugosa'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado',
+  recetasCompatibles: ['banderillas-salchicha'],
+},
   // ====================================================
   // 🐖 CARNE DE CERDO
   // ====================================================

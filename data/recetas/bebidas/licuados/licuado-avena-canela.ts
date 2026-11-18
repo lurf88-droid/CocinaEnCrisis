@@ -1,0 +1,46 @@
+import type { Receta } from '@/types/receta';
+
+export const LICUADO_AVENA_CANELA: Receta = {
+  id: 'licuado-avena-canela',
+  titulo: 'Licuado de avena y canela',
+  imagen: require('../../../../assets/images/recetas/bebidas/licuados/licuado-avena-canela.webp'),
+  descripcion: 'El licuado más reconfortante que existe. Cremoso, ligeramente dulce y con el aroma de la canela. Es como tomar un abrazo en vaso.',
+  cocina: 'mexicana',
+  tecnicaPrincipal: 'licuado de cereal con lácteos',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 2,
+  tiempoMinutos: 6,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['espesado con avena', 'infusión de canela en leche'],
+  ingredientes: [
+    { id: 'avena', cantidad: 0.060, unidad: 'kg' },
+    { id: 'leche', cantidad: 0.500, unidad: 'litro' },
+    { id: 'canela', cantidad: 1, unidad: 'pieza' },
+    { id: 'azucar', cantidad: 0.015, unidad: 'kg' },
+    { id: 'vainilla', cantidad: 0.003, unidad: 'litro' },
+    { id: 'hielo', cantidad: 0.100, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Infusiona la leche', descripcion: 'Calienta la mitad de la leche con la canela por 3 minutos. Deja reposar y retira la canela.', tiempo: '5 minutos', porQue: 'La canela infusiona mucho mejor en leche caliente.', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Licúa', descripcion: 'Licúa la leche infusionada, la leche fría, la avena, el azúcar y la vainilla hasta que quede terso.', tiempo: '2 minutos', porQue: 'La avena aporta cremosidad y fibra, la textura debe ser espesa.', señalCorrecta: 'Color beige claro, textura cremosa y espesa.', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Sirve', descripcion: 'Sirve con hielo y espolvorea canela en polvo encima.', tiempo: '1 minuto' },
+  ],
+  tip: 'Si quieres un licuado más espeso, usa avena instantánea en lugar de avena tradicional.',
+  ahorro: 'Rinde 2 vasos por menos de $15 MXN.',
+  errorComun: 'Licuar la avena sin remojar y que el licuado quede con grumos.',
+  popularidad: 94,
+  tags: ['vegetariano', 'bebida', 'licuado', 'desayuno', 'reconfortante'],
+  tipoComida: 'barata',
+  historiaChef: 'El licuado de avena es el desayuno de millones de mexicanos. Aporta fibra, energía y mantiene lleno por horas. La canela le da un toque casero inconfundible.',
+  trucoChef: 'Un toque de miel sustituye perfectamente al azúcar y aporta más sabor.',
+  sustituciones: [{ falta: 'avena', reemplazo: 'harina de avena o cereal molido' }],
+  chefInicio: 'Hoy vamos a hacer el licuado de avena más cremoso y rico.',
+  chefFinal: '¡Listo! Cremoso, aromático y llenador.',
+  señalesExito: { vista: 'Color beige claro, textura espesa.', olor: 'Aroma intenso a canela.', textura: 'Cremosa y espesa.' },
+  rescates: [
+    { problema: 'Quedó muy espeso', solucion: 'Agrega un poco más de leche y licúa.' },
+    { problema: 'Sabe muy simple', solucion: 'Agrega más canela o una pizca de sal.' },
+  ]
+};

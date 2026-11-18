@@ -1,0 +1,46 @@
+import type { Receta } from '@/types/receta';
+
+export const LICUADO_MANZANA_CANELA: Receta = {
+  id: 'licuado-manzana-canela',
+  titulo: 'Licuado de manzana y canela',
+  imagen: require('../../../../assets/images/recetas/bebidas/licuados/licuado-manzana-canela.webp'),
+  descripcion: 'El sabor de la tarta de manzana en un vaso. Cremoso, con el dulzor natural de la manzana y el aroma reconfortante de la canela.',
+  cocina: 'internacional',
+  tecnicaPrincipal: 'licuado de frutas con especias',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 2,
+  tiempoMinutos: 7,
+  dificultad: 'facil',
+  nivelChef: 1,
+  aprendizajes: ['combinación manzana-canela', 'textura con avena'],
+  ingredientes: [
+    { id: 'manzana', cantidad: 1, unidad: 'pieza' },
+    { id: 'avena', cantidad: 0.040, unidad: 'kg' },
+    { id: 'leche', cantidad: 0.400, unidad: 'litro' },
+    { id: 'canela', cantidad: 0.005, unidad: 'kg' },
+    { id: 'miel', cantidad: 0.010, unidad: 'kg' },
+    { id: 'hielo', cantidad: 0.100, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara la manzana', descripcion: 'Lava la manzana y córtala en trozos. No es necesario pelarla.', tiempo: '2 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Licúa', descripcion: 'Licúa la leche, la manzana, la avena, la canela y la miel hasta que quede terso.', tiempo: '3 minutos', porQue: 'La cáscara de la manzana aporta fibra y color, y la avena da cremosidad.', señalCorrecta: 'Color beige claro con aroma a canela.', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Sirve', descripcion: 'Sirve con hielo y espolvorea canela por encima.', tiempo: '2 minutos' },
+  ],
+  tip: 'Si la manzana no está muy dulce, agrega un poco más de miel.',
+  ahorro: 'Rinde 2 vasos por menos de $20 MXN.',
+  errorComun: 'Usar manzanas ácidas como la Granny Smith; el licuado queda muy ácido.',
+  popularidad: 88,
+  tags: ['vegetariano', 'bebida', 'licuado', 'desayuno', 'reconfortante'],
+  tipoComida: 'barata',
+  historiaChef: 'La combinación de manzana y canela es un clásico de la repostería europea que se adaptó a los licuados como una bebida reconfortante.',
+  trucoChef: 'Un toque de nuez moscada le da un sabor aún más cálido.',
+  sustituciones: [{ falta: 'manzana', reemplazo: 'pera o durazno' }],
+  chefInicio: 'Hoy vamos a licuar el sabor de una tarta de manzana en un vaso.',
+  chefFinal: '¡Listo! Cremoso, aromático y reconfortante.',
+  señalesExito: { vista: 'Color beige claro, textura espesa.', olor: 'Aroma a manzana y canela.', textura: 'Cremosa y ligeramente dulce.' },
+  rescates: [
+    { problema: 'Quedó muy espeso', solucion: 'Agrega más leche y licúa.' },
+    { problema: 'Sabe muy simple', solucion: 'Agrega más canela o un poco de vainilla.' },
+  ]
+};

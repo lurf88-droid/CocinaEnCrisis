@@ -2,7 +2,37 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const AVES: IngredienteCatalogo[] = [
-
+{
+  id: 'alitas_pollo',
+  nombre: 'Alitas de pollo',
+ aliases: ['alitas de pollo frescas', 'alitas para freir', 'alitas BBQ'],
+  precioUnitario: 90,
+  unidad: 'kg',
+  precio: { minimo: 70, promedio: 90, maximo: 130, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'proteinas',
+  subcategoria: 'pollo',
+  basico: false,
+  tags: ['pollo', 'carne', 'botana', 'frito'],
+  cocinas: ['americana', 'mexicana', 'internacional'],
+  tecnicas: ['freir', 'hornear', 'asar'],
+  nivel: 'basico',
+  familias: ['aves', 'carnes'],
+  usos: ['botanas', 'snacks', 'alitas', 'parrilla'],
+  roles: ['proteina', 'textura'],
+  combinaCon: ['salsa_bbq', 'salsa_buffalo', 'mantequilla', 'limon'],
+  sustitutos: ['pechuga_pollo'],
+  sustitutosEconomicos: ['muslo_pollo'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 1, acido: 0, salado: 2, amargo: 0, umami: 7, picante: 0,
+    ahumado: 2, graso: 5, fresco: 1, aromatico: 3,
+  },
+  sabores: ['umami', 'carnoso'],
+  texturas: ['jugosa', 'crujiente_frita'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado',
+  recetasCompatibles: ['alitas-bbq', 'alitas-buffalo'],
+},
   // ====================================================
   // 🐔 POLLO ENTERO
   // ====================================================

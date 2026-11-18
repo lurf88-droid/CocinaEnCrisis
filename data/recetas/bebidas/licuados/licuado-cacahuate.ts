@@ -1,0 +1,45 @@
+import type { Receta } from '@/types/receta';
+
+export const LICUADO_CACAHUATE: Receta = {
+  id: 'licuado-cacahuate',
+  titulo: 'Licuado de cacahuate',
+  imagen: require('../../../../assets/images/recetas/bebidas/licuados/licuado-cacahuate.webp'),
+  descripcion: 'Cremoso, llenador y con un sabor a mantequilla de maní inconfundible. Ideal para después del ejercicio por su alto contenido de proteína.',
+  cocina: 'internacional',
+  tecnicaPrincipal: 'licuado con frutos secos y lácteos',
+  categoria: 'bebida',
+  rolCulinario: 'bebida',
+  porciones: 2,
+  tiempoMinutos: 6,
+  dificultad: 'facil',
+  nivelChef: 2,
+  aprendizajes: ['incorporación de mantequilla de cacahuate', 'textura espesa'],
+  ingredientes: [
+    { id: 'cacahuate', cantidad: 0.060, unidad: 'kg' },
+    { id: 'leche', cantidad: 0.500, unidad: 'litro' },
+    { id: 'platano', cantidad: 1, unidad: 'pieza' },
+    { id: 'azucar', cantidad: 0.010, unidad: 'kg' },
+    { id: 'hielo', cantidad: 0.100, unidad: 'kg' },
+  ],
+  pasos: [
+    { numero: 1, titulo: 'Prepara el cacahuate', descripcion: 'Si tienes cacahuate natural, tuéstalo ligeramente. Si tienes mantequilla de cacahuate, usa 2 cucharadas.', tiempo: '2 minutos', nivelImportancia: 'clave' },
+    { numero: 2, titulo: 'Licúa', descripcion: 'Licúa la leche, el cacahuate (o mantequilla), el plátano y el azúcar hasta que quede completamente terso.', tiempo: '3 minutos', porQue: 'El plátano aporta cremosidad y endulza naturalmente, evitando que el cacahuate se sienta pesado.', señalCorrecta: 'Color beige, textura muy espesa.', nivelImportancia: 'critico' },
+    { numero: 3, titulo: 'Sirve', descripcion: 'Sirve con hielo y espolvorea cacahuate picado encima.', tiempo: '1 minuto' },
+  ],
+  tip: 'Para un extra de proteína, agrega una cucharada de avena.',
+  ahorro: 'Rinde 2 vasos por menos de $25 MXN.',
+  errorComun: 'No licuar lo suficiente y que queden trozos de cacahuate.',
+  popularidad: 88,
+  tags: ['vegetariano', 'bebida', 'licuado', 'proteina', 'energetico'],
+  tipoComida: 'barata',
+  historiaChef: 'La mantequilla de cacahuate es un invento estadounidense de finales del siglo XIX, pero en México se adoptó rápidamente en licuados por su alto valor energético.',
+  trucoChef: 'Una pizca de canela intensifica el sabor del cacahuate.',
+  sustituciones: [{ falta: 'cacahuate', reemplazo: 'mantequilla de cacahuate (2 cucharadas)' }],
+  chefInicio: 'Hoy preparamos un licuado que es una bomba de energía: cacahuate.',
+  chefFinal: '¡Listo! Cremoso, llenador y con proteína de sobra.',
+  señalesExito: { vista: 'Color beige, textura muy espesa.', olor: 'Aroma tostado a cacahuate.', textura: 'Cremosa y sustanciosa.' },
+  rescates: [
+    { problema: 'Quedó muy espeso', solucion: 'Agrega más leche y licúa.' },
+    { problema: 'Quedó con trozos', solucion: 'Licúa más tiempo o usa mantequilla de cacahuate en lugar del fruto.' },
+  ]
+};

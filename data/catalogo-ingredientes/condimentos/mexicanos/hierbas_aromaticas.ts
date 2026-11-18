@@ -3,7 +3,37 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 export const HIERBAS_AROMATICAS: IngredienteCatalogo[] = [
 
-
+{
+  id: 'manzanilla',
+  nombre: 'Manzanilla',
+  aliases: ['flor de manzanilla', 'te de manzanilla', 'manzanilla seca'],
+  precioUnitario: 300,
+  unidad: 'kg',
+  precio: { minimo: 200, promedio: 300, maximo: 500, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'condimentos',
+  subcategoria: 'hierbas_secas',
+  basico: false,
+  tags: ['relajante', 'digestiva', 'aromatica', 'medicinal'],
+  cocinas: ['internacional', 'mexicana'],
+  tecnicas: ['infusionar'],
+  nivel: 'basico',
+  familias: ['hierbas', 'hierbas_secas', 'infusiones'],
+  usos: ['bebidas', 'tes', 'remedios'],
+  roles: ['aroma', 'sabor', 'relajante'],
+  combinaCon: ['miel', 'limon', 'jengibre'],
+  sustitutos: ['te_de_manzanilla'],
+  sustitutosEconomicos: ['hierbabuena'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 1, acido: 0, salado: 0, amargo: 1, umami: 0, picante: 0,
+    ahumado: 0, graso: 0, fresco: 5, aromatico: 10,
+  },
+  sabores: ['floral', 'dulce'],
+  texturas: ['hoja', 'seca'],
+  temporada: ['todo_el_año'],
+  conservacion: 'lugar_seco_y_cerrado',
+  recetasCompatibles: ['te-manzanilla'],
+},
 {
 id:'hoja_santa',
 
