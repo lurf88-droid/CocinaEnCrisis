@@ -523,16 +523,25 @@ const iconoAccionPrincipal =
         <View style={styles.metricsRow}>
 
 
-          <MetricItem
-            icon="cash"
-           label="Valor receta"
-            value={
-              formatearPrecio(
-                receta.costoTotal
-              )
-            }
-            accent="#9BC78A"
-          />
+      <View style={styles.metric}>
+  <MaterialCommunityIcons
+    name="cash"
+    size={17}
+    color="#9BC78A"
+  />
+
+  <AppText style={styles.metricValue}>
+    {formatearPrecio(receta.costoTotal)}
+  </AppText>
+
+  <AppText style={styles.metricLabel}>
+    COSTO TOTAL
+  </AppText>
+
+  <AppText style={styles.precioPorcion}>
+    {formatearPrecio(receta.costoPorPorcion)} / porción
+  </AppText>
+</View>
 
 
           <View style={styles.metricDivider} />
@@ -2061,5 +2070,12 @@ const styles =
         '#1D2B1D',
 
     },
+    precioPorcion: {
+  color: '#9BC78A',
+  fontSize: 9,
+  fontWeight: '700',
+  marginTop: 4,
+  textAlign: 'center',
+},
 
   });

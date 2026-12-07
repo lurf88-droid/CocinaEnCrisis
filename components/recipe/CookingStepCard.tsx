@@ -114,11 +114,22 @@ Paso {paso.numero} de {total}
 </View>
 
 )}
+{paso.rescate && (
+  <View style={styles.rescueBox}>
+    <AppText style={styles.rescueTitle}>
+      🛟 ¿Algo salió mal? No entres en pánico
+    </AppText>
+    <AppText style={styles.rescueText}>
+      {paso.rescate.solucion}
+    </AppText>
+  </View>
+)}
 </View>
 
 );
 
 }
+
 
 
 const styles = StyleSheet.create({

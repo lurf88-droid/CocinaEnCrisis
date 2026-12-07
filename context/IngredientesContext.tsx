@@ -1,8 +1,10 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -13,85 +15,60 @@ import { cargarHistorial, registrarPreparacion, type Preparacion } from '@/utils
 import { resolverIngredienteId } from '@/utils/resolverIngrediente';
 
 import { STORAGE_KEYS } from '@/constants/storage';
-
 import { guardarDato, cargarDato } from '@/services/storage.service';
-
 
 // ======================================================
 // 🧩 TIPOS
 // ======================================================
 
-type IngredientesContextType = {
-
-  // 🧺 DESPENSA
+type IngredientesData = {
   ingredientes: string[];
+  favoritos: string[];
+  comprados: string[];
+  presupuesto: number;
+  carrito: string[];
+  listaCompra: string[];
+  ultimaCompra: string | undefined;
+  historial: string[];
+  preparaciones: Preparacion[];
+};
+
+type IngredientesActions = {
   agregarIngrediente: (ingrediente?: string) => void;
   eliminarIngrediente: (ingrediente: string) => void;
-
-  // ❤️ FAVORITOS
-  favoritos: string[];
   toggleFavorito: (id: string) => void;
-
-  // 🛒 COMPRADOS
-  comprados: string[];
   toggleComprado: (ingrediente: string) => void;
   limpiarComprados: () => void;
-
-  // 💰 PRESUPUESTO
-  presupuesto: number;
   setPresupuesto: (monto: number) => void;
-
-  // 🍳 CARRITO DE RECETAS
-  carrito: string[];
   agregarAlCarrito: (id: string) => void;
   quitarDelCarrito: (id: string) => void;
   vaciarCarrito: () => void;
-
-  // 📝 LISTA DE COMPRA
-  listaCompra: string[];
-  ultimaCompra: string | undefined;
   agregarCompra: (ingrediente: string) => void;
   quitarCompra: (ingrediente: string) => void;
   vaciarCompra: () => void;
   marcarComprado: (ingrediente: string) => void;
-
-  // 🕒 HISTORIAL
-  historial: string[];
-  preparaciones: Preparacion[];
-
-  // 👨‍🍳 PREPARAR
   confirmarCompra: () => void;
-
-  /**
-   * @deprecated
-   * Compatibilidad temporal. Usar confirmarCompra().
-   */
+  /** @deprecated usar confirmarCompra */
   prepararRecetas: () => void;
-
-  // 👇 CAMBIO 1: Ahora recibe el costo de la receta
   prepararReceta: (id: string, costoReceta: number) => void;
 };
 
+type IngredientesContextType = IngredientesData & IngredientesActions;
 
 // ======================================================
-// 🌙 CONTEXT
+// 🌙 CONTEXTOS (3 separados)
 // ======================================================
 
-const IngredientesContext =
-  createContext<IngredientesContextType | undefined>(undefined);
-
+const IngredientesDataContext = createContext<IngredientesData | undefined>(undefined);
+const IngredientesActionsContext = createContext<IngredientesActions | undefined>(undefined);
+const IngredientesContext = createContext<IngredientesContextType | undefined>(undefined);
 
 // ======================================================
 // 🌙 PROVIDER
 // ======================================================
 
-export function IngredientesProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-
-  // 🧺 ESTADOS
+export function IngredientesProvider({ children }: { children: ReactNode }) {
+  // ---- Estados ----
   const [ingredientes, setIngredientes] = useState<string[]>([]);
   const [favoritos, setFavoritos] = useState<string[]>([]);
   const [comprados, setComprados] = useState<string[]>([]);
@@ -99,25 +76,25 @@ export function IngredientesProvider({
   const [listaCompra, setListaCompra] = useState<string[]>([]);
   const [ultimaCompra, setUltimaCompra] = useState<string | undefined>(undefined);
   const [preparaciones, setPreparaciones] = useState<Preparacion[]>([]);
+  const [presupuesto, setPresupuestoState] = useState(1000);
+
+  // ---- Estados internos ----
+  const [errorCarga, setErrorCarga] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState(false);
+  const [intentoCarga, setIntentoCarga] = useState(0);
+  const [intentoGuardado, setIntentoGuardado] = useState(0);
+  const [hidratado, setHidratado] = useState(false);
+
+  // ---- Refs para `confirmarCompra` sin re-crearse ----
+  const carritoRef = useRef(carrito);
+  carritoRef.current = carrito;
+  const compradosRef = useRef(comprados);
+  compradosRef.current = comprados;
 
   const historial = useMemo(
     () => preparaciones.map(item => item.recetaId),
     [preparaciones]
   );
-
-  const [errorCarga, setErrorCarga] = useState(false);
-  const [errorGuardado, setErrorGuardado] = useState(false);
-  const [intentoCarga, setIntentoCarga] = useState(0);
-  const [intentoGuardado, setIntentoGuardado] = useState(0);
-
-  const [presupuesto, setPresupuestoState] = useState(1000);
-
-  /*
-    Evita guardar estados vacíos antes de
-    terminar de leer AsyncStorage.
-  */
-  const [hidratado, setHidratado] = useState(false);
-
 
   // ====================================================
   // 📥 CARGAR DATOS
@@ -129,15 +106,8 @@ export function IngredientesProvider({
     const cargar = async () => {
       try {
         const [
-          ing,
-          cart,
-          hist,
-          fav,
-          compradosGuardados,
-          lista,
-          ultima,
-          pres,
-          preparacionesGuardadas,
+          ing, cart, hist, fav, compradosGuardados,
+          lista, ultima, pres, preparacionesGuardadas,
         ] = await Promise.all([
           cargarDato<string[]>(STORAGE_KEYS.INGREDIENTES),
           cargarDato<string[]>(STORAGE_KEYS.CARRITO),
@@ -153,9 +123,6 @@ export function IngredientesProvider({
         const historialCargado = cargarHistorial(preparacionesGuardadas, hist);
         if (!activo) return;
 
-        // =============================================
-        // 🧺 MIGRACIÓN AUTOMÁTICA A IDs CANÓNICOS
-        // =============================================
         if (Array.isArray(ing)) {
           const migrados = [
             ...new Set(
@@ -168,40 +135,20 @@ export function IngredientesProvider({
           setIngredientes(migrados);
         }
 
-        if (Array.isArray(cart)) {
-          setCarrito(cart);
-        }
-
+        if (Array.isArray(cart)) setCarrito(cart);
         setPreparaciones(historialCargado);
-
-        if (Array.isArray(fav)) {
-          setFavoritos(fav);
-        }
-
-        if (Array.isArray(compradosGuardados)) {
-          setComprados(compradosGuardados);
-        }
-
-        if (Array.isArray(lista)) {
-          setListaCompra(lista);
-        }
-
-        if (typeof ultima === 'string') {
-          setUltimaCompra(ultima);
-        }
-
+        if (Array.isArray(fav)) setFavoritos(fav);
+        if (Array.isArray(compradosGuardados)) setComprados(compradosGuardados);
+        if (Array.isArray(lista)) setListaCompra(lista);
+        if (typeof ultima === 'string') setUltimaCompra(ultima);
         if (typeof pres === 'number' && Number.isFinite(pres)) {
           setPresupuestoState(Math.max(0, pres));
         }
 
         setHidratado(true);
-
       } catch (error) {
         if (__DEV__) {
-          console.warn(
-            '⚠️ No se pudieron cargar los datos de Cocina en Crisis:',
-            error
-          );
+          console.warn('⚠️ No se pudieron cargar los datos:', error);
         }
         if (activo) setErrorCarga(true);
       }
@@ -209,309 +156,258 @@ export function IngredientesProvider({
 
     void cargar();
     return () => { activo = false; };
-
   }, [intentoCarga]);
 
+  // ====================================================
+  // 💾 GUARDAR DATOS (debounce 400ms)
+  // ====================================================
 
-  // ====================================================
-  // 💾 GUARDAR DATOS
-  // ====================================================
+  const guardadoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    /*
-      No escribimos en almacenamiento
-      hasta terminar la carga inicial.
-    */
-    if (!hidratado) {
-      return;
+    if (!hidratado) return;
+
+    if (guardadoTimerRef.current) {
+      clearTimeout(guardadoTimerRef.current);
     }
 
-    let vigente = true;
+    guardadoTimerRef.current = setTimeout(() => {
+      let vigente = true;
 
-    const guardar = async () => {
-      try {
-        await Promise.all([
-          guardarDato(STORAGE_KEYS.INGREDIENTES, ingredientes),
-          guardarDato(STORAGE_KEYS.CARRITO, carrito),
-          guardarDato(STORAGE_KEYS.PREPARACIONES, preparaciones),
-          guardarDato(STORAGE_KEYS.FAVORITOS, favoritos),
-          guardarDato(STORAGE_KEYS.COMPRADOS, comprados),
-          guardarDato(STORAGE_KEYS.PRESUPUESTO, presupuesto),
-          guardarDato(STORAGE_KEYS.LISTA_COMPRA, listaCompra),
-          ...(ultimaCompra !== undefined
-            ? [guardarDato(STORAGE_KEYS.ULTIMA_COMPRA, ultimaCompra)]
-            : []),
-        ]);
-
-        if (vigente) setErrorGuardado(false);
-
-      } catch (error) {
-        if (__DEV__) {
-          console.warn(
-            '⚠️ No se pudieron guardar los datos de Cocina en Crisis:',
-            error
-          );
+      const guardar = async () => {
+        try {
+          await Promise.all([
+            guardarDato(STORAGE_KEYS.INGREDIENTES, ingredientes),
+            guardarDato(STORAGE_KEYS.CARRITO, carrito),
+            guardarDato(STORAGE_KEYS.PREPARACIONES, preparaciones),
+            guardarDato(STORAGE_KEYS.FAVORITOS, favoritos),
+            guardarDato(STORAGE_KEYS.COMPRADOS, comprados),
+            guardarDato(STORAGE_KEYS.PRESUPUESTO, presupuesto),
+            guardarDato(STORAGE_KEYS.LISTA_COMPRA, listaCompra),
+            ...(ultimaCompra !== undefined
+              ? [guardarDato(STORAGE_KEYS.ULTIMA_COMPRA, ultimaCompra)]
+              : []),
+          ]);
+          if (vigente) setErrorGuardado(false);
+        } catch (error) {
+          if (__DEV__) {
+            console.warn('⚠️ No se pudieron guardar los datos:', error);
+          }
+          if (vigente) setErrorGuardado(true);
         }
-        if (vigente) setErrorGuardado(true);
+      };
+
+      void guardar();
+    }, 400);
+
+    return () => {
+      if (guardadoTimerRef.current) {
+        clearTimeout(guardadoTimerRef.current);
       }
     };
-
-    void guardar();
-    return () => { vigente = false; };
-
   }, [
-    hidratado,
-    ingredientes,
-    carrito,
-    preparaciones,
-    intentoGuardado,
-    favoritos,
-    comprados,
-    presupuesto,
-    listaCompra,
-    ultimaCompra,
+    hidratado, ingredientes, carrito, preparaciones, intentoGuardado,
+    favoritos, comprados, presupuesto, listaCompra, ultimaCompra,
   ]);
-
 
   // ====================================================
   // ❤️ FAVORITOS
   // ====================================================
 
-  const toggleFavorito = (id: string) => {
-    setFavoritos(prev => {
-      if (prev.includes(id)) {
-        return prev.filter(item => item !== id);
-      }
-      return [...prev, id];
-    });
-  };
-
+  const toggleFavorito = useCallback((id: string) => {
+    setFavoritos(prev =>
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    );
+  }, []);
 
   // ====================================================
   // 💰 PRESUPUESTO
   // ====================================================
 
-  /*
-    El presupuesto ahora sí es un LÍMITE DE GASTO.
-    Disminuye al momento de preparar una receta.
-  */
-  const setPresupuesto = (monto: number) => {
-    if (!Number.isFinite(monto)) {
-      return;
-    }
+  const setPresupuesto = useCallback((monto: number) => {
+    if (!Number.isFinite(monto)) return;
     setPresupuestoState(Math.max(0, monto));
-  };
-
+  }, []);
 
   // ====================================================
   // 🧺 DESPENSA
   // ====================================================
 
-  const agregarIngrediente = (valorRaw?: string) => {
+  const agregarIngrediente = useCallback((valorRaw?: string) => {
     if (!valorRaw) return;
-
     const limpio = valorRaw.trim().toLowerCase();
     if (!limpio) return;
-
     const idCanonico = resolverIngredienteId(limpio) ?? limpio;
+    setIngredientes(prev =>
+      prev.includes(idCanonico) ? prev : [...prev, idCanonico]
+    );
+  }, []);
 
-    setIngredientes(prev => {
-      if (prev.includes(idCanonico)) return prev;
-      return [...prev, idCanonico];
-    });
-  };
-
-
-  const eliminarIngrediente = (ingrediente: string) => {
+  const eliminarIngrediente = useCallback((ingrediente: string) => {
     const valor = ingrediente.trim().toLowerCase();
     if (!valor) return;
-
     const idCanonico = resolverIngredienteId(valor) ?? valor;
-
     setIngredientes(prev =>
       prev.filter(item => item !== idCanonico && item !== valor)
     );
-  };
-
+  }, []);
 
   // ====================================================
   // ✅ COMPRADOS
   // ====================================================
 
-  const toggleComprado = (ingrediente: string) => {
-    setComprados(prev => {
-      if (prev.includes(ingrediente)) {
-        return prev.filter(item => item !== ingrediente);
-      }
-      return [...prev, ingrediente];
-    });
-  };
+  const toggleComprado = useCallback((ingrediente: string) => {
+    setComprados(prev =>
+      prev.includes(ingrediente)
+        ? prev.filter(item => item !== ingrediente)
+        : [...prev, ingrediente]
+    );
+  }, []);
 
-
-  const limpiarComprados = () => {
+  const limpiarComprados = useCallback(() => {
     setComprados([]);
-  };
-
+  }, []);
 
   // ====================================================
-  // 🍳 CARRITO DE RECETAS
+  // 🍳 CARRITO
   // ====================================================
 
-  const agregarAlCarrito = (id: string) => {
-    setCarrito(prev => {
-      if (prev.includes(id)) return prev;
-      return [...prev, id];
-    });
-  };
+  const agregarAlCarrito = useCallback((id: string) => {
+    setCarrito(prev => (prev.includes(id) ? prev : [...prev, id]));
+  }, []);
 
-
-  const quitarDelCarrito = (id: string) => {
+  const quitarDelCarrito = useCallback((id: string) => {
     setCarrito(prev => prev.filter(item => item !== id));
-  };
+  }, []);
 
-
-  const vaciarCarrito = () => {
+  const vaciarCarrito = useCallback(() => {
     setCarrito([]);
-    /*
-      Los checks pertenecen a esa
-      compra concreta.
-    */
     setComprados([]);
-  };
-
+  }, []);
 
   // ====================================================
-  // 📝 LISTA DE COMPRA INTELIGENTE
+  // 📝 LISTA DE COMPRA
   // ====================================================
 
-  const agregarCompra = (ingrediente: string) => {
+  const agregarCompra = useCallback((ingrediente: string) => {
     const valor = ingrediente.trim().toLowerCase();
     if (!valor) return;
-
     setUltimaCompra(valor);
+    setListaCompra(prev => (prev.includes(valor) ? prev : [...prev, valor]));
+  }, []);
 
-    setListaCompra(prev => {
-      if (prev.includes(valor)) return prev;
-      return [...prev, valor];
-    });
-  };
-
-
-  const quitarCompra = (ingrediente: string) => {
+  const quitarCompra = useCallback((ingrediente: string) => {
     setListaCompra(prev => prev.filter(item => item !== ingrediente));
-  };
+  }, []);
 
-
-  const vaciarCompra = () => {
+  const vaciarCompra = useCallback(() => {
     setListaCompra([]);
-  };
-
+  }, []);
 
   // ====================================================
-  // 🛍 MARCAR PRODUCTO COMO COMPRADO
+  // 🛍 MARCAR COMPRADO
   // ====================================================
 
-  const marcarComprado = (ingrediente: string) => {
+  const marcarComprado = useCallback((ingrediente: string) => {
     if (!ingrediente) return;
-
     const limpio = ingrediente.trim().toLowerCase();
     if (!limpio) return;
-
     const idCanonico = resolverIngredienteId(limpio) ?? limpio;
-
     setUltimaCompra(idCanonico);
-
-    // Quitar de lista pendiente
-    setListaCompra(prev =>
-      prev.filter(item => item !== limpio && item !== idCanonico)
-    );
-
-    // Agregar a la despensa
-    setIngredientes(prev => {
-      if (prev.includes(idCanonico)) return prev;
-      return [...prev, idCanonico];
-    });
-  };
-
+    setListaCompra(prev => prev.filter(item => item !== limpio && item !== idCanonico));
+    setIngredientes(prev => (prev.includes(idCanonico) ? prev : [...prev, idCanonico]));
+  }, []);
 
   // ====================================================
-  // 👨‍🍳 PREPARAR TODAS LAS RECETAS
+  // 👨‍🍳 CONFIRMAR COMPRA (refs → callback estable)
   // ====================================================
 
-  const confirmarCompra = () => {
-    if (carrito.length === 0) {
-      return;
-    }
+  const confirmarCompra = useCallback(() => {
+    if (carritoRef.current.length === 0) return;
 
-    /*
-      Los ingredientes que el usuario marcó
-      como comprados ya forman parte de lo
-      disponible en casa.
-    */
-    if (comprados.length > 0) {
+    if (compradosRef.current.length > 0) {
       setIngredientes(prev => {
-
-        const compradosIds = comprados.map(item => {
+        const compradosIds = compradosRef.current.map(item => {
           const base = item.includes('::') ? item.split('::')[0] : item;
           const limpio = base.trim().toLowerCase();
           return resolverIngredienteId(limpio) ?? limpio;
         });
-
-        const nuevos = compradosIds.filter(
-          ingrediente => !prev.includes(ingrediente)
-        );
-
-        if (nuevos.length === 0) {
-          return prev;
-        }
-
+        const nuevos = compradosIds.filter(i => !prev.includes(i));
+        if (nuevos.length === 0) return prev;
         return [...prev, ...nuevos];
       });
     }
 
-    // ==================================================
-    // CERRAR COMPRA ACTUAL
-    // ==================================================
     setComprados([]);
+    alert('🛒 Compra actualizada.\n\nLos ingredientes marcados ya están en tu despensa.');
+  }, []);
 
-    alert(
-      '🛒 Compra actualizada.\n\nLos ingredientes marcados ya están en tu despensa.'
-    );
-  };
-
-
-  /**
-   * @deprecated
-   * Compatibilidad temporal con código anterior.
-   * Usar confirmarCompra().
-   */
   const prepararRecetas = confirmarCompra;
 
-
   // ====================================================
-  // 👨‍🍳 PREPARAR UNA RECETA Y DESCONTAR PRESUPUESTO
+  // 👨‍🍳 PREPARAR RECETA
   // ====================================================
 
-  // 👇 CAMBIO 2: La función ahora descuenta el dinero
-  const prepararReceta = (id: string, costoReceta: number) => {
+  const prepararReceta = useCallback((id: string, costoReceta: number) => {
     if (!id) return;
-
-    // Descontar del presupuesto (sin que baje de 0)
     setPresupuestoState(prev => Math.max(0, prev - costoReceta));
-
-    // Registrar en el historial
     const fecha = new Date().toISOString();
     setPreparaciones(prev => registrarPreparacion(prev, id, fecha));
-
-    // Quitar del carrito
     setCarrito(prev => prev.filter(item => item !== id));
-
     alert(`🍳 ¡Receta preparada!\n\nSe descontaron $${Math.round(costoReceta)} de tu presupuesto.`);
-  };
-
+  }, []);
 
   // ====================================================
-  // 🌙 PROVIDER
+  // 🧩 MEMOIZACIÓN
+  // ====================================================
+
+  const dataValue = useMemo<IngredientesData>(() => ({
+    ingredientes,
+    favoritos,
+    comprados,
+    presupuesto,
+    carrito,
+    listaCompra,
+    ultimaCompra,
+    historial,
+    preparaciones,
+  }), [
+    ingredientes, favoritos, comprados, presupuesto,
+    carrito, listaCompra, ultimaCompra, historial, preparaciones,
+  ]);
+
+  const actionsValue = useMemo<IngredientesActions>(() => ({
+    agregarIngrediente,
+    eliminarIngrediente,
+    toggleFavorito,
+    toggleComprado,
+    limpiarComprados,
+    setPresupuesto,
+    agregarAlCarrito,
+    quitarDelCarrito,
+    vaciarCarrito,
+    agregarCompra,
+    quitarCompra,
+    vaciarCompra,
+    marcarComprado,
+    confirmarCompra,
+    prepararRecetas,
+    prepararReceta,
+  }), [
+    agregarIngrediente, eliminarIngrediente, toggleFavorito,
+    toggleComprado, limpiarComprados, setPresupuesto,
+    agregarAlCarrito, quitarDelCarrito, vaciarCarrito,
+    agregarCompra, quitarCompra, vaciarCompra, marcarComprado,
+    confirmarCompra, prepararRecetas, prepararReceta,
+  ]);
+
+  const combinedValue = useMemo<IngredientesContextType>(
+    () => ({ ...dataValue, ...actionsValue }),
+    [dataValue, actionsValue]
+  );
+
+  // ====================================================
+  // 🌙 RENDER
   // ====================================================
 
   if (!hidratado) {
@@ -540,75 +436,52 @@ export function IngredientesProvider({
     );
   }
 
-
   return (
-    <IngredientesContext.Provider
-      value={{
-        ingredientes,
-        ultimaCompra,
-
-        favoritos,
-        toggleFavorito,
-
-        comprados,
-        toggleComprado,
-        limpiarComprados,
-
-        presupuesto,
-        setPresupuesto,
-
-        agregarIngrediente,
-        eliminarIngrediente,
-
-        carrito,
-        agregarAlCarrito,
-        quitarDelCarrito,
-        vaciarCarrito,
-
-        listaCompra,
-        agregarCompra,
-        quitarCompra,
-        vaciarCompra,
-        marcarComprado,
-
-        historial,
-        preparaciones,
-
-        confirmarCompra,
-        prepararRecetas,
-        prepararReceta, // Se pasa la nueva función
-      }}
-    >
-      {errorGuardado && (
-        <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#4C251C', padding: 16 }}>
-          <Text style={{ color: '#FFF3DD', fontSize: 15 }}>
-            No se guardaron los últimos cambios. Reintenta antes de cerrar la app.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setIntentoGuardado(prev => prev + 1)}
-            style={{ paddingVertical: 12 }}
-          >
-            <Text style={{ color: '#F2B35B', fontSize: 16 }}>Reintentar guardado</Text>
-          </Pressable>
-        </View>
-      )}
-      {children}
-    </IngredientesContext.Provider>
+    <IngredientesActionsContext.Provider value={actionsValue}>
+      <IngredientesDataContext.Provider value={dataValue}>
+        <IngredientesContext.Provider value={combinedValue}>
+          {errorGuardado && (
+            <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#4C251C', padding: 16 }}>
+              <Text style={{ color: '#FFF3DD', fontSize: 15 }}>
+                No se guardaron los últimos cambios. Reintenta antes de cerrar la app.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setIntentoGuardado(prev => prev + 1)}
+                style={{ paddingVertical: 12 }}
+              >
+                <Text style={{ color: '#F2B35B', fontSize: 16 }}>Reintentar guardado</Text>
+              </Pressable>
+            </View>
+          )}
+          {children}
+        </IngredientesContext.Provider>
+      </IngredientesDataContext.Provider>
+    </IngredientesActionsContext.Provider>
   );
 }
 
-
 // ======================================================
-// 🪝 HOOK
+// 🪝 HOOKS (LOS 3 EXPORTS QUE FALTABAN)
 // ======================================================
 
-export function useIngredientes() {
+/** API combinada — backward-compatible, re-renderiza con cualquier cambio */
+export function useIngredientes(): IngredientesContextType {
   const context = useContext(IngredientesContext);
+  if (!context) throw new Error('useIngredientes debe usarse dentro de IngredientesProvider');
+  return context;
+}
 
-  if (!context) {
-    throw new Error('useIngredientes debe usarse dentro de IngredientesProvider');
-  }
+/** Solo estado — re-renderiza solo cuando cambian los datos */
+export function useIngredientesData(): IngredientesData {
+  const context = useContext(IngredientesDataContext);
+  if (!context) throw new Error('useIngredientesData debe usarse dentro de IngredientesProvider');
+  return context;
+}
 
+/** Solo acciones — NUNCA re-renderiza por cambios de datos (referencias estables) */
+export function useIngredientesActions(): IngredientesActions {
+  const context = useContext(IngredientesActionsContext);
+  if (!context) throw new Error('useIngredientesActions debe usarse dentro de IngredientesProvider');
   return context;
 }

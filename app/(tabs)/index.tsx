@@ -36,7 +36,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { obtenerIngrediente } from '@/data/catalogo-ingredientes';
 import { useWeeklyMenu } from '@/context/WeeklyMenuContext';
 import { useTheme } from '@/context/ThemeContext';
-import { RECETAS } from '@/data/recetas';
+import { RECETAS, RECETAS_POR_ID } from '@/data/recetas';
 
 type ModeOption = {
   id: ChefMode;
@@ -77,7 +77,9 @@ export default function HomeScreen() {
     return recetas;
   }, [ingredientes, presupuestoNum, buscarRecetas, preferences]);
 
-  const dashboard = ChefEngine.dashboard({ resultados, presupuesto: presupuestoNum, modo });
+   const dashboard = useMemo(() => {
+    return ChefEngine.dashboard({ resultados, presupuesto: presupuestoNum, modo });
+  }, [resultados, presupuestoNum, modo]);
   const { mejorReceta, recetasListas, razonesChef, desbloqueo, recomendacionPrincipal, personalidad, estadisticas, alternativas } = dashboard;
 
   const estadoDespensa = calcularEstadoDespensa(ingredientes.length, recetasListas.length, presupuestoNum);
@@ -87,7 +89,7 @@ export default function HomeScreen() {
   const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const hoyStr = diasSemana[new Date().getDay()];
   const recetaHoyId = menu[hoyStr as keyof typeof menu];
-  const recetaHoy = recetaHoyId ? RECETAS.find(r => r.id === recetaHoyId) : null;
+const recetaHoy = recetaHoyId ? (RECETAS_POR_ID.get(recetaHoyId) || null) : null;
 
   const recetaOportunidad = desbloqueo?.recetasNuevas?.length ? (resultados.find(receta => receta.titulo === desbloqueo.recetasNuevas[0]) ?? null) : null;
   const compraSugerida = desbloqueo ? { ingrediente: desbloqueo.ingrediente, cantidad: desbloqueo.recetasDesbloqueadas, recetasNuevas: desbloqueo.recetasNuevas ?? [], costo: desbloqueo.costo, razon: desbloqueo.razon } : null;
@@ -228,7 +230,11 @@ export default function HomeScreen() {
             <AppText style={[styles.sectionTitle, { color: theme.text }]}>Despensa</AppText>
           </View>
           <View style={styles.sectionActions}>
-            <TouchableOpacity activeOpacity={0.84} onPress={() => router.push('/(tabs)/scanner')} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+           <TouchableOpacity 
+  activeOpacity={0.84} 
+  onPress={() => router.navigate('/scanner')} 
+  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+>
               <Camera size={16} color={theme.textMuted} strokeWidth={2.5} />
               <AppText style={[styles.scanAction, { color: theme.textMuted }]}>Escanear</AppText>
             </TouchableOpacity>

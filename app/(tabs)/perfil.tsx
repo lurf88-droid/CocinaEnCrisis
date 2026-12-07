@@ -6,6 +6,7 @@ import {
   Switch,
   Linking,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { 
   UserCircle, 
   Wallet, 
@@ -24,22 +25,25 @@ import { useIngredientes } from '@/context/IngredientesContext';
 import { useWeeklyMenu } from '@/context/WeeklyMenuContext';
 import { formatearPrecio } from '@/data/recetas';
 import { useTheme } from '@/context/ThemeContext';
-// 👇 IMPORTAMOS EL CONTEXTO DE PREFERENCIAS
 import { useUserPreferences } from '@/context/UserPreferencesContext';
 
 export default function PerfilScreen() {
   const { presupuesto } = useIngredientes();
   const { menu } = useWeeklyMenu();
   const { mode, colors: theme, toggleTheme } = useTheme();
-  
-  // 👇 TRAEMOS LAS PREFERENCIAS GLOBALES
   const { preferences, togglePreference } = useUserPreferences();
 
   const recetasPlanificadas = Object.keys(menu).filter(k => menu[k as keyof typeof menu] !== null).length;
   const isDark = mode === 'dark';
 
+  // 👇 AQUÍ PEGA TU ENLACE DE POLÍTICA DE PRIVACIDAD (notion.site)
   const abrirPolitica = () => {
-    Linking.openURL('https://torch-asphalt-981.notion.site/3f159575e70d80d4ad9ddfb8dbbefc6b');
+    Linking.openURL('https://torch-asphalt-981.notion.site/Pol-tica-de-Privacidad-Chef-Luna-3f159575e70d80d4ad9ddfb8dbbefc6b?pvs=143');
+  };
+
+  // 👇 AQUÍ PEGA TU ENLACE DE TÉRMINOS Y CONDICIONES (notion.site)
+  const abrirTerminos = () => {
+    Linking.openURL('https://torch-asphalt-981.notion.site/T-rminos-y-Condiciones-Chef-Luna-42f59575e70d804da5bcc3a7a2cb119c?source=copy_link');
   };
 
   return (
@@ -189,7 +193,7 @@ export default function PerfilScreen() {
         
         <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
         
-        <TouchableOpacity style={styles.linkItem} onPress={() => alert('Términos y condiciones en construcción.')}>
+        <TouchableOpacity style={styles.linkItem} onPress={abrirTerminos}>
           <AppText style={[styles.itemTitle, { color: theme.text }]}>Términos y Condiciones</AppText>
           <ChevronRight size={20} color={theme.textMuted} />
         </TouchableOpacity>
@@ -198,7 +202,9 @@ export default function PerfilScreen() {
         
         <View style={styles.linkItem}>
           <AppText style={[styles.itemTitle, { color: theme.text }]}>Versión de la App</AppText>
-          <AppText style={{ color: theme.textMuted, fontSize: 13 }}>v1.0.0</AppText>
+          <AppText style={{ color: theme.textMuted, fontSize: 13 }}>
+            v{Constants.expoConfig?.version || '1.0.5'}
+          </AppText>
         </View>
       </View>
 

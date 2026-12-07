@@ -27,7 +27,7 @@ function RootLayoutContent() {
         <Stack.Screen name="receta/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="cooking/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="favoritos" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+      <Stack.Screen name="scanner" options={{ presentation: 'modal', headerShown: false }} />
       </Stack>
       <StatusBar style={statusBarStyle} />
     </>

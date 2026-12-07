@@ -771,13 +771,12 @@ onCompraSugerida={() => {
     },
   });
 }}
-                      onPreparar={() => {
-
-                        router.push(
-                          `/cooking/${recetaRecomendada.id}`
-                        );
-
-                      }}
+                    onPreparar={() => {
+  router.push({ 
+    pathname: '/cooking/[id]', 
+    params: { id: recetaRecomendada.id, costo: recetaRecomendada.costoTotal } 
+  });
+}}
 
                     />
 
@@ -788,13 +787,9 @@ onCompraSugerida={() => {
 
                       style={styles.viewRecipeButton}
 
-                      onPress={() => {
-
-                        router.push(
-                          `/receta/${recetaRecomendada.id}`
-                        );
-
-                      }}
+                    onPress={() => {
+  router.push({ pathname: '/receta/[id]', params: { id: recetaRecomendada.id } });
+}}
 
                     >
 

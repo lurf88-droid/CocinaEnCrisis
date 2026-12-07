@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { StyleSheet, TouchableOpacity, View, TextInput, Image, FlatList } from 'react-native';
+import React, { useState, useMemo, useCallback } from 'react';
+import { StyleSheet, TouchableOpacity, View, TextInput,FlatList } from 'react-native';
 import { Banknote, TrendingUp, Clock, Search, XCircle, SearchX, Users } from 'lucide-react-native';
 import Animated, {
   FadeIn,
@@ -17,7 +17,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/context/ThemeContext';
 import { useUserPreferences } from '@/context/UserPreferencesContext';
 import { RecipeCardSkeleton } from '@/components/recipe/RecipeCardSkeleton';
-
+import { Image } from 'expo-image';
 const CATEGORIAS_MAP: Record<string, string[]> = {
   'Todas': [],
   'Desayunos': ['huevo', 'chilaquil', 'mollete', 'tamal', 'ranchero', 'enfrijolada', 'motuleno', 'tlayoyo', 'memela', 'gordita', 'chalupa', 'molote', 'pan', 'picada', 'bocol', 'picte', 'arroz', 'papa', 'sincronizada', 'guajolota', 'tlacoyo'],
@@ -30,45 +30,59 @@ const CATEGORIAS_MAP: Record<string, string[]> = {
 };
 const CATEGORIAS_KEYS = Object.keys(CATEGORIAS_MAP);
 
-const AnimatedRecipeCard = React.memo(({ receta, index, theme }: { receta: any; index: number; theme: any }) => {
+// 👇 CARD MEMOIZADO (recibe solo los colores que necesita, no todo el theme)
+type CardProps = {
+  receta: any;
+  index: number;
+  cardColor: string;
+  borderColor: string;
+  textColor: string;
+  mutedColor: string;
+};
+
+const AnimatedRecipeCard = React.memo(({ receta, index, cardColor, borderColor, textColor, mutedColor }: CardProps) => {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
-    <Animated.View
-      style={{ width: '100%' }}
-      entering={FadeInDown.delay(Math.min(index * 60, 600)).springify().damping(15).stiffness(150)}
-    >
+ <Animated.View style={{ width: '100%' }}>
+    
       <Animated.View style={[{ width: '100%' }, animatedStyle]}>
         <TouchableOpacity
           activeOpacity={1}
           onPressIn={() => { scale.value = withSpring(0.97, { damping: 15, stiffness: 200 }); }}
           onPressOut={() => { scale.value = withSpring(1, { damping: 15, stiffness: 200 }); }}
           onPress={() => router.push({ pathname: '/receta/[id]', params: { id: receta.id } })}
-          style={[styles.recipeCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+          style={[styles.recipeCard, { backgroundColor: cardColor, borderColor }]}
         >
           <Image
             source={typeof receta.imagen === 'string' ? { uri: receta.imagen } : receta.imagen}
             style={styles.recipeImage}
           />
           <View style={styles.recipeInfo}>
-            <AppText style={[styles.recipeTitle, { color: theme.text }]} numberOfLines={2}>
+            <AppText style={[styles.recipeTitle, { color: textColor }]} numberOfLines={2}>
               {receta.titulo}
             </AppText>
             <View style={styles.recipeMeta}>
-              <AppText style={[styles.recipePrice, { color: '#8FB276' }]}>
-                {formatearPrecio(receta.costoTotal)}
-              </AppText>
+  <View style={styles.priceContainer}>
+    <AppText style={[styles.recipePrice, { color: '#8FB276' }]}>
+      {formatearPrecio(receta.costoTotal)}
+    </AppText>
+
+    <AppText style={[styles.recipePricePortion, { color: mutedColor }]}>
+      {formatearPrecio(receta.costoPorPorcion)} por porción
+    </AppText>
+  </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Clock size={14} color={theme.textMuted} strokeWidth={2.5} />
-                  <AppText style={{ color: theme.textMuted, fontSize: 12, fontWeight: '700' }}>
+                  <Clock size={14} color={mutedColor} strokeWidth={2.5} />
+                  <AppText style={{ color: mutedColor, fontSize: 12, fontWeight: '700' }}>
                     {receta.tiempoMinutos} min
                   </AppText>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Users size={14} color={theme.textMuted} strokeWidth={2.5} />
-                  <AppText style={{ color: theme.textMuted, fontSize: 12, fontWeight: '700' }}>
+                  <Users size={14} color={mutedColor} strokeWidth={2.5} />
+                  <AppText style={{ color: mutedColor, fontSize: 12, fontWeight: '700' }}>
                     {receta.porciones} pers.
                   </AppText>
                 </View>
@@ -80,7 +94,6 @@ const AnimatedRecipeCard = React.memo(({ receta, index, theme }: { receta: any; 
     </Animated.View>
   );
 });
-
 export default function RecetasScreen() {
   const insets = useSafeAreaInsets();
   const { recetasConCosto, cargando } = useCiudad();
@@ -93,52 +106,31 @@ export default function RecetasScreen() {
   const recetasFiltradas = useMemo(() => {
     let resultado = recetasConCosto;
 
-    // Preferencias del perfil
     if (preferences.vegetariano) resultado = resultado.filter(r => r.tags?.includes('vegetariano'));
     if (preferences.vegano) resultado = resultado.filter(r => r.tags?.includes('vegano'));
     if (preferences.sinGluten) resultado = resultado.filter(r => r.tags?.includes('sin_gluten'));
     if (preferences.sinLacteos) resultado = resultado.filter(r => r.tags?.includes('sin_lacteos'));
 
-    // Búsqueda por texto
     if (busqueda.trim() !== '') {
       const q = busqueda.toLowerCase();
       resultado = resultado.filter(r => r.titulo.toLowerCase().includes(q));
     }
 
-    // Filtro por categoría (usa `categoria` real, no solo keywords)
     if (categoriaActiva !== 'Todas') {
       resultado = resultado.filter(r => {
         const cat = (r.categoria || '').toLowerCase();
         const titulo = (r.titulo || '').toLowerCase();
         const tags = (r.tags || []).join(' ').toLowerCase();
 
-        // 🌱 VEGETARIANOS: solo platos fuertes veg/vegetarianos (sin bebidas, postres ni snacks)
         if (categoriaActiva === 'Vegetarianos') {
           if (cat === 'bebida' || cat === 'postre' || cat === 'snack') return false;
           return tags.includes('vegetariano') || tags.includes('vegano');
         }
+        if (categoriaActiva === 'Postres') return cat === 'postre';
+        if (categoriaActiva === 'Bebidas') return cat === 'bebida';
+        if (categoriaActiva === 'Snacks') return cat === 'snack';
+        if (categoriaActiva === 'Ensaladas') return cat === 'ensalada' || titulo.includes('ensalada');
 
-        // 🍰 POSTRES: solo categoria === 'postre'
-        if (categoriaActiva === 'Postres') {
-          return cat === 'postre';
-        }
-
-        // ☕ BEBIDAS: solo categoria === 'bebida'
-        if (categoriaActiva === 'Bebidas') {
-          return cat === 'bebida';
-        }
-
-        // 🍟 SNACKS: solo categoria === 'snack'
-        if (categoriaActiva === 'Snacks') {
-          return cat === 'snack';
-        }
-
-        // 🥗 ENSALADAS
-        if (categoriaActiva === 'Ensaladas') {
-          return cat === 'ensalada' || titulo.includes('ensalada');
-        }
-
-        // Fallback para Desayunos y Comidas: usa keywords
         const palabrasClave = CATEGORIAS_MAP[categoriaActiva] || [];
         const textoBusqueda = `${r.id} ${r.titulo}`.toLowerCase();
         return palabrasClave.some(palabra =>
@@ -150,20 +142,54 @@ export default function RecetasScreen() {
     return resultado;
   }, [recetasConCosto, busqueda, categoriaActiva, preferences]);
 
-  const { masBarata, promedio, masRapida } = useMemo(() => {
-    if (recetasConCosto.length === 0) return { masBarata: null, promedio: 0, masRapida: null };
-    let barata = recetasConCosto[0];
-    let rapida = recetasConCosto[0];
-    let total = 0;
-    recetasConCosto.forEach(r => {
-      total += r.costoTotal;
-      if (r.costoTotal < barata.costoTotal) barata = r;
-      if (r.tiempoMinutos < rapida.tiempoMinutos) rapida = r;
-    });
-    return { masBarata: barata, promedio: total / recetasConCosto.length, masRapida: rapida };
-  }, [recetasConCosto]);
+ const { masBarata, promedio, masRapida } = useMemo(() => {
+  if (recetasFiltradas.length === 0) {
+    return {
+      masBarata: null,
+      promedio: 0,
+      masRapida: null,
+    };
+  }
 
-  const renderHeader = () => (
+  let barata = recetasFiltradas[0];
+  let rapida = recetasFiltradas[0];
+  let total = 0;
+
+  recetasFiltradas.forEach((receta) => {
+    total += receta.costoTotal;
+
+    if (receta.costoTotal < barata.costoTotal) {
+      barata = receta;
+    }
+
+    if (receta.tiempoMinutos < rapida.tiempoMinutos) {
+      rapida = receta;
+    }
+  });
+
+  return {
+    masBarata: barata,
+    promedio: total / recetasFiltradas.length,
+    masRapida: rapida,
+  };
+}, [recetasFiltradas]);
+  // 👇 renderItem MEMOIZADO
+  const renderItem = useCallback(({ item, index }: { item: any; index: number }) => (
+    <AnimatedRecipeCard
+      receta={item}
+      index={index}
+      cardColor={theme.card}
+      borderColor={theme.cardBorder}
+      textColor={theme.text}
+      mutedColor={theme.textMuted}
+    />
+  ), [theme.card, theme.cardBorder, theme.text, theme.textMuted]);
+
+  // 👇 keyExtractor ESTABLE
+  const keyExtractor = useCallback((item: any) => String(item.id), []);
+
+  // 👇 renderHeader MEMOIZADO
+  const renderHeader = useCallback(() => (
     <View style={{ width: '100%' }}>
       <View style={styles.header}>
         <AppText style={[styles.eyebrow, { color: theme.accent }]}>CATÁLOGO</AppText>
@@ -183,7 +209,7 @@ export default function RecetasScreen() {
           <TrendingUp size={20} color={theme.accent} strokeWidth={2.5} />
           <AppText style={[styles.statLabel, { color: theme.textMuted }]}>PROMEDIO</AppText>
           <AppText style={[styles.statValue, { color: theme.text }]} numberOfLines={1}>
-            {formatearPrecio(promedio)}
+            {recetasFiltradas.length > 0 ? formatearPrecio(promedio) : '—'}
           </AppText>
         </View>
         <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -241,37 +267,50 @@ export default function RecetasScreen() {
         }}
       />
     </View>
-  );
+  ), [theme, masBarata, promedio, masRapida, busqueda, categoriaActiva]);
+
+  // 👇 ListEmptyComponent MEMOIZADO
+  const renderEmpty = useCallback(() => {
+    if (cargando) {
+      return (
+        <View>
+          <RecipeCardSkeleton />
+          <RecipeCardSkeleton />
+          <RecipeCardSkeleton />
+        </View>
+      );
+    }
+    return (
+      <Animated.View entering={FadeIn.duration(400)} style={styles.emptyState}>
+        <SearchX size={40} color={theme.textMuted} strokeWidth={1.5} />
+        <AppText style={[styles.emptyText, { color: theme.textMuted }]}>
+          No encontramos recetas con estos filtros.
+        </AppText>
+      </Animated.View>
+    );
+  }, [cargando, theme.textMuted]);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <FlatList
+           <FlatList
         data={recetasFiltradas}
-        keyExtractor={(item) => item.id}
-        ListHeaderComponent={renderHeader}
-        renderItem={({ item, index }) => <AnimatedRecipeCard receta={item} index={index} theme={theme} />}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+       ListHeaderComponent={renderHeader}
+        ListEmptyComponent={renderEmpty}
         contentContainerStyle={{
           padding: Spacing.xl,
-          paddingTop: insets.top + 20,
+          paddingTop: insets.top + 45,
           paddingBottom: 220,
         }}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          cargando ? (
-            <View>
-              <RecipeCardSkeleton />
-              <RecipeCardSkeleton />
-              <RecipeCardSkeleton />
-            </View>
-          ) : (
-            <Animated.View entering={FadeIn.duration(400)} style={styles.emptyState}>
-              <SearchX size={40} color={theme.textMuted} strokeWidth={1.5} />
-              <AppText style={[styles.emptyText, { color: theme.textMuted }]}>
-                No encontramos recetas con estos filtros.
-              </AppText>
-            </Animated.View>
-          )
-        }
+        // 👇 PROPS DE RENDIMIENTO PARA FLATLIST
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={5}
+        updateCellsBatchingPeriod={50}
+        removeClippedSubviews={true}
+      
       />
     </View>
   );
@@ -301,4 +340,14 @@ const styles = StyleSheet.create({
   recipeTitle: { fontSize: 18, fontWeight: '900', lineHeight: 22, marginBottom: 10 },
   recipeMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   recipePrice: { fontSize: 16, fontWeight: '900' },
+  priceContainer: {
+  flexShrink: 1,
+  marginRight: 8,
+},
+
+recipePricePortion: {
+  fontSize: 11,
+  fontWeight: '600',
+  marginTop: 3,
+},
 });

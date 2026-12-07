@@ -9,7 +9,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
-  Vibration, // 👈 Para la alarma
+  Vibration,
 } from 'react-native';
 
 import {
@@ -20,13 +20,12 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics'; // 👈 Para las vibraciones
+import * as Haptics from 'expo-haptics';
 
 import { useIngredientes } from '@/context/IngredientesContext';
 
 import { Screen } from '@/components/ui/Screen';
 import { AppText } from '@/components/ui/AppText';
-import { AppCard } from '@/components/ui/AppCard';
 import { AppButton } from '@/components/ui/AppButton';
 
 import { CookingStep } from '@/components/cooking/CookingStep';
@@ -36,7 +35,6 @@ import { RECETAS } from '@/data/recetas';
 
 import {
   KitchenColors,
-  Radius,
   Spacing,
 } from '@/constants/theme';
 
@@ -211,26 +209,28 @@ export default function CookingScreen() {
 
 
   // ====================================================
-  // ⏱️ LÓGICA DEL TEMPORIZADOR
+  // ⏱️ LÓGICA DEL TEMPORIZADOR (Optimizada y segura)
   // ====================================================
 
   useEffect(() => {
-   let interval: ReturnType<typeof setInterval>;
-    
-    if (timerActivo && segundosRestantes > 0) {
-      interval = setInterval(() => {
-        setSegundosRestantes((prev) => prev - 1);
-      }, 1000);
-    } else if (segundosRestantes === 0 && timerActivo) {
-      // ¡Se acabó el tiempo!
-      setTimerActivo(false);
-      Vibration.vibrate([500, 500, 500]); // Patrón de vibración
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('⏰ ¡Tiempo terminado!', 'Revisa tu preparación. El paso ha concluido.');
-    }
+    if (!timerActivo) return;
+
+    const interval = setInterval(() => {
+      setSegundosRestantes((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setTimerActivo(false);
+          Vibration.vibrate([500, 500, 500]);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          Alert.alert('⏰ ¡Tiempo terminado!', 'Revisa tu preparación. El paso ha concluido.');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
 
     return () => clearInterval(interval);
-  }, [timerActivo, segundosRestantes]);
+  }, [timerActivo]);
 
   // Función para leer el texto "15 minutos" y pasarlo a segundos
   const iniciarTemporizador = (tiempoTexto?: string) => {
@@ -622,7 +622,7 @@ export default function CookingScreen() {
     >
 
       {/* =================================================
-          RELOJ FLOTANTE (Solo aparece si el temporizador está activo)
+          RELOJ FLOTANTE
       ================================================= */}
       {timerActivo && (
         <View style={styles.floatingTimer}>
@@ -2086,7 +2086,7 @@ const styles =
 
 
     // ==================================================
-    // TEMPORIZADOR (NUEVOS ESTILOS)
+    // TEMPORIZADOR
     // ==================================================
     
     timerButton: {

@@ -393,7 +393,15 @@ export function resolverIngrediente(
     );
 
   }
-
+const palabras = clave.split(/[\s_]+/).filter((p) => p.length > 2); 
+  for (const palabra of palabras) {
+    const posibleMatch = obtenerIngrediente(palabra);
+    if (posibleMatch) {
+      if (__DEV__) console.log(`✨ Resuelto: "${texto}" -> "${posibleMatch.nombre}"`);
+      return posibleMatch;
+    }
+  }
+  
 
   return null;
 

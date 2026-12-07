@@ -984,7 +984,8 @@ export function resolverIdIngrediente(
   );
 
 }
-
+// Índice rápido para búsquedas por ID O(1)
+export const RECETAS_POR_ID = new Map(RECETAS.map(r => [r.id, r]));
 
 // ======================================================
 // 💰 FORMATEAR PRECIO

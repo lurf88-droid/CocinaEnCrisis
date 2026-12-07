@@ -7,19 +7,25 @@ import {
   TouchableOpacity,
   View,
   Alert,
+  Linking,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import NetInfo from '@react-native-community/netinfo';
 
 import { useIngredientes } from '@/context/IngredientesContext';
 import { CATALOGO_INGREDIENTES } from '@/data/catalogo-ingredientes';
-import { resolverIngredienteId } from '@/utils/resolverIngrediente'; // 👈 Tu función mágica
+import { resolverIngredienteId } from '@/utils/resolverIngrediente';
+
+// ⚠️ CAMBIA ESTOS DOS VALORES ANTES DE PUBLICAR
+const CONTACT_EMAIL = 'lurf88@gmail.com'; // Open Food Facts lo usa para contactarte si hay problemas
+const USER_AGENT = `ChefLuna/1.0.5 (com.lunacode.cocinaencrisis) - ${CONTACT_EMAIL}`;
 
 export default function ScannerScreen() {
   const { agregarIngrediente } = useIngredientes();
   const [permission, requestPermission] = useCameraPermissions();
-  
+
   const [scanned, setScanned] = useState(false);
   const [loading, setLoading] = useState(false);
   const [producto, setProducto] = useState<{ id: string; nombre: string } | null>(null);
@@ -40,7 +46,7 @@ export default function ScannerScreen() {
   }
 
   // ====================================================
-  // 🚀 LÓGICA REAL CON API (Open Food Facts)
+  // LÓGICA CON API (Open Food Facts)
   // ====================================================
   const handleBarCodeScanned = async ({ data }: { data: string }) => {
     if (scanned || loading) return;
@@ -50,21 +56,57 @@ export default function ScannerScreen() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      // 1. Consultamos la base de datos mundial gratis
-      const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${data}.json`);
+      // 0. Verificar conexión antes de llamar a la API
+      const netState = await NetInfo.fetch();
+      if (!netState.isConnected) {
+        Alert.alert(
+          'Sin conexión',
+          'Necesitas internet para identificar el producto.',
+          [{ text: 'Reintentar', onPress: () => setScanned(false) }]
+        );
+        return;
+      }
+
+      // 1. Consultamos Open Food Facts con User-Agent obligatorio
+      const response = await fetch(
+        `https://world.openfoodfacts.org/api/v2/product/${data}.json`,
+        {
+          headers: {
+            'User-Agent': USER_AGENT,
+          },
+        }
+      );
+
+      // 2. Manejar rate limit explícitamente
+      if (response.status === 429) {
+        Alert.alert(
+          'Espera un momento',
+          'Has escaneado muy rápido. Intenta de nuevo en unos segundos.',
+          [{ text: 'Reintentar', onPress: () => setScanned(false) }]
+        );
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
       const json = await response.json();
 
-      // 2. Si el producto existe, sacamos su nombre
+      // 3. Si el producto existe, sacamos su nombre
       if (json.status === 1 && json.product) {
-        // Intentamos buscar el nombre en español, si no, en el genérico
         const nombreProducto = json.product.product_name_es || json.product.product_name || '';
-        
+
         if (!nombreProducto) {
-          throw new Error('El producto no tiene nombre');
+          Alert.alert(
+            'Producto sin nombre',
+            'Encontré el producto pero no tiene nombre registrado. Prueba con otro.',
+            [{ text: 'Reintentar', onPress: () => setScanned(false) }]
+          );
+          return;
         }
 
-        // 3. Usamos tu base de datos para ver si tenemos ese ingrediente
-        // Ejemplo: API dice "Atún en agua" -> Tu base dice "atun" -> ¡Match!
+        // 4. Match contra tu catálogo de 300+ ingredientes
         const idCatalogo = resolverIngredienteId(nombreProducto);
 
         if (idCatalogo) {
@@ -91,7 +133,7 @@ export default function ScannerScreen() {
     } catch (error) {
       Alert.alert(
         'Error de conexión',
-        'No pude consultar la base de datos. Revisa tu internet.',
+        'No pude consultar la base de datos. Revisa tu internet e intenta de nuevo.',
         [{ text: 'Reintentar', onPress: () => setScanned(false) }]
       );
     } finally {
@@ -116,7 +158,7 @@ export default function ScannerScreen() {
   return (
     <View style={styles.root}>
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-        
+
         <View style={styles.header}>
           <View>
             <Text style={styles.eyebrow}>CHEF LUNA</Text>
@@ -133,10 +175,10 @@ export default function ScannerScreen() {
             facing="back"
             onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
             barcodeScannerSettings={{
-              barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'qr'],
+              barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128'],
             }}
           />
-          
+
           {loading && (
             <View style={styles.loadingOverlay}>
               <ActivityIndicator size="large" color="#F2B35B" />
@@ -182,12 +224,25 @@ export default function ScannerScreen() {
           </View>
         )}
 
+        {/* Atribución obligatoria a Open Food Facts (ODbL) */}
+        <View style={styles.attribution}>
+          <Text style={styles.attributionText}>
+            Datos de productos por{' '}
+            <Text
+              style={styles.attributionLink}
+              onPress={() => Linking.openURL('https://openfoodfacts.org')}
+            >
+              Open Food Facts
+            </Text>
+            {' '}(licencia ODbL).
+          </Text>
+        </View>
+
       </ScrollView>
     </View>
   );
 }
 
-// (Los estilos son los mismos que en el mensaje anterior, puedes dejarlos igual)
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#1D1410' },
   container: { flex: 1, backgroundColor: '#1D1410' },
@@ -224,4 +279,7 @@ const styles = StyleSheet.create({
   permissionText: { color: '#BFA99A', textAlign: 'center', lineHeight: 21, marginBottom: 24 },
   loadingOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15,10,8,0.8)', justifyContent: 'center', alignItems: 'center', zIndex: 10 },
   loadingText: { color: '#FFF3DD', marginTop: 12, fontSize: 16, fontWeight: '700' },
+  attribution: { paddingHorizontal: 20, paddingTop: 24, alignItems: 'center' },
+  attributionText: { color: '#7A6558', fontSize: 11, textAlign: 'center', lineHeight: 16 },
+  attributionLink: { color: '#E77924', textDecorationLine: 'underline' },
 });

@@ -591,7 +591,58 @@ export function calcularCostoReceta(
   receta: Receta,
   regionId: RegionId = REGION_NACIONAL_ID
 ): RecetaConCosto {
+// ======================================================
+// 🔎 VALIDACIÓN DE COSTOS DE RECETA
+// ======================================================
 
+if (__DEV__) {
+  const ingredientesSinCosto = receta.ingredientes.filter(item => {
+    const catalogo = resolverIngrediente(item.id);
+
+    if (!catalogo) {
+      return true;
+    }
+
+    const precioRegional = ajustarPrecioRegional(
+      catalogo.precioUnitario,
+      catalogo.id,
+      regionId
+    );
+
+    if (
+      !Number.isFinite(precioRegional) ||
+      precioRegional < 0
+    ) {
+      return true;
+    }
+
+    const cantidadConvertida = convertirCantidad(
+      item.cantidad,
+      item.unidad,
+      catalogo,
+      item.id,
+      receta.id,
+      receta.titulo
+    );
+
+    return (
+  cantidadConvertida === null ||
+  (cantidadConvertida > 0 && precioRegional === 0)
+);
+  });
+
+  if (ingredientesSinCosto.length > 0) {
+    console.warn('⚠️ CHEF LUNA: costo incompleto', {
+      receta: receta.titulo,
+      recetaId: receta.id,
+      ingredientes: ingredientesSinCosto.map(item => ({
+        id: item.id,
+        cantidad: item.cantidad,
+        unidad: item.unidad,
+      })),
+    });
+  }
+}
   const desglose = receta.ingredientes.map(item => {
 
     const catalogo = resolverIngrediente(item.id);
@@ -623,16 +674,15 @@ export function calcularCostoReceta(
       ? Math.round((costoTotal / receta.porciones) * 100) / 100
       : 0;
 
-  const ingredientesClave = [
-    ...new Set(
-      receta.ingredientes
-        .map(
-          ingrediente =>
-            resolverIngrediente(ingrediente.id)?.id ?? null
-        )
-        .filter((id): id is string => id !== null)
-    ),
-  ];
+const ingredientesClave = [
+  ...new Set(
+    receta.ingredientes.map(ingrediente => {
+      const resuelto = resolverIngrediente(ingrediente.id);
+
+      return resuelto?.id ?? ingrediente.id;
+    })
+  ),
+];
 
   return {
     ...receta,

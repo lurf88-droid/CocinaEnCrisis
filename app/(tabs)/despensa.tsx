@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   View,
   ActivityIndicator,
+   TextInput,
 } from 'react-native';
 import { router } from 'expo-router';
 import { 
@@ -69,7 +70,7 @@ export default function DespensaScreen() {
   const { mejorReceta, recetasListas, recetasParciales, desbloqueo, estadisticas } = dashboard;
 
   // DESPUÉS
-if (!isReady || ingredientesDeferred !== ingredientes) {
+if (!isReady || ingredientesDeferred.length === 0 && ingredientes.length > 0) {
   return (
     <Screen style={styles.container}>
       {/* Hero skeleton */}
@@ -110,7 +111,7 @@ if (!isReady || ingredientesDeferred !== ingredientes) {
   const subirPresupuesto = () => setPresupuesto(presupuestoNum + 50);
 
   const recetaOportunidad = desbloqueo?.recetasNuevas?.length
-    ? (resultados.find(receta => receta.titulo === desbloqueo.recetasNuevas[0]) ?? null)
+    ? (resultados.find(receta => receta.id === desbloqueo.recetasNuevas[0]) ?? null)
     : null;
 
   const porcentajePotencial = ingredientes.length === 0 ? 0 : Math.min(100, Math.round((recetasListas.length / Math.max(1, resultados.length)) * 100));
@@ -138,12 +139,32 @@ if (!isReady || ingredientesDeferred !== ingredientes) {
           <View style={[styles.budgetControl, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
             <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>PRESUPUESTO</AppText>
             <View style={styles.budgetRow}>
-              <TouchableOpacity activeOpacity={0.8} style={[styles.budgetButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={bajarPresupuesto}>
+              <TouchableOpacity activeOpacity={0.8} style={[styles.budgetButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={bajarPresupuesto}  hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}>
                 <Minus size={17} color={theme.accent} strokeWidth={2.5} />
               </TouchableOpacity>
-              <View style={styles.budgetValueWrap}>
-                <AppText style={[styles.budgetValue, { color: theme.accent }]}>${Math.round(presupuestoNum)}</AppText>
-              </View>
+             <View style={styles.budgetValueWrap}>
+  <TextInput
+    style={[styles.budgetValue, { color: theme.accent, minWidth: 55, textAlign: 'center', padding: 0 }]}
+    keyboardType="number-pad"
+    value={String(Math.round(presupuestoNum))}
+    onChangeText={(texto) => {
+      const limpio = texto.replace(/[^0-9]/g, '');
+
+      if (limpio === '') {
+        setPresupuesto(0);
+        return;
+      }
+
+      const numero = Number(limpio);
+
+      if (Number.isFinite(numero)) {
+        setPresupuesto(numero);
+      }
+    }}
+    selectTextOnFocus
+    maxLength={9}
+  />
+</View>
               <TouchableOpacity activeOpacity={0.8} style={[styles.budgetButton, { backgroundColor: theme.card, borderColor: theme.cardBorder }]} onPress={subirPresupuesto}>
                 <Plus size={17} color={theme.accent} strokeWidth={2.5} />
               </TouchableOpacity>

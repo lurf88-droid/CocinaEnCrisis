@@ -346,16 +346,12 @@ export function crearListaCompra(
     // 🔎 DETERMINAR QUÉ FALTA
     // ==================================================
 
-    const estado =
-      evaluarReceta(
-        calcularCostoReceta(
-          receta,
-          regionId
-        ),
-        despensa,
-        0,
-        regionId
-      );
+  const estado = evaluarReceta(
+  calcularCostoReceta(receta, regionId),
+  new Set(despensa),
+  0,
+  regionId
+);
 
 
     const faltantes =

@@ -30,6 +30,7 @@ export default function TabLayout() {
           borderWidth: 1,
           borderColor: colors.cardBorder,
           borderRadius: 24,
+            overflow: 'hidden',
           shadowColor: '#000',
           shadowOpacity: 0.4,
           shadowRadius: 18,
@@ -45,6 +46,7 @@ export default function TabLayout() {
         tabBarItemStyle: {
           borderRadius: 18,
           marginHorizontal: 1,
+            backgroundColor: 'transparent',
         },
         tabBarIconStyle: {
           marginBottom: 1,
@@ -73,12 +75,12 @@ export default function TabLayout() {
         }}
       />
 
-      <Tabs.Screen
+         <Tabs.Screen
         name="chef"
         options={{
           title: 'Chef Luna',
           tabBarLabel: '',
-          tabBarButton: () => <ChefButton onPress={() => router.push('/chef')} />,
+          tabBarButton: () => <ChefButton onPress={() => router.navigate('/chef')} />,
         }}
       />
 
@@ -116,7 +118,7 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen name="carrito" options={{ href: null }} />
-      <Tabs.Screen name="scanner" options={{ href: null }} />
+     
     </Tabs>
   );
 }

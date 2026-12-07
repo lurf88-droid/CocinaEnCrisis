@@ -41,7 +41,7 @@ export const PESO_POR_UNIDAD:
 
     laurel: 1,
 
-    canela: 20,
+    canela: 5,
 
 
     // ==================================================

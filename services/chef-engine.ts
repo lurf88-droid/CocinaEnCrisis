@@ -173,7 +173,9 @@ export class ChefEngine {
     if (crisis.length > 0) return crisis[0];
     const mejor = this.mejorReceta(recetas, 'crisis');
     if (!mejor) return null;
-    const viable = mejor.puedeCocinar || (mejor.faltantes.length <= 1 && mejor.dentroPresupuesto) || mejor.compatibilidad >= 60;
+    const viable =
+  mejor.puedeCocinar ||
+  (mejor.dentroPresupuesto && mejor.faltantes.length <= 1);
     return viable ? mejor : null;
   }
 

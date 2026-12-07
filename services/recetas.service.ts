@@ -31,10 +31,15 @@ function obtenerIngredientesNecesarios(receta: RecetaConCosto): string[] {
   const canonicos = receta.ingredientesClave
     .map(id => {
       const resuelto = resolverIngredienteIdCache(id);
-      if (!resuelto) {
-        if (__DEV__) console.warn(`⚠️ Ingrediente inválido "${id}" en receta "${receta.titulo}"`);
-        return null;
-      }
+   if (!resuelto) {
+  if (__DEV__) {
+    console.warn(
+      `⚠️ Ingrediente inválido "${id}" en receta "${receta.titulo}"`
+    );
+  }
+
+  return `__no_resuelto__:${id}`;
+}
       return resuelto;
     })
     .filter((id): id is string => id !== null);
@@ -83,12 +88,32 @@ export function evaluarReceta(
   else estadoReceta = 'faltante';
 
   const puedeCocinar = faltantes.length === 0;
-  const costoFaltantes = calcularCostoFaltantes(receta, faltantes, regionId);
-  const dentroPresupuesto = costoFaltantes <= presupuestoSeguro;
+const tieneIngredientesNoResueltos = faltantes.some(
+  id => id.startsWith('__no_resuelto__:')
+);
+
+const costoFaltantes = calcularCostoFaltantes(
+  receta,
+  faltantes,
+  regionId
+);
+
+const dentroPresupuesto =
+  !tieneIngredientesNoResueltos &&
+  costoFaltantes <= presupuestoSeguro;
 
   const razones: string[] = [];
-  if (puedeCocinar) razones.push('Puedes cocinarla con lo que realmente tienes en tu despensa.');
-  else if (faltantes.length === 1) razones.push('Solo te falta 1 ingrediente.');
+  if (tieneIngredientesNoResueltos) {
+  razones.push(
+    'No se pudieron verificar todos los ingredientes de esta receta.'
+  );
+} else if (puedeCocinar) {
+  razones.push(
+    'Puedes cocinarla con lo que realmente tienes en tu despensa.'
+  );
+} else if (faltantes.length === 1) {
+  razones.push('Solo te falta 1 ingrediente.');
+}
   else if (faltantes.length === 2) razones.push('Solo te faltan 2 ingredientes.');
   else razones.push(`Te faltan ${faltantes.length} ingredientes.`);
 
