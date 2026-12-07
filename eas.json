@@ -14,9 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "GRADLE_OPTS": "-Xmx4096m -XX:MaxMetaspaceSize=512m",
-    "SENTRY_DISABLE_AUTO_UPLOAD": "true",
-    "SENTRY_ALLOW_FAILURE": "true"
+        "GRADLE_OPTS": "-Xmx4096m -XX:MaxMetaspaceSize=512m"
       }
     },
     "production": {
