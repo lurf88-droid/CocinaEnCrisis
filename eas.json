@@ -1,6 +1,7 @@
 {
   "cli": {
-    "version": ">= 16.0.0"
+    "version": ">= 28.2.0",
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
@@ -11,9 +12,13 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+         "EAS_NO_FROZEN_LOCKFILE": "1"
       }
     },
     "production": {
+      "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
       }
