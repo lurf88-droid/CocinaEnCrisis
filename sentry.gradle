@@ -1,0 +1,6 @@
+// Desactiva la tarea de subida de mapas de Sentry en EAS Build
+tasks.whenTaskAdded { task ->
+    if (task.name.contains('SentryUpload')) {
+        task.enabled = false
+    }
+}
