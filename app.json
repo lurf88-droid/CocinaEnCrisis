@@ -12,7 +12,6 @@
     },
     "android": {
       "package": "com.lunacode.cocinaencrisis",
-      
       "adaptiveIcon": {
         "backgroundColor": "#1D1410",
         "foregroundImage": "./assets/images/adaptive-icon.png"
@@ -51,7 +50,22 @@
       "expo-image",
       "expo-web-browser",
       "expo-status-bar",
-      "@sentry/react-native"
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "chef-luna",
+          "project": "expo",
+          "disableAutoUpload": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
