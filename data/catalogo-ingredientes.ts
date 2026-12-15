@@ -1,134 +1,52 @@
-import {
-  BASES_CULINARIAS,
-} from './catalogo-ingredientes/bases';
-
-import {
-  CONDIMENTOS,
-} from './catalogo-ingredientes/condimentos';
-
-import {
-  DESPENSA,
-} from './catalogo-ingredientes/despensa';
-
-import {
-  CATALOGO_FRUTAS,
-} from './catalogo-ingredientes/frutas';
-
-import {
-  LACTEOS,
-} from './catalogo-ingredientes/lacteos';
-
-import {
-  PROTEINAS,
-} from './catalogo-ingredientes/proteinas';
-
-import {
-  PROTEINAS_VEGETALES,
-} from './catalogo-ingredientes/proteinas-vegetales';
-
-import {
-  SEMILLAS_CEREALES,
-} from './catalogo-ingredientes/semillas-cereales';
-
-import {
-  CATALOGO_VERDURAS,
-} from './catalogo-ingredientes/verduras';
-
-import {
-  BEBIDAS,
-} from './catalogo-ingredientes/bebidas';
-
-import {
-  PANADERIA,
-} from './catalogo-ingredientes/panaderia';
-
-import type {
-  PerfilSabor,
-} from '@/types/perfilSabor';
+import { BASES_CULINARIAS } from './catalogo-ingredientes/bases';
+import { CONDIMENTOS } from './catalogo-ingredientes/condimentos';
+import { DESPENSA } from './catalogo-ingredientes/despensa';
+import { CATALOGO_FRUTAS } from './catalogo-ingredientes/frutas';
+import { LACTEOS } from './catalogo-ingredientes/lacteos';
+import { PROTEINAS } from './catalogo-ingredientes/proteinas';
+import { PROTEINAS_VEGETALES } from './catalogo-ingredientes/proteinas-vegetales';
+import { SEMILLAS_CEREALES } from './catalogo-ingredientes/semillas-cereales';
+import { CATALOGO_VERDURAS } from './catalogo-ingredientes/verduras';
+import { BEBIDAS } from './catalogo-ingredientes/bebidas';
+import { PANADERIA } from './catalogo-ingredientes/panaderia';
 import { REPOSTERIA } from './catalogo-ingredientes/reposteria/reposteria';
+import type { PerfilSabor } from '@/types/perfilSabor';
+
 // ======================================================
 // 🧺 TIPO INGREDIENTE DEL CATÁLOGO
 // ======================================================
 
 export type IngredienteCatalogo = {
-
   id: string;
-
   nombre: string;
-
   aliases: string[];
 
+  // 👇 NIVEL DIOS: Agregamos el emoji al tipo
+  emoji?: string;
 
   // ====================================================
-  // 💰 COSTO
+  // 💰 COSTO Y MEDIDAS
   // ====================================================
-
- precioUnitario: number;
-
-unidad: string;
-
-unidadCompra?: string;
-/**
- * Cantidad contenida en una presentación de compra,
- * expresada en la unidad base del ingrediente.
- *
- * Ejemplos:
- * unidad: 'kg'
- * unidadCompra: 'bolsa'
- * cantidadCompra: 1
- *
- * unidad: 'pieza'
- * unidadCompra: 'docena'
- * cantidadCompra: 12
- */
-cantidadCompra?: number;
-
-/**
- * Indica que el ingrediente puede comprarse exactamente
- * en la cantidad necesaria.
- *
- * Ejemplos habituales:
- * carne por kg, jitomate por kg, cebolla por kg.
- */
-compraFraccionable?: boolean;
-/**
- * Peso aproximado de una pieza en gramos.
- */
-pesoPorUnidad?: number;
-
-/**
- * Densidad aproximada en gramos por mililitro.
- *
- * Sirve para convertir volumen ↔ peso
- * únicamente cuando el ingrediente la define.
- */
-densidadGPorMl?: number;
-
-/**
- * Conversión explícita para casos especiales.
- */
-factorConversion?: number;
-
+  precioUnitario: number;
+  unidad: string;
+  unidadCompra?: string;
+  cantidadCompra?: number;
+  compraFraccionable?: boolean;
+  pesoPorUnidad?: number;
+  densidadGPorMl?: number;
+  factorConversion?: number;
 
   precio?: {
-
     minimo: number;
-
     promedio: number;
-
     maximo: number;
-
     moneda: 'MXN';
-
     actualizado: string;
-
   };
-
 
   // ====================================================
   // 📦 CLASIFICACIÓN
   // ====================================================
-
   categoria:
     | 'despensa'
     | 'refrigerador'
@@ -153,199 +71,107 @@ factorConversion?: number;
 
   subcategoria?: string;
 
-
   // ====================================================
   // 🧾 GENERAL
   // ====================================================
-
   basico?: boolean;
-
   tags?: string[];
-
-
-  // ====================================================
-  // 🌎 COCINA
-  // ====================================================
-
   cocinas?: string[];
-
   tecnicas?: string[];
-
-
-  // ====================================================
-  // ⭐ NIVEL
-  // ====================================================
-
-  nivel?:
-    | 'basico'
-    | 'intermedio'
-    | 'avanzado'
-    | 'chef';
-
+  nivel?: 'basico' | 'intermedio' | 'avanzado' | 'chef';
 
   // ====================================================
-  // 🌙 CHEF LUNA
+  // 🌙 CHEF LUNA / MOTOR
   // ====================================================
-
   familias?: string[];
-
   usos?: string[];
-
   roles?: string[];
-
-
-  // ====================================================
-  // 🧠 MOTOR
-  // ====================================================
-
   combinaCon?: string[];
-
   sustitutos?: string[];
-
   sustitutosEconomicos?: string[];
 
-
   // ====================================================
-  // 👅 SABOR
+  // 👅 SABOR Y PRODUCTO
   // ====================================================
-
   perfilSabor?: PerfilSabor;
-
   sabores?: string[];
-
   texturas?: string[];
-
-
-  // ====================================================
-  // 🌱 PRODUCTO
-  // ====================================================
-
   temporada?: string[];
-
   conservacion?: string;
-
 
   // ====================================================
   // 🍳 RECETAS
   // ====================================================
-
   recetasCompatibles?: string[];
-
 };
-
 
 // ======================================================
 // 📚 CATÁLOGO MAESTRO
 // ======================================================
 
-export const CATALOGO_INGREDIENTES:
-  IngredienteCatalogo[] = [
-
-    ...CONDIMENTOS,
-
-    ...DESPENSA,
-
-    ...CATALOGO_FRUTAS,
-
-    ...LACTEOS,
-
-    ...PROTEINAS,
-
-    ...PROTEINAS_VEGETALES,
-
-    ...SEMILLAS_CEREALES,
-
-    ...CATALOGO_VERDURAS,
-
-    ...BASES_CULINARIAS,
-
-    ...BEBIDAS,
-
-    ...PANADERIA,
-     ...REPOSTERIA, 
-
-  ];
-
+export const CATALOGO_INGREDIENTES: IngredienteCatalogo[] = [
+  ...CONDIMENTOS,
+  ...DESPENSA,
+  ...CATALOGO_FRUTAS,
+  ...LACTEOS,
+  ...PROTEINAS,
+  ...PROTEINAS_VEGETALES,
+  ...SEMILLAS_CEREALES,
+  ...CATALOGO_VERDURAS,
+  ...BASES_CULINARIAS,
+  ...BEBIDAS,
+  ...PANADERIA,
+  ...REPOSTERIA,
+];
 
 // ======================================================
 // 🔤 NORMALIZACIÓN HUMANA
 // ======================================================
 
-export function normalizarIngrediente(
-  texto: string
-): string {
-
+export function normalizarIngrediente(texto: string): string {
   return texto
     .toLowerCase()
     .trim()
     .normalize('NFD')
-    .replace(
-      /[\u0300-\u036f]/g,
-      ''
-    )
-    .replace(
-      /[-_]/g,
-      ' '
-    )
-    .replace(
-      /[^a-z0-9\s]/g,
-      ''
-    )
-    .replace(
-      /\s+/g,
-      ' '
-    );
-
+    .replace(/[\u0300-\u036f]/g, '') // Quita acentos
+    .replace(/[-_]/g, ' ')
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ');
 }
-
 
 // ======================================================
 // 🆔 NORMALIZACIÓN DE ID
 // ======================================================
 
-export function normalizarID(
-  texto: string
-): string {
-
-  return normalizarIngrediente(
-    texto
-  )
-    .replace(
-      /\s+/g,
-      '_'
-    );
-
+export function normalizarID(texto: string): string {
+  return normalizarIngrediente(texto).replace(/\s+/g, '_');
 }
 
+// ======================================================
+// 🎨 SISTEMA DE EMOJIS DE RESPALDO (NIVEL DIOS)
+// ======================================================
+// Si un ingrediente no tiene emoji, usamos uno por categoría.
+const EMOJIS_POR_CATEGORIA: Record<string, string> = {
+  frutas: '🍎',
+  verduras: '🥦',
+  proteinas: '🥩',
+  carnes: '🥩',
+  proteinas_vegetales: '🌱',
+  lacteos: '🧀',
+  panaderia: '🍞',
+  reposteria: '🧁',
+  bebidas: '🥤',
+  condimentos: '🧂',
+  especias: '🌿',
+  despensa: '🥫',
+  default: '🍽️' // El plato genérico (último recurso)
+};
 
 // ======================================================
 // ⚡ ÍNDICE RÁPIDO
 // ======================================================
 
-/*
-  Este índice se crea UNA sola vez.
-
-  Permite resolver exactamente:
-
-  - ID
-  - nombre
-  - aliases
-
-  Ejemplos:
-
-  masa_maiz
-  masa maíz
-  masa de maíz
-
-  pueden terminar apuntando al mismo ingrediente.
-*/
-
-const INDICE_INGREDIENTES =
-  new Map<
-    string,
-    IngredienteCatalogo
-  >();
-
+const INDICE_INGREDIENTES = new Map<string, IngredienteCatalogo>();
 
 // ======================================================
 // 🧪 COLISIONES DEL CATÁLOGO
@@ -357,369 +183,138 @@ type ColisionIngrediente = {
   nuevo: string;
 };
 
-
-const COLISIONES:
-  ColisionIngrediente[] = [];
-
+const COLISIONES: ColisionIngrediente[] = [];
 
 // ======================================================
 // 🏗 CONSTRUIR ÍNDICE
 // ======================================================
 
-for (
-  const ingrediente
-  of CATALOGO_INGREDIENTES
-) {
+for (const ingrediente of CATALOGO_INGREDIENTES) {
+  const opciones = [ingrediente.id, ingrediente.nombre, ...ingrediente.aliases];
 
-  const opciones = [
+  for (const opcion of opciones) {
+    const clave = normalizarIngrediente(opcion);
 
-    ingrediente.id,
+    if (!clave) continue;
 
-    ingrediente.nombre,
+    const existente = INDICE_INGREDIENTES.get(clave);
 
-    ...ingrediente.aliases,
+    if (existente && existente.id === ingrediente.id) continue;
 
-  ];
-
-
-  for (
-    const opcion
-    of opciones
-  ) {
-
-    const clave =
-      normalizarIngrediente(
-        opcion
-      );
-
-
-    if (!clave) {
+    if (existente && existente.id !== ingrediente.id) {
+      COLISIONES.push({ clave, existente: existente.id, nuevo: ingrediente.id });
       continue;
     }
 
-
-    const existente =
-      INDICE_INGREDIENTES.get(
-        clave
-      );
-
-
-    /*
-      Si la clave ya pertenece al MISMO
-      ingrediente no hay problema.
-
-      Puede ocurrir que nombre y alias
-      sean equivalentes.
-    */
-
-    if (
-      existente &&
-      existente.id === ingrediente.id
-    ) {
-
-      continue;
-
-    }
-
-
-    /*
-      Si ya pertenece a OTRO ingrediente,
-      no sobrescribimos silenciosamente.
-    */
-
-    if (
-      existente &&
-      existente.id !== ingrediente.id
-    ) {
-
-      COLISIONES.push({
-
-        clave,
-
-        existente:
-          existente.id,
-
-        nuevo:
-          ingrediente.id,
-
-      });
-
-
-      continue;
-
-    }
-
-
-    INDICE_INGREDIENTES.set(
-      clave,
-      ingrediente
-    );
-
+    INDICE_INGREDIENTES.set(clave, ingrediente);
   }
-
 }
 
-
 // ======================================================
-// 🧪 AVISO DE COLISIONES
+// 🧪 AVISO DE COLISIONES (Solo en Desarrollo)
 // ======================================================
 
-if (
-  __DEV__ &&
-  COLISIONES.length > 0
-) {
-
+if (__DEV__ && COLISIONES.length > 0) {
   console.warn(
     `⚠️ CATÁLOGO: ${COLISIONES.length} ${
-      COLISIONES.length === 1
-        ? 'alias o nombre duplicado'
-        : 'alias o nombres duplicados'
+      COLISIONES.length === 1 ? 'alias o nombre duplicado' : 'alias o nombres duplicados'
     }.`
   );
 
-
-  COLISIONES.forEach(
-    (
-      colision,
-      index: number
-    ) => {
-
-      console.warn(
-        `⚠️ Colisión ${index + 1}: "${colision.clave}" → ` +
-        `${colision.existente} / ${colision.nuevo}`
-      );
-
-    }
-  );
-
+  COLISIONES.forEach((colision, index) => {
+    console.warn(
+      `⚠️ Colisión ${index + 1}: "${colision.clave}" → ${colision.existente} / ${colision.nuevo}`
+    );
+  });
 }
-
 
 // ======================================================
 // 🎯 BUSCAR EXACTO
 // ======================================================
 
-export function obtenerIngrediente(
-  texto: string
-): IngredienteCatalogo | undefined {
-
-  const normalizado =
-    normalizarIngrediente(
-      texto
-    );
-
-
-  if (!normalizado) {
-    return undefined;
-  }
-
-
-  return (
-    INDICE_INGREDIENTES.get(
-      normalizado
-    )
-  );
-
+export function obtenerIngrediente(texto: string): IngredienteCatalogo | undefined {
+  const normalizado = normalizarIngrediente(texto);
+  if (!normalizado) return undefined;
+  return INDICE_INGREDIENTES.get(normalizado);
 }
-
 
 // ======================================================
 // 🆔 OBTENER POR ID
 // ======================================================
 
-export function obtenerIngredientePorId(
-  id: string
-): IngredienteCatalogo | undefined {
-
-  const idNormalizado =
-    normalizarID(
-      id
-    );
-
-
+export function obtenerIngredientePorId(id: string): IngredienteCatalogo | undefined {
+  const idNormalizado = normalizarID(id);
   return CATALOGO_INGREDIENTES.find(
-    ingrediente =>
-      normalizarID(
-        ingrediente.id
-      ) === idNormalizado
+    (ingrediente) => normalizarID(ingrediente.id) === idNormalizado
   );
-
 }
 
+// ======================================================
+// 🎨 OBTENER EMOJI (NIVEL DIOS)
+// ======================================================
+/**
+ * Obtiene el emoji de un ingrediente.
+ * 1. Busca el emoji explícito en el ingrediente.
+ * 2. Si no existe, busca un emoji según su categoría.
+ * 3. Si no hay categoría válida, usa el plato (🍽️).
+ */
+export function obtenerEmojiIngrediente(idONombre: string): string {
+  const ingrediente = obtenerIngrediente(idONombre);
+  
+  if (!ingrediente) return EMOJIS_POR_CATEGORIA.default;
+  
+  // Si el ingrediente ya tiene un emoji definido en su archivo, úsalo.
+  if (ingrediente.emoji) return ingrediente.emoji;
+  
+  // Si no, usa el de su categoría.
+  return EMOJIS_POR_CATEGORIA[ingrediente.categoria] || EMOJIS_POR_CATEGORIA.default;
+}
 
 // ======================================================
 // 🔎 BUSCADOR LIBRE
 // ======================================================
 
-export function buscarIngrediente(
-  texto: string
-): IngredienteCatalogo[] {
+export function buscarIngrediente(texto: string): IngredienteCatalogo[] {
+  const normalizado = normalizarIngrediente(texto);
+  if (!normalizado) return [];
 
-  const normalizado =
-    normalizarIngrediente(
-      texto
-    );
+  const exacto = INDICE_INGREDIENTES.get(normalizado);
 
+  const resultados = CATALOGO_INGREDIENTES.filter((ingrediente) => {
+    const opciones = [
+      ingrediente.id,
+      ingrediente.nombre,
+      ...ingrediente.aliases,
+      ...(ingrediente.tags ?? []),
+    ];
 
-  if (!normalizado) {
-    return [];
-  }
-
-
-  /*
-    Si existe una coincidencia exacta,
-    la colocamos primero.
-  */
-
-  const exacto =
-    INDICE_INGREDIENTES.get(
-      normalizado
-    );
-
-
-  const resultados =
-    CATALOGO_INGREDIENTES
-      .filter(
-        ingrediente => {
-
-          const opciones = [
-
-            ingrediente.id,
-
-            ingrediente.nombre,
-
-            ...ingrediente.aliases,
-
-            ...(ingrediente.tags ?? []),
-
-          ];
-
-
-          return opciones.some(
-            opcion => {
-
-              const opcionNormalizada =
-                normalizarIngrediente(
-                  opcion
-                );
-
-
-              return (
-                opcionNormalizada.includes(
-                  normalizado
-                ) ||
-                normalizado.includes(
-                  opcionNormalizada
-                )
-              );
-
-            }
-          );
-
-        }
-      )
-      .sort(
-        (a, b) => {
-
-          /*
-            Coincidencia exacta siempre primero.
-          */
-
-          if (
-            exacto?.id === a.id &&
-            exacto?.id !== b.id
-          ) {
-            return -1;
-          }
-
-
-          if (
-            exacto?.id === b.id &&
-            exacto?.id !== a.id
-          ) {
-            return 1;
-          }
-
-
-          /*
-            Nombre exacto antes de coincidencias
-            parciales.
-          */
-
-          const nombreA =
-            normalizarIngrediente(
-              a.nombre
-            );
-
-
-          const nombreB =
-            normalizarIngrediente(
-              b.nombre
-            );
-
-
-          if (
-            nombreA === normalizado &&
-            nombreB !== normalizado
-          ) {
-            return -1;
-          }
-
-
-          if (
-            nombreB === normalizado &&
-            nombreA !== normalizado
-          ) {
-            return 1;
-          }
-
-
-          return (
-            a.nombre.localeCompare(
-              b.nombre,
-              'es'
-            )
-          );
-
-        }
+    return opciones.some((opcion) => {
+      const opcionNormalizada = normalizarIngrediente(opcion);
+      return (
+        opcionNormalizada.includes(normalizado) ||
+        normalizado.includes(opcionNormalizada)
       );
+    });
+  }).sort((a, b) => {
+    if (exacto?.id === a.id && exacto?.id !== b.id) return -1;
+    if (exacto?.id === b.id && exacto?.id !== a.id) return 1;
 
+    const nombreA = normalizarIngrediente(a.nombre);
+    const nombreB = normalizarIngrediente(b.nombre);
 
-  /*
-    Evitamos duplicados por ID,
-    aunque el catálogo accidentalmente
-    tuviera referencias repetidas.
-  */
+    if (nombreA === normalizado && nombreB !== normalizado) return -1;
+    if (nombreB === normalizado && nombreA !== normalizado) return 1;
 
-  const unicos =
-    new Map<
-      string,
-      IngredienteCatalogo
-    >();
+    return a.nombre.localeCompare(b.nombre, 'es');
+  });
 
-
-  resultados.forEach(
-    ingrediente => {
-
-      if (
-        !unicos.has(
-          ingrediente.id
-        )
-      ) {
-
-        unicos.set(
-          ingrediente.id,
-          ingrediente
-        );
-
-      }
-
+  // Evitar duplicados
+  const unicos = new Map<string, IngredienteCatalogo>();
+  resultados.forEach((ingrediente) => {
+    if (!unicos.has(ingrediente.id)) {
+      unicos.set(ingrediente.id, ingrediente);
     }
-  );
+  });
 
-
-  return [
-    ...unicos.values(),
-  ];
-
+  return [...unicos.values()];
 }

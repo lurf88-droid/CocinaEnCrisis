@@ -8,8 +8,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppSectionHeader } from '@/components/ui/AppSectionHeader';
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
-
-import { IngredientItem } from '@/components/recipe/IngredientItem';
+import { IngredienteItem } from '@/components/recipe/IngredienteItem';
 import { PantryProgressCard } from '@/components/recipe/PantryProgressCard';
 import { RecipeHero } from '@/components/recipe/RecipeHero';
 
@@ -66,7 +65,7 @@ const IngredientsGrid = React.memo(function IngredientsGrid({
       {ingredientes.map((item) => {
         const info = obtenerIngrediente(item.id);
         return (
-          <IngredientItem
+          <IngredienteItem
             key={item.id}
             nombre={info?.nombre ?? item.id}
             cantidad={`${item.cantidad} ${item.unidad}`}
@@ -90,7 +89,7 @@ const MissingIngredientsGrid = React.memo(function MissingIngredientsGrid({
         const info = obtenerIngrediente(idFaltante);
         const item = recetaIngredientes.find((i) => i.id === idFaltante);
         return (
-          <IngredientItem
+         <IngredienteItem
             key={idFaltante}
             nombre={info?.nombre ?? idFaltante}
             cantidad={item ? `${item.cantidad} ${item.unidad}` : ''}

@@ -3,23 +3,25 @@
     "name": "Chef Luna",
     "slug": "CocinaEnCrisis",
     "version": "1.0.6",
+    "description": "Chef Luna te ayuda a cocinar con lo que tienes en tu despensa, cuidando tu presupuesto.",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "chefluna",
     "userInterfaceStyle": "automatic",
+    "assetBundlePatterns": ["**/*"],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "buildNumber": "6"
     },
     "android": {
       "package": "com.lunacode.cocinaencrisis",
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#1D1410",
         "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "android.permission.CAMERA"
-      ]
+      "permissions": ["android.permission.CAMERA"]
     },
     "web": {
       "output": "static",
@@ -33,9 +35,7 @@
           "imageWidth": 280,
           "resizeMode": "contain",
           "backgroundColor": "#1D1410",
-          "dark": {
-            "backgroundColor": "#1D1410"
-          }
+          "dark": { "backgroundColor": "#1D1410" }
         }
       ],
       "expo-router",
@@ -62,10 +62,12 @@
         "expo-build-properties",
         {
           "android": {
-            "enableMinifyInReleaseBuilds": false
+            "enableMinifyInReleaseBuilds": false,
+            "cmakeVersion": "4.1.2"
           }
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

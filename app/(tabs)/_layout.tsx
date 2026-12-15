@@ -4,7 +4,7 @@ import { House, ShoppingBasket, BookOpen, CalendarDays, User } from 'lucide-reac
 import { HapticTab } from '@/components/haptic-tab';
 import { ChefButton } from '@/components/navigation/ChefButton';
 import { useTheme } from '@/context/ThemeContext';
-
+import { View } from 'react-native';
 export default function TabLayout() {
   const { colors } = useTheme();
 
@@ -30,7 +30,7 @@ export default function TabLayout() {
           borderWidth: 1,
           borderColor: colors.cardBorder,
           borderRadius: 24,
-            overflow: 'hidden',
+         overflow: 'visible',
           shadowColor: '#000',
           shadowOpacity: 0.4,
           shadowRadius: 18,
@@ -74,13 +74,25 @@ export default function TabLayout() {
           ),
         }}
       />
-
-         <Tabs.Screen
+      <Tabs.Screen
         name="chef"
         options={{
           title: 'Chef Luna',
-          tabBarLabel: '',
-          tabBarButton: () => <ChefButton onPress={() => router.navigate('/chef')} />,
+          tabBarLabel: () => null,
+          tabBarIcon: () => null,
+          tabBarButton: () => (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+             <View style={{ position: 'absolute', top: 0, zIndex: 100 }}>
+                <ChefButton onPress={() => router.navigate('/chef')} />
+              </View>
+            </View>
+          ),
+          tabBarItemStyle: {
+            backgroundColor: 'transparent',
+          },
+          
+          tabBarActiveBackgroundColor: 'transparent',
+          tabBarInactiveBackgroundColor: 'transparent',
         }}
       />
 

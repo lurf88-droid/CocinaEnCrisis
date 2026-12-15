@@ -1,7 +1,8 @@
-/**
- * 🍽️ EMOJIS DE INGREDIENTES
- */
+// src/constants/emoji-ingredientes.ts
 
+/**
+ * 🍽️ EMOJIS DE INGREDIENTES (NIVEL DIOS)
+ */
 export const EMOJI_INGREDIENTE: Record<string, string> = {
   // ─── PROTEÍNAS ───
   pollo: "🍗",
@@ -45,7 +46,6 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   lechuga: "🥬",
   espinaca: "🥬",
   acelga: "🥬",
-  arÚgula: "🥬",
   arugula: "🥬",
   berros: "🌿",
   bok_choy: "🥬",
@@ -74,6 +74,12 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   aguacate: "🥑",
   fresa: "🍓",
   uva: "🍇",
+  pera: "🍐",
+  durazno: "🍑",
+  granada: "🍎",
+  sandia: "🍉",
+  pina: "🍍",
+  mango: "🥭",
 
   // ─── LÁCTEOS ───
   leche: "🥛",
@@ -112,7 +118,7 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   sal: "🧂",
   pimienta: "🌶️",
   comino: "🌶️",
-  canela: "🌿",
+  canela: "🪵",
   oregano: "🌿",
   tomillo: "🌿",
   romero: "🌿",
@@ -121,6 +127,9 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   hoja_platano: "🍃",
   tapioca: "🥣",
   tahini: "🥣",
+  nuez: "🌰",
+  almendra: "🌰",
+  cacahuate: "🥜",
 
   // ─── ACEITES / SALSAS ───
   aceite: "🫒",
@@ -128,8 +137,8 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   salsa: "🥫",
   mole: "🥫",
   mayonesa: "🥣", 
-   mostaza: "🌭", 
-    ketchup: "🍅",
+  mostaza: "🌭", 
+  ketchup: "🍅",
   sriracha: "🌶️",
   miel: "🍯",
 
@@ -139,18 +148,14 @@ export const EMOJI_INGREDIENTE: Record<string, string> = {
   te: "🍵",
   jugo: "🧃",
   chocolate: "🍫",
-    consome: "🍜",
+  consome: "🍜",
   fondo_res: "🥩",
   hoja_maguey: "🌿",
   dashi: "🍵",
-  
-  
-
 };
 
 /**
- * Obtiene el emoji de un ingrediente.
- * Ahora acepta la categoría para usar un fallback inteligente.
+ * Obtiene el emoji de un ingrediente con búsqueda inteligente.
  */
 export function getEmojiIngrediente(texto: string, categoria?: string): string {
   if (!texto) return "🍽️";
@@ -167,25 +172,19 @@ export function getEmojiIngrediente(texto: string, categoria?: string): string {
   const clave = normalizar(texto);
 
   // 1. Match exacto
-  if (EMOJI_INGREDIENTE[clave]) {
-    return EMOJI_INGREDIENTE[clave];
-  }
+  if (EMOJI_INGREDIENTE[clave]) return EMOJI_INGREDIENTE[clave];
 
   const partes = clave.split("_").filter(Boolean);
 
   // 2. Quitar palabras desde el final
   for (let i = partes.length - 1; i > 0; i--) {
     const abreviado = partes.slice(0, i).join("_");
-    if (EMOJI_INGREDIENTE[abreviado]) {
-      return EMOJI_INGREDIENTE[abreviado];
-    }
+    if (EMOJI_INGREDIENTE[abreviado]) return EMOJI_INGREDIENTE[abreviado];
   }
 
   // 3. Probar CADA palabra individual
   for (const parte of partes) {
-    if (EMOJI_INGREDIENTE[parte]) {
-      return EMOJI_INGREDIENTE[parte];
-    }
+    if (EMOJI_INGREDIENTE[parte]) return EMOJI_INGREDIENTE[parte];
   }
 
   // 4. Fallback inteligente por categoría

@@ -114,7 +114,6 @@ const recetaHoy = recetaHoyId ? (RECETAS_POR_ID.get(recetaHoyId) || null) : null
 
   const IconoBoton = MODOS.find(m => m.id === modo)?.icon || Flame;
 
-   if (__DEV__) console.timeEnd('⏱️ 0. Render Completo Despensa');
 
   return (
     <Screen style={styles.container}>
