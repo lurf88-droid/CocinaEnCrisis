@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import Animated, {
@@ -7,7 +8,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/AppText';
-import { Rustic } from '@/constants/design-system';
+import { Radius, Shadows, Spacing } from '@/constants/theme';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 
 type Props = {
   title: string;
@@ -16,8 +18,7 @@ type Props = {
   disabled?: boolean;
 };
 
-const AnimatedPressable =
-  Animated.createAnimatedComponent(Pressable);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function RusticButton({
   title,
@@ -25,19 +26,16 @@ export function RusticButton({
   variant = 'primary',
   disabled = false,
 }: Props) {
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale: scale.get(),
-      },
-    ],
+    transform: [{ scale: scale.get() }],
   }));
 
   const handlePressIn = () => {
     if (disabled) return;
-
     scale.set(
       withSpring(0.97, {
         damping: 16,
@@ -63,58 +61,58 @@ export function RusticButton({
       onPressOut={handlePressOut}
       style={[
         styles.button,
-        variant === 'primary'
-          ? styles.primary
-          : styles.secondary,
+        variant === 'primary' ? styles.primary : styles.secondary,
         disabled && styles.disabled,
         animatedStyle,
       ]}
     >
-      <AppText style={styles.text}>
+      <AppText
+        style={[
+          styles.text,
+          variant === 'primary' ? styles.primaryText : styles.secondaryText,
+        ]}
+      >
         {title}
       </AppText>
     </AnimatedPressable>
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    minHeight: 58,
-
-    paddingVertical: Rustic.spacing.lg,
-    paddingHorizontal: Rustic.spacing.xl,
-
-    borderRadius: Rustic.radius.button,
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    marginTop: Rustic.spacing.md,
-
-    ...Rustic.shadow.card,
-  },
-
-  primary: {
-    backgroundColor: Rustic.button.background,
-    borderWidth: 1,
-    borderColor: Rustic.button.border,
-  },
-
-  secondary: {
-    backgroundColor: Rustic.colors.card,
-    borderWidth: 1,
-    borderColor: Rustic.colors.border,
-  },
-
-  disabled: {
-    opacity: 0.45,
-  },
-
-  text: {
-    color: Rustic.button.text,
-    fontSize: 17,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-    textAlign: 'center',
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    button: {
+      minHeight: 58,
+      paddingVertical: Spacing.lg,
+      paddingHorizontal: Spacing.xl,
+      borderRadius: Radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: Spacing.md,
+      ...Shadows.card,
+    },
+    primary: {
+      backgroundColor: theme.accent,
+      borderWidth: 1,
+      borderColor: theme.accent,
+    },
+    secondary: {
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    disabled: {
+      opacity: 0.45,
+    },
+    text: {
+      fontSize: 17,
+      fontWeight: '900',
+      letterSpacing: 0.5,
+      textAlign: 'center',
+    },
+    primaryText: {
+      color: theme.primaryText,
+    },
+    secondaryText: {
+      color: theme.text,
+    },
+  });

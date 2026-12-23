@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -8,7 +8,6 @@ import {
   Modal,
   TextInput,
   TouchableWithoutFeedback,
-  KeyboardAvoidingView,
   Platform,
   Image,
   Keyboard,
@@ -30,6 +29,7 @@ import {
   Check,
   AlertTriangle,
   Trash2,
+  GlassWater,
 } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { AppText } from '@/components/ui/AppText';
@@ -39,21 +39,24 @@ import { useIngredientes } from '@/context/IngredientesContext';
 import { useCiudad } from '@/hooks/use-ciudad';
 import { formatearPrecio } from '@/data/recetas';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 import { useWeeklyMenu } from '@/context/WeeklyMenuContext';
-
-// ============================================================
-// Constantes y tipos
-// ============================================================
+import { PresupuestoModal } from '@/components/PresupuestoModal';
+import { aplicarPreferenciasAlimenticias } from '@/utils/preferenciasAlimenticias';
+import { useUserPreferences } from '@/context/UserPreferencesContext';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
 type DiaSemana = typeof DIAS[number];
 type RecetaConCosto = NonNullable<ReturnType<typeof useCiudad>['recetasConCosto']>[number];
 type Theme = ReturnType<typeof useTheme>['colors'];
+type TipoMenu = 'todos' | 'vegetariano' | 'sinGluten';
+type TipoSlot = 'comida' | 'bebida';
 
-// ============================================================
-// Helpers
-// ============================================================
+const TIPOS_MENU: { key: TipoMenu; label: string; emoji: string }[] = [
+  { key: 'todos', label: 'Todos', emoji: '🍽️' },
+  { key: 'vegetariano', label: 'Vegetariano', emoji: '🥬' },
+  { key: 'sinGluten', label: 'Sin gluten', emoji: '🌾' },
+];
 
 function normalizarTexto(texto: string): string {
   return texto.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -77,29 +80,44 @@ function resolverImagen(imagen: unknown): ImageSourcePropType | null {
   return typeof imagen === 'string' ? { uri: imagen } : (imagen as ImageSourcePropType);
 }
 
-// ============================================================
-// DayCard (memoizado, handlers estables)
-// ============================================================
+function esComida(categoria: string | undefined): boolean {
+  return categoria === 'desayuno' || categoria === 'comida' || categoria === 'cena';
+}
+
+function esBebida(categoria: string | undefined): boolean {
+  return categoria === 'bebida';
+}
 
 interface DayCardProps {
   dia: DiaSemana;
   receta: RecetaConCosto | null;
+  bebida: RecetaConCosto | null;
   esHoy: boolean;
   semanaConfirmada: boolean;
+  completado: boolean;
   theme: Theme;
   onRemove: (dia: DiaSemana) => void;
   onEdit: (dia: DiaSemana) => void;
+  onEditBebida: (dia: DiaSemana) => void;
+  onRemoveBebida: (dia: DiaSemana) => void;
+  onReiniciarDia: (dia: DiaSemana) => void;
 }
 
 const DayCard = React.memo(function DayCard({
   dia,
   receta,
+  bebida,
   esHoy,
   semanaConfirmada,
+  completado,
   theme,
   onRemove,
   onEdit,
+  onEditBebida,
+  onRemoveBebida,
+  onReiniciarDia,
 }: DayCardProps) {
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const costo = receta?.costoTotal ?? 0;
   const porciones = receta ? Math.max(1, Number(receta.porciones) || 1) : 1;
   const costoPorPorcion = costo / porciones;
@@ -111,6 +129,7 @@ const DayCard = React.memo(function DayCard({
         styles.diaCard,
         { backgroundColor: theme.card, borderColor: theme.cardBorder },
         esHoy && { backgroundColor: theme.iconBg, borderColor: theme.accent, borderWidth: 1.5 },
+        completado && { borderColor: theme.success, borderWidth: 1.5 },
       ]}
     >
       <View style={styles.diaHeader}>
@@ -121,34 +140,32 @@ const DayCard = React.memo(function DayCard({
               <AppText style={[styles.hoyBadgeText, { color: theme.primaryText }]}>HOY</AppText>
             </View>
           )}
+          {completado && (
+            <View style={styles.completadoBadge}>
+              <CheckCircle2 size={11} color={theme.primaryText} strokeWidth={3} />
+              <AppText style={styles.completadoText}>COCINADA</AppText>
+            </View>
+          )}
         </View>
-        {receta && !semanaConfirmada && (
+        {receta && !semanaConfirmada && !completado && (
           <TouchableOpacity
             onPress={() => onRemove(dia)}
             accessibilityLabel={`Quitar receta del ${dia}`}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <XCircle size={20} color="#FF9A6A" strokeWidth={2.5} />
+            <XCircle size={20} color={theme.danger} strokeWidth={2.5} />
           </TouchableOpacity>
         )}
       </View>
 
       {receta ? (
-        <View style={styles.recetaAsignada}>
+        <View style={[styles.recetaAsignada, completado && { opacity: 0.6 }]}>
           <TouchableOpacity
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
-            onPress={() =>
-              router.push({ pathname: '/receta/[id]', params: { id: receta.id } })
-            }
+            onPress={() => router.push({ pathname: '/receta/[id]', params: { id: receta.id } })}
             activeOpacity={0.7}
-            accessibilityLabel={`Abrir receta ${receta.titulo}`}
           >
-            <View
-              style={[
-                styles.recetaImgWrapper,
-                { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
-              ]}
-            >
+            <View style={[styles.recetaImgWrapper, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               {imgSrc ? (
                 <Image source={imgSrc} style={styles.recetaImg} />
               ) : (
@@ -157,13 +174,12 @@ const DayCard = React.memo(function DayCard({
                 </View>
               )}
             </View>
-
             <View style={{ flex: 1, marginLeft: 12 }}>
               <AppText style={[styles.recetaTitulo, { color: theme.text }]} numberOfLines={1}>
                 {receta.titulo}
               </AppText>
               <View style={styles.recetaCostoRow}>
-                <Banknote size={12} color="#8FB276" />
+                <Banknote size={12} color={theme.success} />
                 <AppText style={styles.recetaCosto}>{formatearPrecio(costo)}</AppText>
               </View>
               <AppText style={styles.recetaPorcion}>
@@ -172,13 +188,19 @@ const DayCard = React.memo(function DayCard({
             </View>
           </TouchableOpacity>
 
-          {!semanaConfirmada && (
-            <TouchableOpacity
-              onPress={() => onEdit(dia)}
-              style={{ padding: 8 }}
-              accessibilityLabel={`Cambiar receta del ${dia}`}
-            >
+          {!semanaConfirmada && !completado && (
+            <TouchableOpacity onPress={() => onEdit(dia)} style={{ padding: 8 }}>
               <Pencil size={18} color={theme.textMuted} />
+            </TouchableOpacity>
+          )}
+
+          {completado && (
+            <TouchableOpacity
+              onPress={() => onReiniciarDia(dia)}
+              style={{ padding: 8 }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <RefreshCw size={16} color={theme.textMuted} strokeWidth={2.5} />
             </TouchableOpacity>
           )}
         </View>
@@ -187,30 +209,53 @@ const DayCard = React.memo(function DayCard({
           style={[styles.addButton, { borderColor: theme.cardBorder }]}
           onPress={() => onEdit(dia)}
           disabled={semanaConfirmada}
-          accessibilityLabel={`Asignar receta al ${dia}`}
         >
-          <UtensilsCrossed
-            size={20}
-            color={semanaConfirmada ? theme.textMuted : theme.accent}
-            strokeWidth={2}
-          />
-          <AppText
-            style={[
-              styles.addButtonText,
-              { color: semanaConfirmada ? theme.textMuted : theme.accent },
-            ]}
-          >
+          <UtensilsCrossed size={20} color={semanaConfirmada ? theme.textMuted : theme.accent} strokeWidth={2} />
+          <AppText style={[styles.addButtonText, { color: semanaConfirmada ? theme.textMuted : theme.accent }]}>
             {semanaConfirmada ? 'Sin asignar' : 'Asignar receta'}
           </AppText>
         </TouchableOpacity>
       )}
+
+      <View style={styles.bebidaRow}>
+        {bebida ? (
+          <>
+            <TouchableOpacity
+              style={[styles.bebidaChip, { borderColor: theme.cardBorder, backgroundColor: theme.inputBg }]}
+              onPress={() => router.push({ pathname: '/receta/[id]', params: { id: bebida.id } })}
+              activeOpacity={0.7}
+            >
+              <GlassWater size={15} color={theme.accent} strokeWidth={2.5} />
+              <AppText style={[styles.bebidaNombre, { color: theme.text }]} numberOfLines={1}>
+                {bebida.titulo}
+              </AppText>
+              <AppText style={styles.bebidaCosto}>{formatearPrecio(bebida.costoTotal)}</AppText>
+            </TouchableOpacity>
+            {!semanaConfirmada && (
+              <TouchableOpacity
+                onPress={() => onRemoveBebida(dia)}
+                style={styles.bebidaRemoveBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <XCircle size={16} color={theme.danger} strokeWidth={2.5} />
+              </TouchableOpacity>
+            )}
+          </>
+        ) : (
+          !semanaConfirmada && (
+            <TouchableOpacity
+              style={[styles.bebidaAdd, { borderColor: theme.cardBorder }]}
+              onPress={() => onEditBebida(dia)}
+            >
+              <GlassWater size={13} color={theme.textMuted} strokeWidth={2} />
+              <AppText style={[styles.bebidaAddText, { color: theme.textMuted }]}>Agregar bebida</AppText>
+            </TouchableOpacity>
+          )
+        )}
+      </View>
     </View>
   );
 });
-
-// ============================================================
-// RecipeRow (memoizado, el gran fix del modal)
-// ============================================================
 
 interface RecipeRowProps {
   item: RecetaConCosto;
@@ -227,8 +272,10 @@ const RecipeRow = React.memo(function RecipeRow({
   theme,
   onSelect,
 }: RecipeRowProps) {
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const porciones = Math.max(1, Number(item.porciones) || 1);
   const costoPorPorcion = item.costoTotal / porciones;
+  const colorCosto = fueraDePresupuesto ? theme.danger : theme.success;
 
   return (
     <TouchableOpacity
@@ -240,24 +287,13 @@ const RecipeRow = React.memo(function RecipeRow({
       onPress={() => onSelect(item.id)}
       activeOpacity={0.7}
     >
-      <View
-        style={{
-          flex: 1,
-          paddingRight: 10,
-          opacity: fueraDePresupuesto ? 0.5 : 1,
-        }}
-      >
+      <View style={{ flex: 1, paddingRight: 10, opacity: fueraDePresupuesto ? 0.5 : 1 }}>
         <AppText style={[styles.modalItemText, { color: theme.text }]} numberOfLines={1}>
           {item.titulo}
         </AppText>
         <View style={styles.modalItemMeta}>
-          <Banknote size={11} color={fueraDePresupuesto ? '#FF9A6A' : '#8FB276'} />
-          <AppText
-            style={[
-              styles.modalItemCosto,
-              { color: fueraDePresupuesto ? '#FF9A6A' : '#8FB276' },
-            ]}
-          >
+          <Banknote size={11} color={colorCosto} />
+          <AppText style={[styles.modalItemCosto, { color: colorCosto }]}>
             {formatearPrecio(item.costoTotal)}
           </AppText>
           <AppText style={[styles.modalItemSub, { color: theme.textMuted }]}>
@@ -265,67 +301,92 @@ const RecipeRow = React.memo(function RecipeRow({
           </AppText>
         </View>
       </View>
-      {isSelected ? (
-        <Check size={20} color={theme.accent} strokeWidth={3} />
-      ) : (
-        <ChevronRight size={20} color={theme.accent} strokeWidth={2.5} />
-      )}
+      {isSelected ? <Check size={20} color={theme.accent} strokeWidth={3} /> : <ChevronRight size={20} color={theme.accent} strokeWidth={2.5} />}
     </TouchableOpacity>
   );
 });
 
-// ============================================================
-// Pantalla principal
-// ============================================================
-
 export default function MenuSemanalScreen() {
-  const { menu, asignarReceta, limpiarMenu, semanaConfirmada, confirmarMenu } = useWeeklyMenu();
-  const { presupuesto, setPresupuesto, agregarAlCarrito } = useIngredientes();
-  const { recetasConCosto } = useCiudad();
-  const { colors: theme } = useTheme();
+  const {
+    menu,
+    bebidas,
+    asignarReceta,
+    asignarBebida,
+    limpiarMenu,
+    semanaConfirmada,
+    confirmarMenu,
+    diasCompletados,
+    reiniciarDia,
+  } = useWeeklyMenu();
 
+  const { presupuesto, setPresupuesto, agregarAlCarrito } = useIngredientes();
+  const { recetasConCosto: recetasConCostoRaw } = useCiudad();
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { preferences } = useUserPreferences();
+
+  const [tipoMenu, setTipoMenu] = useState<TipoMenu>('todos');
   const [diaSeleccionado, setDiaSeleccionado] = useState<DiaSemana | null>(null);
+  const [tipoSlot, setTipoSlot] = useState<TipoSlot>('comida');
   const [busqueda, setBusqueda] = useState('');
   const [editandoPresupuesto, setEditandoPresupuesto] = useState(false);
-  const [budgetInput, setBudgetInput] = useState('');
 
-  // ======================================================
-  // 🔎 DIAGNÓSTICO (actívalo si sigue lento)
-  // ======================================================
-  // Descomenta para ver si `useCiudad` devuelve una nueva referencia
-  // en cada render. Si el log aparece varias veces sin tocar nada,
-  // el problema está en useCiudad y hay que memoizarlo.
-  //
-  // const recetasRef = useRef(recetasConCosto);
-  // useEffect(() => {
-  //   if (recetasRef.current !== recetasConCosto) {
-  //     console.log('⚠️ recetasConCosto cambió de referencia — memoiza useCiudad');
-  //     recetasRef.current = recetasConCosto;
-  //   }
-  // }, [recetasConCosto]);
+  const recetasConCosto = useMemo(() => {
+    const prefsEfectivas =
+      tipoMenu === 'todos'
+        ? preferences
+        : {
+            ...preferences,
+            ...(tipoMenu === 'vegetariano' && { vegetariano: true }),
+            ...(tipoMenu === 'sinGluten' && { sinGluten: true }),
+          };
+    return aplicarPreferenciasAlimenticias(recetasConCostoRaw, prefsEfectivas);
+  }, [recetasConCostoRaw, preferences, tipoMenu]);
 
-  // ======================================================
-  // Cálculos
-  // ======================================================
+  const prefsActivas = useMemo(() => {
+    const arr: string[] = [];
+    if (preferences.vegetariano) arr.push('vegetariano');
+    if (preferences.vegano) arr.push('vegano');
+    if (preferences.sinGluten) arr.push('sin gluten');
+    if (preferences.sinLacteos) arr.push('sin lácteos');
+    return arr;
+  }, [preferences]);
 
   const stats = useMemo(() => {
     let total = 0;
     let planificados = 0;
     let sinCosto = 0;
     let porciones = 0;
+    let bebidasPlanificadas = 0;
     const recetas: RecetaConCosto[] = [];
 
     for (const dia of DIAS) {
-      const id = menu[dia];
-      if (!id) continue;
-      planificados++;
-      const r = recetasConCosto.find((x) => x?.id === id);
-      if (r && Number.isFinite(r.costoTotal)) {
-        total += r.costoTotal;
-        porciones += Math.max(1, Number(r.porciones) || 1);
-        recetas.push(r);
-      } else {
-        sinCosto++;
+      const idComida = menu[dia];
+      const idBebida = bebidas[dia];
+
+      if (idComida || idBebida) planificados++;
+
+      if (idComida) {
+        const r = recetasConCostoRaw.find((x) => x?.id === idComida);
+        if (r && Number.isFinite(r.costoTotal)) {
+          total += r.costoTotal;
+          porciones += Math.max(1, Number(r.porciones) || 1);
+          recetas.push(r);
+        } else {
+          sinCosto++;
+        }
+      }
+
+      if (idBebida) {
+        bebidasPlanificadas++;
+        const rb = recetasConCostoRaw.find((x) => x?.id === idBebida);
+        if (rb && Number.isFinite(rb.costoTotal)) {
+          total += rb.costoTotal;
+          porciones += Math.max(1, Number(rb.porciones) || 1);
+          recetas.push(rb);
+        } else {
+          sinCosto++;
+        }
       }
     }
 
@@ -336,9 +397,10 @@ export default function MenuSemanalScreen() {
       diasLibres: DIAS.length - planificados,
       recetasSinCosto: sinCosto,
       totalPorciones: porciones,
+      bebidasPlanificadas,
       restante: presupuesto - total,
     };
-  }, [menu, recetasConCosto, presupuesto]);
+  }, [menu, bebidas, recetasConCostoRaw, presupuesto]);
 
   const {
     totalSemanal,
@@ -347,6 +409,7 @@ export default function MenuSemanalScreen() {
     diasLibres,
     recetasSinCosto,
     totalPorciones,
+    bebidasPlanificadas,
     restante,
   } = stats;
 
@@ -354,30 +417,54 @@ export default function MenuSemanalScreen() {
 
   const recetasFiltradas = useMemo(() => {
     const q = normalizarTexto(busqueda);
-    return recetasConCosto
+    const pool = tipoSlot === 'bebida'
+      ? recetasConCosto.filter((r) => esBebida(r.categoria))
+      : recetasConCosto.filter((r) => !esBebida(r.categoria));
+    return pool
       .filter((r) => r?.id && Number.isFinite(r.costoTotal) && r.costoTotal > 0)
       .filter((r) => !q || normalizarTexto(r.titulo || '').includes(q))
       .sort((a, b) => a.costoTotal - b.costoTotal);
-  }, [busqueda, recetasConCosto]);
+  }, [busqueda, recetasConCosto, tipoSlot]);
 
   const costoDiaActual = useMemo(() => {
     if (!diaSeleccionado) return 0;
+    if (tipoSlot === 'bebida') {
+      const id = bebidas[diaSeleccionado];
+      if (!id) return 0;
+      return recetasConCostoRaw.find((r) => r?.id === id)?.costoTotal ?? 0;
+    }
     const id = menu[diaSeleccionado];
     if (!id) return 0;
-    return recetasConCosto.find((r) => r?.id === id)?.costoTotal ?? 0;
-  }, [diaSeleccionado, menu, recetasConCosto]);
+    return recetasConCostoRaw.find((r) => r?.id === id)?.costoTotal ?? 0;
+  }, [diaSeleccionado, menu, bebidas, recetasConCostoRaw, tipoSlot]);
 
   const presupuestoDisponible = presupuesto - totalSemanal + costoDiaActual;
-  const idRecetaActual = diaSeleccionado ? menu[diaSeleccionado] ?? null : null;
 
-  // ======================================================
-  // Handlers (todos estables)
-  // ======================================================
+  const idRecetaActual = diaSeleccionado
+    ? (tipoSlot === 'bebida' ? bebidas[diaSeleccionado] : menu[diaSeleccionado]) ?? null
+    : null;
+
+  const recetasNoCumplenFiltro = useMemo(() => {
+    if (tipoMenu === 'todos') return 0;
+    const idsFiltrados = new Set(recetasConCosto.map((r) => r.id));
+    return recetasSeleccionadas.filter((r) => !idsFiltrados.has(r.id)).length;
+  }, [tipoMenu, recetasConCosto, recetasSeleccionadas]);
 
   const abrirModalDia = useCallback(
     (dia: DiaSemana) => {
       if (semanaConfirmada) return;
       setDiaSeleccionado(dia);
+      setTipoSlot('comida');
+      setBusqueda('');
+    },
+    [semanaConfirmada],
+  );
+
+  const abrirModalBebida = useCallback(
+    (dia: DiaSemana) => {
+      if (semanaConfirmada) return;
+      setDiaSeleccionado(dia);
+      setTipoSlot('bebida');
       setBusqueda('');
     },
     [semanaConfirmada],
@@ -390,20 +477,8 @@ export default function MenuSemanalScreen() {
   }, []);
 
   const handleOpenEditBudget = useCallback(() => {
-    setBudgetInput(String(Math.round(presupuesto)));
     setEditandoPresupuesto(true);
-  }, [presupuesto]);
-
-  const handleSaveBudget = useCallback(() => {
-    const nuevo = parseInt(budgetInput, 10);
-    if (!Number.isFinite(nuevo) || nuevo < 1) {
-      Alert.alert('Monto inválido', 'Ingresa un presupuesto mayor a $0.');
-      return;
-    }
-    setPresupuesto(nuevo);
-    setEditandoPresupuesto(false);
-    Keyboard.dismiss();
-  }, [budgetInput, setPresupuesto]);
+  }, []);
 
   const generarMenuAutomatico = useCallback(
     (soloVacios: boolean) => {
@@ -413,62 +488,125 @@ export default function MenuSemanalScreen() {
         return;
       }
 
-      const disponibles = recetasConCosto.filter(
-        (r) => r?.id && Number.isFinite(r.costoTotal) && r.costoTotal > 0 && r.costoTotal <= presupuesto,
+      const comidasPool = recetasConCosto.filter(
+        (r) =>
+          r?.id &&
+          Number.isFinite(r.costoTotal) &&
+          r.costoTotal > 0 &&
+          r.costoTotal <= presupuesto &&
+          esComida(r.categoria),
+      );
+      const bebidasPool = recetasConCosto.filter(
+        (r) =>
+          r?.id &&
+          Number.isFinite(r.costoTotal) &&
+          r.costoTotal > 0 &&
+          r.costoTotal <= presupuesto &&
+          esBebida(r.categoria),
       );
 
-      if (disponibles.length === 0) {
-        Alert.alert('Sin recetas disponibles', 'Ninguna receta cabe en tu presupuesto actual.');
+      if (comidasPool.length === 0) {
+        const tipoLabel = TIPOS_MENU.find((t) => t.key === tipoMenu)?.label.toLowerCase();
+        Alert.alert(
+          'Sin comidas disponibles',
+          tipoMenu !== 'todos'
+            ? `Ninguna comida ${tipoLabel} cabe en tu presupuesto actual. Cambia el filtro o ajusta el presupuesto.`
+            : 'Ninguna comida cabe en tu presupuesto actual.',
+        );
         return;
       }
 
-      const diasObjetivo = soloVacios ? DIAS.filter((d) => !menu[d]) : [...DIAS];
+      const diasObjetivo = soloVacios
+        ? DIAS.filter((d) => !menu[d] && !bebidas[d])
+        : [...DIAS];
       if (diasObjetivo.length === 0) return;
 
       let gastoActual = 0;
       if (soloVacios) {
         for (const dia of DIAS) {
-          const id = menu[dia];
-          if (id) {
-            const r = recetasConCosto.find((x) => x?.id === id);
+          const idC = menu[dia];
+          const idB = bebidas[dia];
+          if (idC) {
+            const r = recetasConCostoRaw.find((x) => x?.id === idC);
+            if (r) gastoActual += r.costoTotal;
+          }
+          if (idB) {
+            const r = recetasConCostoRaw.find((x) => x?.id === idB);
             if (r) gastoActual += r.costoTotal;
           }
         }
       }
 
       let disponible = presupuesto - gastoActual;
-      const shuffled = shuffle(disponibles);
-      const seleccion: string[] = [];
-      const usados = new Set<string>();
+      const comidasShuffled = shuffle(comidasPool);
+      const bebidasShuffled = shuffle(bebidasPool);
 
-      for (const receta of shuffled) {
-        if (seleccion.length >= diasObjetivo.length) break;
-        if (usados.has(receta.id)) continue;
+      const seleccionComidas: (string | null)[] = [];
+      const comidasUsadas = new Set<string>();
+      for (const receta of comidasShuffled) {
+        if (seleccionComidas.length >= diasObjetivo.length) break;
+        if (comidasUsadas.has(receta.id)) continue;
         if (receta.costoTotal > disponible) continue;
-        seleccion.push(receta.id);
-        usados.add(receta.id);
+        seleccionComidas.push(receta.id);
+        comidasUsadas.add(receta.id);
         disponible -= receta.costoTotal;
       }
 
-      if (seleccion.length === 0) {
-        Alert.alert('Sin combinaciones', 'No se pudo armar un menú dentro del presupuesto.');
+      if (seleccionComidas.length === 0) {
+        Alert.alert(
+          'Sin combinaciones',
+          tipoMenu !== 'todos'
+            ? `No se pudo armar un menú ${TIPOS_MENU.find((t) => t.key === tipoMenu)?.label.toLowerCase()} dentro del presupuesto.`
+            : 'No se pudo armar un menú dentro del presupuesto.',
+        );
         return;
       }
 
+      const seleccionBebidas: (string | null)[] = [];
+      const bebidasUsadas = new Set<string>();
+
+      for (const b of bebidasShuffled) {
+        if (seleccionBebidas.length >= diasObjetivo.length) break;
+        if (bebidasUsadas.has(b.id)) continue;
+        if (b.costoTotal > disponible) continue;
+        seleccionBebidas.push(b.id);
+        bebidasUsadas.add(b.id);
+        disponible -= b.costoTotal;
+      }
+
+      if (seleccionBebidas.length > 0 && seleccionBebidas.length < diasObjetivo.length) {
+        const masBarata = [...bebidasPool].sort((a, b) => a.costoTotal - b.costoTotal)[0];
+        if (masBarata && masBarata.costoTotal <= disponible) {
+          while (seleccionBebidas.length < diasObjetivo.length && masBarata.costoTotal <= disponible) {
+            seleccionBebidas.push(masBarata.id);
+            disponible -= masBarata.costoTotal;
+          }
+        }
+      }
+
       diasObjetivo.forEach((dia, i) => {
-        asignarReceta(dia, seleccion[i] ?? null);
+        asignarReceta(dia, seleccionComidas[i] ?? null);
+        asignarBebida(dia, seleccionBebidas[i] ?? null);
       });
 
-      if (seleccion.length < diasObjetivo.length) {
+      if (seleccionComidas.length < diasObjetivo.length) {
         Alert.alert(
           'Menú parcial',
-          `Se asignaron ${seleccion.length} de ${diasObjetivo.length} días con ${formatearPrecio(
-            presupuesto,
-          )}. Aumenta el presupuesto para completar.`,
+          `Se asignaron ${seleccionComidas.length} de ${diasObjetivo.length} comidas. Bebidas: ${seleccionBebidas.length}.`,
+        );
+      } else if (seleccionBebidas.length === 0 && bebidasPool.length > 0) {
+        Alert.alert(
+          'Comidas listas',
+          'No alcanzó el presupuesto para las bebidas. Puedes agregarlas manualmente o subir el presupuesto.',
+        );
+      } else if (seleccionBebidas.length < diasObjetivo.length && bebidasPool.length > 0) {
+        Alert.alert(
+          'Menú armado',
+          `Comidas completas. Bebidas: ${seleccionBebidas.length} de ${diasObjetivo.length} días.`,
         );
       }
     },
-    [semanaConfirmada, presupuesto, recetasConCosto, menu, asignarReceta],
+    [semanaConfirmada, presupuesto, recetasConCosto, recetasConCostoRaw, menu, bebidas, asignarReceta, asignarBebida, tipoMenu],
   );
 
   const handleAutoGenerar = useCallback(() => {
@@ -504,7 +642,7 @@ export default function MenuSemanalScreen() {
       '¡Menú confirmado!',
       `Se descontaron ${formatearPrecio(totalSemanal)} de tu presupuesto.`,
       [
-        { text: 'Ver lista', onPress: () => router.push('/(tabs)/carrito') },
+        { text: 'Ver lista', onPress: () => router.push('/carrito') },
         { text: 'Entendido' },
       ],
     );
@@ -515,12 +653,27 @@ export default function MenuSemanalScreen() {
       Alert.alert('Menú vacío', 'Agrega al menos una receta.');
       return;
     }
+    if (recetasNoCumplenFiltro > 0 && tipoMenu !== 'todos') {
+      const tipoLabel = TIPOS_MENU.find((t) => t.key === tipoMenu)?.label;
+      Alert.alert(
+        'Recetas fuera del filtro',
+        `${recetasNoCumplenFiltro} ${recetasNoCumplenFiltro === 1 ? 'receta asignada no cumple' : 'recetas asignadas no cumplen'} con el filtro "${tipoLabel}". ¿Continuar?`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Continuar', onPress: () => handleConfirmarMenuPostFiltro() },
+        ],
+      );
+      return;
+    }
+    handleConfirmarMenuPostFiltro();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diasPlanificados, recetasNoCumplenFiltro, tipoMenu]);
+
+  const handleConfirmarMenuPostFiltro = useCallback(() => {
     if (recetasSinCosto > 0) {
       Alert.alert(
         'Recetas sin precio',
-        `${recetasSinCosto} ${
-          recetasSinCosto === 1 ? 'receta no tiene' : 'recetas no tienen'
-        } precio disponible y no se agregarán al carrito. ¿Continuar?`,
+        `${recetasSinCosto} ${recetasSinCosto === 1 ? 'receta no tiene' : 'recetas no tienen'} precio disponible y no se agregarán al carrito. ¿Continuar?`,
         [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Continuar', onPress: procesarConfirmacion },
@@ -531,9 +684,7 @@ export default function MenuSemanalScreen() {
     if (totalSemanal > presupuesto) {
       Alert.alert(
         'Presupuesto insuficiente',
-        `El menú cuesta ${formatearPrecio(totalSemanal)} y tienes ${formatearPrecio(
-          presupuesto,
-        )}. ¿Continuar?`,
+        `El menú cuesta ${formatearPrecio(totalSemanal)} y tienes ${formatearPrecio(presupuesto)}. ¿Continuar?`,
         [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Continuar', onPress: procesarConfirmacion },
@@ -542,7 +693,7 @@ export default function MenuSemanalScreen() {
       return;
     }
     procesarConfirmacion();
-  }, [diasPlanificados, recetasSinCosto, totalSemanal, presupuesto, procesarConfirmacion]);
+  }, [recetasSinCosto, totalSemanal, presupuesto, procesarConfirmacion]);
 
   const handleReiniciarSemana = useCallback(() => {
     Alert.alert(
@@ -557,23 +708,32 @@ export default function MenuSemanalScreen() {
 
   const handleLimpiarTodo = useCallback(() => {
     if (diasPlanificados === 0) return;
-    Alert.alert('Limpiar menú', '¿Quitar todas las recetas del menú?', [
+    Alert.alert('Limpiar menú', '¿Quitar todas las recetas y bebidas del menú?', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Limpiar',
         style: 'destructive',
-        onPress: () => DIAS.forEach((d) => asignarReceta(d, null)),
+        onPress: () => {
+          DIAS.forEach((d) => {
+            asignarReceta(d, null);
+            asignarBebida(d, null);
+          });
+        },
       },
     ]);
-  }, [diasPlanificados, asignarReceta]);
+  }, [diasPlanificados, asignarReceta, asignarBebida]);
 
   const handleSeleccionarReceta = useCallback(
     (id: string) => {
       if (!diaSeleccionado || semanaConfirmada) return;
-      asignarReceta(diaSeleccionado, id);
+      if (tipoSlot === 'bebida') {
+        asignarBebida(diaSeleccionado, id);
+      } else {
+        asignarReceta(diaSeleccionado, id);
+      }
       cerrarModalDia();
     },
-    [diaSeleccionado, semanaConfirmada, asignarReceta, cerrarModalDia],
+    [diaSeleccionado, semanaConfirmada, tipoSlot, asignarBebida, asignarReceta, cerrarModalDia],
   );
 
   const handleRemoveDia = useCallback(
@@ -584,33 +744,54 @@ export default function MenuSemanalScreen() {
     [semanaConfirmada, asignarReceta],
   );
 
-  // ======================================================
-  // Render
-  // ======================================================
+  const handleRemoveBebida = useCallback(
+    (dia: DiaSemana) => {
+      if (semanaConfirmada) return;
+      asignarBebida(dia, null);
+    },
+    [semanaConfirmada, asignarBebida],
+  );
 
   const renderDia = useCallback(
     (dia: DiaSemana, index: number) => {
       const idReceta = menu[dia];
-      const receta = idReceta
-        ? recetasConCosto.find((r) => r?.id === idReceta) ?? null
-        : null;
+      const idBebida = bebidas[dia];
+      const receta = idReceta ? recetasConCosto.find((r) => r?.id === idReceta) ?? null : null;
+      const bebida = idBebida ? recetasConCosto.find((r) => r?.id === idBebida) ?? null : null;
       return (
         <DayCard
           key={dia}
           dia={dia}
           receta={receta}
+          bebida={bebida}
           esHoy={index === indiceHoyVal}
           semanaConfirmada={semanaConfirmada}
+          completado={diasCompletados[dia] ?? false}
           theme={theme}
           onRemove={handleRemoveDia}
           onEdit={abrirModalDia}
+          onEditBebida={abrirModalBebida}
+          onRemoveBebida={handleRemoveBebida}
+          onReiniciarDia={reiniciarDia}
         />
       );
     },
-    [menu, recetasConCosto, indiceHoyVal, semanaConfirmada, theme, handleRemoveDia, abrirModalDia],
+    [
+      menu,
+      bebidas,
+      recetasConCosto,
+      indiceHoyVal,
+      semanaConfirmada,
+      diasCompletados,
+      theme,
+      handleRemoveDia,
+      abrirModalDia,
+      abrirModalBebida,
+      handleRemoveBebida,
+      reiniciarDia,
+    ],
   );
 
-  // ⚡ FlatList: renderItem estable para que RecipeRow memoizado funcione
   const renderRecipeItem = useCallback(
     ({ item }: { item: RecetaConCosto }) => (
       <RecipeRow
@@ -626,18 +807,17 @@ export default function MenuSemanalScreen() {
 
   const keyExtractor = useCallback((item: RecetaConCosto) => String(item.id), []);
 
-  const restanteColor = restante < 0 ? '#FF9A6A' : restante === 0 ? '#F5C542' : '#8FB276';
+  const restanteColor = restante < 0 ? theme.danger : restante === 0 ? theme.accent : theme.success;
 
   return (
     <Screen style={styles.container}>
-      {/* HEADER */}
       <View style={styles.header}>
         <AppText style={[styles.eyebrow, { color: theme.accent }]}>PLANIFICADOR</AppText>
         <View style={styles.titleRow}>
           <AppText style={[styles.title, { color: theme.text }]}>Mi Menú Semanal</AppText>
           {semanaConfirmada && (
-            <View style={[styles.confirmedBadge, { borderColor: '#8FB276' }]}>
-              <BadgeCheck size={14} color="#8FB276" strokeWidth={2.5} style={{ marginRight: 4 }} />
+            <View style={[styles.confirmedBadge, { borderColor: theme.success }]}>
+              <BadgeCheck size={14} color={theme.success} strokeWidth={2.5} style={{ marginRight: 4 }} />
               <AppText style={styles.confirmedText}>CONFIRMADO</AppText>
             </View>
           )}
@@ -647,11 +827,48 @@ export default function MenuSemanalScreen() {
             ? 'Tu menú está listo. ¡A cocinar!'
             : diasPlanificados === 0
               ? 'Aún no has planificado ningún día'
-              : `${diasPlanificados} de 7 días · ${totalPorciones} porciones`}
+              : `${diasPlanificados} de 7 días · ${bebidasPlanificadas} bebidas`}
         </AppText>
       </View>
 
-      {/* PRESUPUESTO */}
+      <View style={styles.tipoMenuSection}>
+        <AppText style={[styles.tipoMenuLabel, { color: theme.textMuted }]}>TIPO DE MENÚ</AppText>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tipoMenuRow}>
+          {TIPOS_MENU.map((tipo) => {
+            const activo = tipoMenu === tipo.key;
+            return (
+              <TouchableOpacity
+                key={tipo.key}
+                onPress={() => setTipoMenu(tipo.key)}
+                disabled={semanaConfirmada}
+                activeOpacity={0.8}
+                style={[
+                  styles.tipoMenuPill,
+                  { borderColor: theme.cardBorder, backgroundColor: theme.card },
+                  activo && { borderColor: theme.accent, backgroundColor: theme.iconBg },
+                  semanaConfirmada && { opacity: 0.5 },
+                ]}
+              >
+                <AppText style={styles.tipoMenuEmoji}>{tipo.emoji}</AppText>
+                <AppText style={[styles.tipoMenuText, { color: activo ? theme.accent : theme.textMuted }]}>
+                  {tipo.label}
+                </AppText>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+        {tipoMenu === 'todos' && prefsActivas.length > 0 && (
+          <AppText style={[styles.tipoMenuHint, { color: theme.textMuted }]}>
+            Respetando tus preferencias: {prefsActivas.join(', ')}
+          </AppText>
+        )}
+        {tipoMenu !== 'todos' && (
+          <AppText style={[styles.tipoMenuHint, { color: theme.textMuted }]}>
+            Solo se mostrarán recetas {TIPOS_MENU.find((t) => t.key === tipoMenu)?.label.toLowerCase()} al asignar o generar
+          </AppText>
+        )}
+      </View>
+
       <TouchableOpacity
         style={[
           styles.budgetCard,
@@ -665,20 +882,14 @@ export default function MenuSemanalScreen() {
         <View style={styles.budgetRow}>
           <View style={{ flex: 1 }}>
             <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>Costo del menú</AppText>
-            <AppText style={[styles.budgetAmount, { color: theme.text }]}>
-              {formatearPrecio(totalSemanal)}
-            </AppText>
+            <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(totalSemanal)}</AppText>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <View style={styles.budgetLabelRow}>
-              <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>
-                Presupuesto actual
-              </AppText>
+              <AppText style={[styles.budgetLabel, { color: theme.textMuted }]}>Presupuesto actual</AppText>
               {!semanaConfirmada && <Pencil size={12} color={theme.accent} strokeWidth={2.5} />}
             </View>
-            <AppText style={[styles.budgetAmount, { color: theme.text }]}>
-              {formatearPrecio(presupuesto)}
-            </AppText>
+            <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(presupuesto)}</AppText>
           </View>
         </View>
         {diasPlanificados > 0 && (
@@ -696,17 +907,24 @@ export default function MenuSemanalScreen() {
         )}
       </TouchableOpacity>
 
-      {recetasSinCosto > 0 && (
+      {recetasNoCumplenFiltro > 0 && tipoMenu !== 'todos' && (
         <View style={styles.warnBox}>
-          <AlertTriangle size={16} color="#F5C542" strokeWidth={2.5} />
+          <AlertTriangle size={16} color={theme.accent} strokeWidth={2.5} />
           <AppText style={styles.warnText}>
-            {recetasSinCosto} {recetasSinCosto === 1 ? 'receta no tiene' : 'recetas no tienen'}{' '}
-            precio disponible
+            {recetasNoCumplenFiltro} {recetasNoCumplenFiltro === 1 ? 'receta asignada no cumple' : 'recetas asignadas no cumplen'} con el filtro actual
           </AppText>
         </View>
       )}
 
-      {/* AUTO GENERAR */}
+      {recetasSinCosto > 0 && (
+        <View style={styles.warnBox}>
+          <AlertTriangle size={16} color={theme.accent} strokeWidth={2.5} />
+          <AppText style={styles.warnText}>
+            {recetasSinCosto} {recetasSinCosto === 1 ? 'receta no tiene' : 'recetas no tienen'} precio disponible
+          </AppText>
+        </View>
+      )}
+
       {!semanaConfirmada && (
         <>
           <TouchableOpacity
@@ -716,7 +934,9 @@ export default function MenuSemanalScreen() {
             <Wand2 size={20} color={theme.accent} strokeWidth={2.5} />
             <AppText style={[styles.autoButtonText, { color: theme.accent }]}>
               {diasPlanificados === 0
-                ? 'Generar menú automático'
+                ? tipoMenu === 'todos'
+                  ? 'Generar menú automático'
+                  : `Generar menú ${TIPOS_MENU.find((t) => t.key === tipoMenu)?.label.toLowerCase()}`
                 : diasPlanificados === 7
                   ? 'Regenerar menú'
                   : 'Completar días vacíos'}
@@ -724,13 +944,12 @@ export default function MenuSemanalScreen() {
           </TouchableOpacity>
           <AppText style={[styles.autoHint, { color: theme.textMuted }]}>
             {diasPlanificados === 7
-              ? 'Reemplaza todo por una nueva combinación'
+              ? 'Reemplaza todo por una nueva combinación (1 comida + 1 bebida por día)'
               : `Faltan ${diasLibres} días por planificar`}
           </AppText>
         </>
       )}
 
-      {/* DÍAS */}
       <View style={styles.diasContainer}>{DIAS.map((dia, i) => renderDia(dia, i))}</View>
 
       {!semanaConfirmada && diasPlanificados > 0 && (
@@ -740,109 +959,37 @@ export default function MenuSemanalScreen() {
         </TouchableOpacity>
       )}
 
-      {/* CONFIRMAR / REINICIAR */}
       {semanaConfirmada ? (
-        <TouchableOpacity
-          style={[styles.confirmButton, styles.resetButton]}
-          onPress={handleReiniciarSemana}
-        >
-          <RefreshCw size={22} color="#FF9A6A" strokeWidth={2.5} />
-          <AppText style={[styles.confirmText, { color: '#FF9A6A' }]}>Reiniciar semana</AppText>
+        <TouchableOpacity style={[styles.confirmButton, styles.resetButton]} onPress={handleReiniciarSemana}>
+          <RefreshCw size={22} color={theme.danger} strokeWidth={2.5} />
+          <AppText style={[styles.confirmText, { color: theme.danger }]}>Reiniciar semana</AppText>
         </TouchableOpacity>
       ) : (
         <TouchableOpacity
-          style={[
-            styles.confirmButton,
-            { backgroundColor: theme.primary, opacity: diasPlanificados > 0 ? 1 : 0.6 },
-          ]}
+          style={[styles.confirmButton, { backgroundColor: theme.primary, opacity: diasPlanificados > 0 ? 1 : 0.6 }]}
           onPress={handleConfirmarMenu}
           disabled={diasPlanificados === 0}
         >
           <CheckCircle2 size={22} color={theme.primaryText} strokeWidth={2.5} />
-          <AppText style={[styles.confirmText, { color: theme.primaryText }]}>
-            Confirmar y descontar
-          </AppText>
+          <AppText style={[styles.confirmText, { color: theme.primaryText }]}>Confirmar y descontar</AppText>
         </TouchableOpacity>
       )}
 
       <View style={{ height: 120 }} />
 
-      {/* MODAL: PRESUPUESTO */}
-      <Modal
+      <PresupuestoModal
         visible={editandoPresupuesto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setEditandoPresupuesto(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.editOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <TouchableWithoutFeedback onPress={() => setEditandoPresupuesto(false)}>
-            <View style={styles.editBackdrop} />
-          </TouchableWithoutFeedback>
+        presupuesto={presupuesto}
+        onClose={() => setEditandoPresupuesto(false)}
+        onSave={(nuevo) => {
+          setPresupuesto(nuevo);
+          setEditandoPresupuesto(false);
+        }}
+        subtitulo={`Costo actual del menú: ${formatearPrecio(totalSemanal)}`}
+        costoReferencia={totalSemanal}
+      />
 
-          <View style={[styles.editModal, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <AppText style={[styles.editTitle, { color: theme.text }]}>Ajustar presupuesto</AppText>
-            <AppText style={[styles.editSubtitle, { color: theme.textMuted }]}>
-              Costo actual del menú: {formatearPrecio(totalSemanal)}
-            </AppText>
-
-            <View
-              style={[styles.editInputRow, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}
-            >
-              <AppText style={[styles.editCurrency, { color: theme.textMuted }]}>$</AppText>
-              <TextInput
-                style={[styles.editInput, { color: theme.text }]}
-                keyboardType="number-pad"
-                value={budgetInput}
-                onChangeText={(t) => setBudgetInput(t.replace(/[^0-9]/g, ''))}
-                maxLength={6}
-                selectTextOnFocus
-              />
-              <AppText style={[styles.editCurrency, { color: theme.textMuted }]}>MXN</AppText>
-            </View>
-
-            {(() => {
-              const n = parseInt(budgetInput, 10);
-              if (!Number.isFinite(n)) return null;
-              const diff = n - totalSemanal;
-              return (
-                <AppText
-                  style={[styles.editPreview, { color: diff < 0 ? '#FF9A6A' : '#8FB276' }]}
-                >
-                  {diff < 0
-                    ? `Faltarían ${formatearPrecio(-diff)} para cubrir el menú`
-                    : `Quedarían ${formatearPrecio(diff)} después del menú`}
-                </AppText>
-              );
-            })()}
-
-            <View style={styles.editActions}>
-              <TouchableOpacity
-                style={[styles.editActionBtn, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}
-                onPress={() => setEditandoPresupuesto(false)}
-              >
-                <AppText style={[styles.editCancelText, { color: theme.text }]}>Cancelar</AppText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.editActionBtn, { backgroundColor: theme.accent }]}
-                onPress={handleSaveBudget}
-              >
-                <AppText style={[styles.editSaveText, { color: theme.primaryText }]}>Guardar</AppText>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* MODAL: ELEGIR RECETA (FlatList = virtualizado, abre instantáneo) */}
-      <Modal
-        visible={!!diaSeleccionado}
-        transparent
-        animationType="slide"
-        onRequestClose={cerrarModalDia}
-      >
+      <Modal visible={!!diaSeleccionado} transparent animationType="slide" onRequestClose={cerrarModalDia}>
         <View style={styles.modalOverlay}>
           <TouchableWithoutFeedback onPress={cerrarModalDia}>
             <View style={styles.modalBackdrop} />
@@ -852,28 +999,30 @@ export default function MenuSemanalScreen() {
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <AppText style={[styles.modalTitle, { color: theme.text }]}>
-                  {diaSeleccionado ? `Elige para el ${diaSeleccionado}` : ''}
+                  {diaSeleccionado
+                    ? tipoSlot === 'bebida'
+                      ? `Elige bebida para el ${diaSeleccionado}`
+                      : `Elige para el ${diaSeleccionado}`
+                    : ''}
                 </AppText>
                 <AppText style={[styles.modalSubtitle, { color: theme.textMuted }]}>
                   Disponible: {formatearPrecio(Math.max(0, presupuestoDisponible))} ·{' '}
-                  {recetasFiltradas.length} {recetasFiltradas.length === 1 ? 'receta' : 'recetas'}
+                  {recetasFiltradas.length} {tipoSlot === 'bebida' ? (recetasFiltradas.length === 1 ? 'bebida' : 'bebidas') : (recetasFiltradas.length === 1 ? 'receta' : 'recetas')}
+                  {tipoMenu !== 'todos' && (
+                    <> · {TIPOS_MENU.find((t) => t.key === tipoMenu)?.label.toLowerCase()}</>
+                  )}
                 </AppText>
               </View>
-              <TouchableOpacity
-                onPress={cerrarModalDia}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
+              <TouchableOpacity onPress={cerrarModalDia} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <X size={24} color={theme.text} strokeWidth={2.5} />
               </TouchableOpacity>
             </View>
 
-            <View
-              style={[styles.searchContainer, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}
-            >
+            <View style={[styles.searchContainer, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
               <Search size={20} color={theme.textMuted} strokeWidth={2.5} />
               <TextInput
                 style={[styles.searchInput, { color: theme.text }]}
-                placeholder="Buscar receta..."
+                placeholder={tipoSlot === 'bebida' ? 'Buscar bebida...' : 'Buscar receta...'}
                 placeholderTextColor={theme.textMuted}
                 value={busqueda}
                 onChangeText={setBusqueda}
@@ -891,7 +1040,6 @@ export default function MenuSemanalScreen() {
               renderItem={renderRecipeItem}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
-              // ⚡ tuning de virtualización
               initialNumToRender={10}
               maxToRenderPerBatch={10}
               windowSize={7}
@@ -902,7 +1050,11 @@ export default function MenuSemanalScreen() {
                 <View style={styles.emptyState}>
                   <UtensilsCrossed size={40} color={theme.textMuted} strokeWidth={1.5} />
                   <AppText style={[styles.emptyText, { color: theme.textMuted }]}>
-                    {busqueda ? 'Sin resultados para tu búsqueda' : 'No hay recetas disponibles'}
+                    {busqueda
+                      ? 'Sin resultados para tu búsqueda'
+                      : tipoSlot === 'bebida'
+                        ? 'No hay bebidas disponibles'
+                        : 'No hay recetas disponibles'}
                   </AppText>
                 </View>
               }
@@ -914,196 +1066,129 @@ export default function MenuSemanalScreen() {
   );
 }
 
-// ============================================================
-// Estilos
-// ============================================================
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    container: { padding: Spacing.xl, paddingTop: 60, paddingBottom: 120 },
+    header: { marginTop: 0, marginBottom: 20 },
+    eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.8 },
+    title: { fontSize: 32, fontWeight: '900', marginTop: 3 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 3 },
+    subtitle: { fontSize: 13, fontWeight: '700', marginTop: 6 },
+    confirmedBadge: {
+      flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent',
+      paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1,
+    },
+    confirmedText: { color: theme.success, fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
 
-const styles = StyleSheet.create({
-  container: { padding: Spacing.xl, paddingTop: 60, paddingBottom: 120 },
-  header: { marginTop: 0, marginBottom: 20 },
-  eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.8 },
-  title: { fontSize: 32, fontWeight: '900', marginTop: 3 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 3 },
-  subtitle: { fontSize: 13, fontWeight: '700', marginTop: 6 },
-  confirmedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  confirmedText: { color: '#8FB276', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
+    tipoMenuSection: { marginBottom: 16 },
+    tipoMenuLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5, marginBottom: 8 },
+    tipoMenuRow: { gap: 8, paddingRight: 8 },
+    tipoMenuPill: {
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1,
+    },
+    tipoMenuEmoji: { fontSize: 14 },
+    tipoMenuText: { fontSize: 12, fontWeight: '900', letterSpacing: 0.3 },
+    tipoMenuHint: { fontSize: 11, fontWeight: '600', marginTop: 8, lineHeight: 16 },
 
-  budgetCard: { padding: 20, borderRadius: 20, borderWidth: 1, marginBottom: 16 },
-  budgetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  budgetLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  budgetLabel: { fontSize: 12, fontWeight: '800' },
-  budgetAmount: { fontSize: 22, fontWeight: '900', marginTop: 4 },
-  budgetDivider: { height: 1, marginVertical: 12, opacity: 0.5 },
-  remainingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  remainingLabel: { fontSize: 12, fontWeight: '800' },
-  remainingAmount: { fontSize: 16, fontWeight: '900' },
+    budgetCard: { padding: 20, borderRadius: 20, borderWidth: 1, marginBottom: 16 },
+    budgetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+    budgetLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    budgetLabel: { fontSize: 12, fontWeight: '800' },
+    budgetAmount: { fontSize: 22, fontWeight: '900', marginTop: 4 },
+    budgetDivider: { height: 1, marginVertical: 12, opacity: 0.5 },
+    remainingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    remainingLabel: { fontSize: 12, fontWeight: '800' },
+    remainingAmount: { fontSize: 16, fontWeight: '900' },
 
-  warnBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#F5C542',
-    backgroundColor: 'rgba(245,197,66,0.08)',
-    marginBottom: 16,
-  },
-  warnText: { fontSize: 12, fontWeight: '800', flex: 1, color: '#F5C542' },
+    warnBox: {
+      flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1,
+      borderColor: theme.accent, backgroundColor: theme.accent + '14', marginBottom: 16,
+    },
+    warnText: { fontSize: 12, fontWeight: '800', flex: 1, color: theme.accent },
 
-  autoButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 6,
-  },
-  autoButtonText: { fontSize: 14, fontWeight: '900', letterSpacing: 0.3 },
-  autoHint: { fontSize: 11, fontWeight: '600', textAlign: 'center', marginBottom: 20 },
+    autoButton: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+      paddingVertical: 14, paddingHorizontal: 20, borderRadius: 16, borderWidth: 1, marginBottom: 6,
+    },
+    autoButtonText: { fontSize: 14, fontWeight: '900', letterSpacing: 0.3 },
+    autoHint: { fontSize: 11, fontWeight: '600', textAlign: 'center', marginBottom: 20 },
 
-  diasContainer: { gap: 10 },
-  diaCard: { borderRadius: 16, padding: 15, borderWidth: 1 },
-  diaHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  diaHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  diaNombre: { fontSize: 14, fontWeight: '900', textTransform: 'uppercase' },
-  hoyBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  hoyBadgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+    diasContainer: { gap: 10 },
+    diaCard: { borderRadius: 16, padding: 15, borderWidth: 1 },
+    diaHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+    diaHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    diaNombre: { fontSize: 14, fontWeight: '900', textTransform: 'uppercase' },
+    hoyBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+    hoyBadgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
 
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 15,
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    borderRadius: 12,
-  },
-  addButtonText: { fontSize: 13, fontWeight: '800' },
+    addButton: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
+      paddingVertical: 15, borderStyle: 'dashed', borderWidth: 1, borderRadius: 12,
+    },
+    addButtonText: { fontSize: 13, fontWeight: '800' },
 
-  recetaAsignada: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: 8 },
-  recetaImgWrapper: { width: 56, height: 56, borderRadius: 12, overflow: 'hidden', borderWidth: 1 },
-  recetaImg: { width: '100%', height: '100%', resizeMode: 'cover' },
-  recetaImgPlaceholder: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  recetaTitulo: { fontSize: 15, fontWeight: '700' },
-  recetaCostoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  recetaCosto: { color: '#8FB276', fontSize: 12, fontWeight: '900' },
-  recetaPorcion: { color: '#999', fontSize: 11, fontWeight: '700', marginTop: 4 },
+    recetaAsignada: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: 8 },
+    recetaImgWrapper: { width: 56, height: 56, borderRadius: 12, overflow: 'hidden', borderWidth: 1 },
+    recetaImg: { width: '100%', height: '100%', resizeMode: 'cover' },
+    recetaImgPlaceholder: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+    recetaTitulo: { fontSize: 15, fontWeight: '700' },
+    recetaCostoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+    recetaCosto: { color: theme.success, fontSize: 12, fontWeight: '900' },
+    recetaPorcion: { color: theme.textMuted, fontSize: 11, fontWeight: '700', marginTop: 4 },
 
-  clearAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 12,
-    paddingVertical: 8,
-  },
-  clearAllText: { fontSize: 12, fontWeight: '800' },
+    bebidaRow: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    bebidaChip: {
+      flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
+      paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1,
+    },
+    bebidaNombre: { fontSize: 12, fontWeight: '700', flex: 1 },
+    bebidaCosto: { fontSize: 11, fontWeight: '900', color: theme.success },
+    bebidaRemoveBtn: { padding: 6 },
+    bebidaAdd: {
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10,
+      borderStyle: 'dashed', borderWidth: 1,
+    },
+    bebidaAddText: { fontSize: 11, fontWeight: '700' },
 
-  confirmButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 18,
-    borderRadius: 18,
-    marginTop: 20,
-    gap: 8,
-  },
-  resetButton: { backgroundColor: 'transparent', borderColor: '#FF9A6A', borderWidth: 1 },
-  confirmText: { fontSize: 16, fontWeight: '900' },
+    clearAllBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, paddingVertical: 8 },
+    clearAllText: { fontSize: 12, fontWeight: '800' },
 
-  editOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  editBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.85)' },
-  editModal: { width: '88%', borderRadius: 24, padding: 24, borderWidth: 1 },
-  editTitle: { fontSize: 22, fontWeight: '900', marginBottom: 6 },
-  editSubtitle: { fontSize: 12, fontWeight: '700', marginBottom: 18 },
-  editInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 8,
-  },
-  editCurrency: { fontSize: 18, fontWeight: '900' },
-  editInput: { fontSize: 32, fontWeight: '900', textAlign: 'center', minWidth: 100, padding: 0 },
-  editPreview: { fontSize: 12, fontWeight: '800', textAlign: 'center', marginTop: 10 },
-  editActions: { flexDirection: 'row', gap: 10, marginTop: 20 },
-  editActionBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  editCancelText: { fontSize: 15, fontWeight: '900' },
-  editSaveText: { fontSize: 15, fontWeight: '900' },
+    confirmButton: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      padding: 18, borderRadius: 18, marginTop: 20, gap: 8,
+    },
+    resetButton: { backgroundColor: 'transparent', borderColor: theme.danger, borderWidth: 1 },
+    confirmText: { fontSize: 16, fontWeight: '900' },
 
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
-  modalBackdrop: { flex: 1 },
-  modalContent: {
-    maxHeight: '85%',
-    minHeight: '60%',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: 20,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 14,
-  },
-  modalTitle: { fontSize: 20, fontWeight: '900' },
-  modalSubtitle: { fontSize: 12, fontWeight: '700', marginTop: 4 },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderWidth: 1,
-    gap: 8,
-    marginBottom: 10,
-  },
-  searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 10 },
-  modalItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  modalItemText: { fontSize: 15, fontWeight: '700' },
-  modalItemMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
-  modalItemCosto: { fontSize: 12, fontWeight: '900' },
-  modalItemSub: { fontSize: 11, fontWeight: '600' },
-  emptyState: { paddingVertical: 60, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  emptyText: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
-});
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
+    modalBackdrop: { flex: 1 },
+    modalContent: {
+      maxHeight: '85%', minHeight: '60%',
+      borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 20,
+    },
+    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
+    modalTitle: { fontSize: 20, fontWeight: '900' },
+    modalSubtitle: { fontSize: 12, fontWeight: '700', marginTop: 4 },
+    searchContainer: {
+      flexDirection: 'row', alignItems: 'center', borderRadius: 12,
+      paddingHorizontal: 12, paddingVertical: 4, borderWidth: 1, gap: 8, marginBottom: 10,
+    },
+    searchInput: { flex: 1, fontSize: 14, fontWeight: '600', paddingVertical: 10 },
+    modalItem: {
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+      paddingVertical: 14, paddingHorizontal: 8, borderBottomWidth: 1,
+    },
+    modalItemText: { fontSize: 15, fontWeight: '700' },
+    modalItemMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+    modalItemCosto: { fontSize: 12, fontWeight: '900' },
+    modalItemSub: { fontSize: 11, fontWeight: '600' },
+    emptyState: { paddingVertical: 60, alignItems: 'center', justifyContent: 'center', gap: 12 },
+    emptyText: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
+    completadoBadge: {
+      flexDirection: 'row', alignItems: 'center', gap: 4,
+      paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: theme.success,
+    },
+    completadoText: { color: theme.primaryText, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+  });

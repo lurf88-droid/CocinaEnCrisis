@@ -1,12 +1,10 @@
+import { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import type { ReactNode } from 'react';
 
 import { AppText } from './AppText';
-
-import {
-  KitchenColors,
-  Spacing,
-} from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 
 type Props = {
   title: string;
@@ -14,45 +12,35 @@ type Props = {
   children: ReactNode;
 };
 
-export function AppSection({
-  title,
-    subtitle,
-  children,
-}: Props) {
+export function AppSection({ title, subtitle, children }: Props) {
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
   return (
     <View style={styles.container}>
-      <AppText
-        variant="subtitle"
-        style={styles.title}
-      >
+      <AppText variant="subtitle" style={styles.title}>
         {title}
       </AppText>
-{subtitle && (
-  <AppText style={styles.subtitle}>
-    {subtitle}
-  </AppText>
-)}
-      <View style={styles.content}>
-        {children}
-      </View>
+      {subtitle && <AppText style={styles.subtitle}>{subtitle}</AppText>}
+      <View style={styles.content}>{children}</View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginTop: Spacing.xl,
-  },
-
-  title: {
-    color: KitchenColors.text,
-    marginBottom: Spacing.md,
-  },
-subtitle: {
- color: KitchenColors.primarySoft,
-  marginBottom: Spacing.sm,
-},
-  content: {
-    gap: Spacing.md,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      marginTop: Spacing.xl,
+    },
+    title: {
+      color: theme.text,
+      marginBottom: Spacing.md,
+    },
+    subtitle: {
+      color: theme.accent,
+      marginBottom: Spacing.sm,
+    },
+    content: {
+      gap: Spacing.md,
+    },
+  });

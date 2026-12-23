@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 
 import { Radius, Shadows, Spacing } from '@/constants/theme';
-import { Rustic } from '@/constants/design-system';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 
 type AppCardProps = {
   children: ReactNode;
@@ -15,6 +15,9 @@ type AppCardProps = {
 };
 
 export function AppCard({ children, style }: AppCardProps) {
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
   return (
     <View style={[styles.card, style]}>
       {children}
@@ -22,21 +25,16 @@ export function AppCard({ children, style }: AppCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
-card: {
-  backgroundColor: Rustic.card.background,
-
-  borderRadius: Rustic.radius.card,
-
-  padding: Rustic.card.padding,
-
-  borderWidth: 1,
-  borderColor: Rustic.card.border,
-
-  ...Rustic.shadow.card,
-
-  marginBottom: Rustic.spacing.md,
-
-  overflow: 'hidden',
-},
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.card,
+      borderRadius: Radius.xl,
+      padding: Spacing.lg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      ...Shadows.card,
+      marginBottom: Spacing.md,
+      overflow: 'hidden',
+    },
+  });

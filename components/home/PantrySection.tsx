@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Search, X, Plus, Check, ShoppingBasket } from 'lucide-react-native';
 
@@ -12,14 +12,20 @@ import { CATALOGO_INGREDIENTES, type IngredienteCatalogo } from '@/data/catalogo
 type Props = {
   ingredientesRapidos: string[];
   ingredientes: string[];
-  ingrediente: string;
-  setIngrediente: (valor: string) => void;
   agregarIngrediente: (valorRaw?: string) => void;
+  // ⚠️ Ya NO recibe ingrediente/setIngrediente — el estado es local
 };
 
-// (Mantenemos tus funciones de búsqueda aquí arriba)
 function normalizarBusqueda(texto: string): string {
-  return texto.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_-]+/g, ' ').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  return texto
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function calcularScoreBusqueda(item: IngredienteCatalogo, consulta: string): number {
@@ -60,15 +66,21 @@ function buscarIngredientesCatalogo(consulta: string): IngredienteCatalogo[] {
 export default function PantrySection({
   ingredientesRapidos,
   ingredientes,
-  ingrediente,
-  setIngrediente,
   agregarIngrediente,
 }: Props) {
   const { colors: theme } = useTheme();
-  const resultadosBusqueda = useMemo(() => buscarIngredientesCatalogo(ingrediente), [ingrediente]);
+
+  // ✅ Estado LOCAL del input — ya no viene del padre
+  const [ingrediente, setIngrediente] = useState('');
+
+  const resultadosBusqueda = useMemo(
+    () => buscarIngredientesCatalogo(ingrediente),
+    [ingrediente]
+  );
 
   const agregarDesdeResultado = (item: IngredienteCatalogo) => {
     agregarIngrediente(item.id);
+    // ✅ Solo limpia el texto; el foco se mantiene porque el componente no se remonta
     setIngrediente('');
   };
 
@@ -133,7 +145,9 @@ export default function PantrySection({
           </View>
           <View style={styles.addHeaderContent}>
             <AppText style={[styles.addTitle, { color: theme.text }]}>Buscar ingrediente</AppText>
-            <AppText style={[styles.addSubtitle, { color: theme.textMuted }]}>Busca en todo el catálogo.</AppText>
+            <AppText style={[styles.addSubtitle, { color: theme.textMuted }]}>
+              Busca en todo el catálogo.
+            </AppText>
           </View>
         </View>
 
@@ -143,6 +157,9 @@ export default function PantrySection({
             onChangeText={setIngrediente}
             placeholder="Ej. queso, chile, pollo..."
             onSubmitEditing={handleAgregar}
+            autoCorrect={false}
+            autoCapitalize="none"
+            spellCheck={false}
           />
 
           {ingrediente.trim().length > 0 && (
@@ -153,7 +170,9 @@ export default function PantrySection({
               {resultadosBusqueda.length === 0 ? (
                 <View style={styles.noResults}>
                   <X size={24} color={theme.textMuted} strokeWidth={2} />
-                  <AppText style={[styles.noResultsTitle, { color: theme.text }]}>No encontré ese ingrediente</AppText>
+                  <AppText style={[styles.noResultsTitle, { color: theme.text }]}>
+                    No encontré ese ingrediente
+                  </AppText>
                 </View>
               ) : (
                 resultadosBusqueda.map(item => {
@@ -166,9 +185,11 @@ export default function PantrySection({
                       style={[styles.searchResultItem, { borderBottomColor: theme.divider }, yaAgregado && { opacity: 0.5 }]}
                     >
                       <IngredientIcon id={item.id} size={32} />
-                      <AppText style={[styles.searchResultName, { color: theme.text }]} numberOfLines={1}>{item.nombre}</AppText>
+                      <AppText style={[styles.searchResultName, { color: theme.text }]} numberOfLines={1}>
+                        {item.nombre}
+                      </AppText>
                       <View style={[styles.searchResultAction, { backgroundColor: yaAgregado ? theme.iconBg : theme.accent }]}>
-                        {yaAgregado ? <Check size={14} color="#8FB276" /> : <Plus size={14} color={theme.primaryText} />}
+                       {yaAgregado ? <Check size={14} color={theme.success} /> : <Plus size={14} color={theme.primaryText} />}
                       </View>
                     </Pressable>
                   );
@@ -195,9 +216,15 @@ export default function PantrySection({
               const id = encontrado?.id ?? item;
               const nombre = encontrado?.nombre ?? item;
               return (
-                <Pressable key={item} onPress={() => agregarRapido(item)} style={[styles.quickChip, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                <Pressable
+                  key={item}
+                  onPress={() => agregarRapido(item)}
+                  style={[styles.quickChip, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+                >
                   <IngredientIcon id={id} size={30} />
-                  <AppText numberOfLines={1} style={[styles.quickItem, { color: theme.text }]}>{nombre}</AppText>
+                  <AppText numberOfLines={1} style={[styles.quickItem, { color: theme.text }]}>
+                    {nombre}
+                  </AppText>
                   <Plus size={13} color={theme.accent} strokeWidth={3} />
                 </Pressable>
               );

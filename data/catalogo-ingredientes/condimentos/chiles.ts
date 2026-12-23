@@ -2,6 +2,50 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const CHILES: IngredienteCatalogo[] = [
+// ====================================================
+// 🌶 CHILE XCATIC
+// ====================================================
+
+{
+  id: 'chile_xcatic',
+  nombre: 'Chile xcatic',
+  aliases: ['xcatic', 'chile amarillo yucateco', 'chile güero yucateco'],
+  precioUnitario: 90,
+  unidad: 'kg',
+  pesoPorUnidad: 15,
+  precio: { minimo: 60, promedio: 90, maximo: 130, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'condimentos',
+  subcategoria: 'chiles_frescos',
+  basico: false,
+  tags: ['chile', 'yucatan', 'xcatic', 'fresco', 'regional'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['asar', 'sofreir', 'picar'],
+  nivel: 'intermedio',
+  familias: ['vegetales', 'chiles', 'frescos'],
+  usos: ['sofritos', 'rellenos', 'salsas', 'escabeche'],
+  roles: ['sabor', 'aromatico', 'picante_suave'],
+  combinaCon: ['cebolla_blanca', 'ajo', 'jitomate', 'epazote'],
+  sustitutos: ['chile_güero', 'chile_amarillo', 'chile_dulce'],
+  sustitutosEconomicos: ['chile_dulce'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 3, acido: 1, salado: 0, amargo: 0, umami: 2,
+    picante: 3, ahumado: 0, graso: 0, fresco: 5, aromatico: 5,
+  },
+  sabores: ['fresco', 'ligeramente_picante', 'dulce'],
+  texturas: ['crocante', 'carnosa'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_bolsa_perforada',
+  recetasCompatibles: ['queso-relleno-yucateco', 'relleno-negro-yucateco'],
+},
+
+// ====================================================
+// 🫑 CHILE DULCE (PIMIENTO)
+// ====================================================
+
+
+
+
 
   // ====================================================
   // 🌶 CHILE EN POLVO
@@ -527,5 +571,117 @@ export const CHILES: IngredienteCatalogo[] = [
       'tamal-bola-chiapaneco',
     ],
   },
+// ====================================================
+// 🌶 CHILE PAÍS (CHAWÁ)
+// ====================================================
+
+{
+  id: 'chile_pais',
+  nombre: 'Chile país (chawá)',
+  aliases: [
+    'chile pais',
+    'chile chawa',
+    'chile yucateco',
+    'chile de Campeche',
+    'chile paisita',
+  ],
+  precioUnitario: 120,
+  unidad: 'kg',
+  precio: {
+    minimo: 80,
+    promedio: 120,
+    maximo: 180,
+    moneda: 'MXN',
+    actualizado: '2026-08',
+  },
+      categoria: 'condimentos',
+
+    subcategoria: 'chiles_secos',
+  basico: false,
+  tags: ['chile', 'seco', 'yucatan', 'chawa', 'recado-negro', 'ahumado'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['tostar', 'quemar', 'remojar', 'moler'],
+  nivel: 'intermedio',
+  familias: ['vegetales', 'chiles', 'secos'],
+  usos: ['recado-negro', 'chilmole', 'relleno-negro', 'moles'],
+  roles: ['sabor', 'color', 'picante', 'ahumado'],
+  combinaCon: ['achiote', 'pimienta_gorda', 'comino', 'ajo', 'tortilla_maiz'],
+  sustitutos: ['chile_ancho', 'chile_guajillo'],
+  sustitutosEconomicos: ['chile_ancho'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2,
+    acido: 1,
+    salado: 1,
+    amargo: 6,
+    umami: 5,
+    picante: 5,
+    ahumado: 9,
+    graso: 1,
+    fresco: 0,
+    aromatico: 6,
+  },
+  sabores: ['ahumado', 'amargo', 'picante', 'terroso'],
+  texturas: ['seco', 'quebradizo', 'carbonizado'],
+  temporada: ['todo_el_año'],
+  conservacion: 'lugar_fresco_seco_en_recipiente_hermetico',
+  recetasCompatibles: ['relleno-negro-yucateco'],
+},
+
+// ====================================================
+// 🌶 RECADO NEGRO (CHILMOLE)
+// ====================================================
+
+{
+  id: 'recado_negro',
+  nombre: 'Recado negro (chilmole)',
+  aliases: [
+    'recado negro',
+    'chilmole',
+    'pasta de chilmole',
+    'recado de relleno negro',
+    'condimento negro yucateco',
+  ],
+  precioUnitario: 280,
+  unidad: 'kg',
+  precio: {
+    minimo: 200,
+    promedio: 280,
+    maximo: 400,
+    moneda: 'MXN',
+    actualizado: '2026-08',
+  },
+  categoria: 'condimentos',
+  subcategoria: 'pastas_condimentadas',
+  basico: false,
+  tags: ['recado', 'negro', 'chilmole', 'yucatan', 'pasta', 'ahumado', 'maya'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['tostar', 'quemar', 'remojar', 'moler', 'diluir'],
+  nivel: 'avanzado',
+  familias: ['condimentos', 'pastas', 'recados'],
+  usos: ['relleno-negro', 'chilmole', 'guisos', 'aves', 'cerdo'],
+  roles: ['sabor', 'color', 'aromatico', 'ahumado', 'espesante'],
+  combinaCon: ['pavo', 'pollo', 'carne_cerdo_molida', 'epazote', 'huevo', 'masa_maiz'],
+  sustitutos: ['recado_negro_comercial'],
+  sustitutosEconomicos: ['recado_negro_comercial'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 1,
+    acido: 1,
+    salado: 3,
+    amargo: 7,
+    umami: 7,
+    picante: 4,
+    ahumado: 10,
+    graso: 3,
+    fresco: 0,
+    aromatico: 8,
+  },
+  sabores: ['ahumado', 'amargo', 'especiado', 'umami', 'terroso'],
+  texturas: ['pasta_espesa', 'granulosa'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_en_recipiente_hermetico',
+  recetasCompatibles: ['relleno-negro-yucateco'],
+},
 
 ];

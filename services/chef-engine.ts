@@ -1,7 +1,8 @@
+// services/chef-engine.ts
 import type {
   ResultadoBusqueda,
 } from '@/types/receta';
-
+import { formatearTiempo } from '@/data/recetas';
 import {
   calcularChefScore,
 } from '@/utils/chefScore';
@@ -79,31 +80,133 @@ export class ChefEngine {
     return a.costoTotal - b.costoTotal;
   }
 
+  // ✅ esComidaPrincipal ya usa rolCulinario si está presente
   private static esComidaPrincipal(receta: ResultadoBusqueda): boolean {
-    return receta.categoria === 'desayuno' || receta.categoria === 'comida' || receta.categoria === 'cena';
+    if (receta.rolCulinario) {
+      return receta.rolCulinario === 'plato_principal';
+    }
+    return (
+      receta.categoria === 'desayuno' ||
+      receta.categoria === 'comida' ||
+      receta.categoria === 'cena'
+    );
   }
 
+  // ✅ esComplementaria ahora también detecta por rolCulinario y excluye
+  //    bebidas, salsas, bases, postres, snacks y acompañamientos.
   private static esComplementaria(receta: ResultadoBusqueda): boolean {
-    return receta.categoria === 'bebida' || receta.categoria === 'salsa' || receta.categoria === 'base_culinaria';
+    if (receta.rolCulinario) {
+      return (
+        receta.rolCulinario === 'bebida' ||
+        receta.rolCulinario === 'salsa' ||
+        receta.rolCulinario === 'base' ||
+        receta.rolCulinario === 'postre' ||
+        receta.rolCulinario === 'snack' ||
+        receta.rolCulinario === 'acompanamiento'
+      );
+    }
+    return (
+      receta.categoria === 'bebida' ||
+      receta.categoria === 'salsa' ||
+      receta.categoria === 'base_culinaria' ||
+      receta.categoria === 'postre' ||
+      receta.categoria === 'snack'
+    );
   }
 
-  private static obtenerUniversoDecision(recetas: ResultadoBusqueda[], modo: ChefMode): ResultadoBusqueda[] {
+  // ✅ Universo de decisión: en TODOS los modos se excluyen complementarias
+  //    (con fallback si no queda nada). En Rápido se filtra tiempo DESPUÉS.
+  private static obtenerUniversoDecision(
+    recetas: ResultadoBusqueda[],
+    modo: ChefMode
+  ): ResultadoBusqueda[] {
     if (recetas.length === 0) return [];
+
+    const noComplementarias = recetas.filter(r => !this.esComplementaria(r));
+    const comidasPrincipales = recetas.filter(r => this.esComidaPrincipal(r));
+
     if (modo === 'crisis') {
-      const comidas = recetas.filter(receta => this.esComidaPrincipal(receta));
-      if (comidas.length > 0) return comidas;
-      const noComplementarias = recetas.filter(receta => !this.esComplementaria(receta));
+      if (comidasPrincipales.length > 0) return comidasPrincipales;
       if (noComplementarias.length > 0) return noComplementarias;
+      return recetas;
     }
-    if (modo === 'ahorro' || modo === 'rapido') {
-      const noComplementarias = recetas.filter(receta => !this.esComplementaria(receta));
-      if (noComplementarias.length > 0) return noComplementarias;
+
+    if (modo === 'rapido') {
+      // Primero quitamos complementarias, luego aplicamos tiempo
+      const base = noComplementarias.length > 0 ? noComplementarias : recetas;
+      const rapidas20 = base.filter(r => r.tiempoMinutos <= 20);
+      if (rapidas20.length > 0) return rapidas20;
+      const rapidas30 = base.filter(r => r.tiempoMinutos <= 30);
+      if (rapidas30.length > 0) return rapidas30;
+      return base;
     }
+
+    // ahorro y antojo: no complementarias primero, luego todas
+    if (noComplementarias.length > 0) return noComplementarias;
     return recetas;
   }
 
-  static mejorReceta(recetas: ResultadoBusqueda[] = [], modo: ChefMode = 'crisis', excluirTitulos: string[] = []): ResultadoBusqueda | null {
+  private static ordenarPorModo(
+    candidatas: ResultadoBusqueda[],
+    modo: ChefMode
+  ): ResultadoBusqueda[] {
+    const sorted = [...candidatas];
+    switch (modo) {
+      case 'ahorro':
+        return sorted.sort((a, b) => {
+          const faltA = a.puedeCocinar ? 0 : (a.costoFaltantes ?? a.costoTotal);
+          const faltB = b.puedeCocinar ? 0 : (b.costoFaltantes ?? b.costoTotal);
+          if (faltA !== faltB) return faltA - faltB;
+
+          // ✅ Ahorro: costo por porción (más barato por porción = mejor)
+          const cppA = (a as any).costoPorPorcion ?? (a.costoTotal / Math.max(1, (a as any).porciones ?? 1));
+          const cppB = (b as any).costoPorPorcion ?? (b.costoTotal / Math.max(1, (b as any).porciones ?? 1));
+          if (cppA !== cppB) return cppA - cppB;
+
+          // Desempate: más porciones por el mismo gasto
+          const porcA = (a as any).porciones ?? 0;
+          const porcB = (b as any).porciones ?? 0;
+          if (porcA !== porcB) return porcB - porcA;
+
+          return this.desempatar(a, b);
+        });
+
+      case 'rapido':
+        return sorted.sort((a, b) => {
+          if (a.tiempoMinutos !== b.tiempoMinutos)
+            return a.tiempoMinutos - b.tiempoMinutos;
+          return this.desempatar(a, b);
+        });
+
+      case 'antojo':
+        return sorted.sort((a, b) => {
+          const popA = a.popularidad ?? 0;
+          const popB = b.popularidad ?? 0;
+          if (popB !== popA) return popB - popA;
+          if (b.costoTotal !== a.costoTotal) return b.costoTotal - a.costoTotal;
+          if (b.tiempoMinutos !== a.tiempoMinutos)
+            return b.tiempoMinutos - a.tiempoMinutos;
+          return this.desempatar(a, b);
+        });
+
+      case 'crisis':
+      default:
+        return sorted.sort((a, b) => {
+          const scoreA = this.scoreGeneral(a, modo);
+          const scoreB = this.scoreGeneral(b, modo);
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return this.desempatar(a, b);
+        });
+    }
+  }
+
+  static mejorReceta(
+    recetas: ResultadoBusqueda[] = [],
+    modo: ChefMode = 'crisis',
+    excluirTitulos: string[] = []
+  ): ResultadoBusqueda | null {
     if (recetas.length === 0) return null;
+
     let universo = this.obtenerUniversoDecision(recetas, modo);
     if (universo.length === 0) return null;
 
@@ -118,20 +221,34 @@ export class ChefEngine {
       const listas = candidatas.filter(r => r.puedeCocinar);
       if (listas.length > 0) candidatas = listas;
       else {
-        const casi = candidatas.filter(r => r.faltantes.length === 1 && r.dentroPresupuesto && r.tiempoMinutos <= 60);
+        const casi = candidatas.filter(
+          r => r.faltantes.length === 1 && r.dentroPresupuesto && r.tiempoMinutos <= 60
+        );
         if (casi.length > 0) candidatas = casi;
       }
+    } else if (modo === 'rapido') {
+      const listas = candidatas.filter(r => r.puedeCocinar);
+      if (listas.length > 0) candidatas = listas;
+      else {
+        const casi = candidatas.filter(
+          r => r.faltantes.length === 1 && r.dentroPresupuesto && r.tiempoMinutos <= 30
+        );
+        if (casi.length > 0) candidatas = casi;
+      }
+    } else if (modo === 'ahorro') {
+      const listas = candidatas.filter(r => r.puedeCocinar);
+      if (listas.length > 0) candidatas = listas;
+      // si no hay cookables, el sort por faltante decide
+    } else if (modo === 'antojo') {
+      const listas = candidatas.filter(r => r.puedeCocinar);
+      const casi = candidatas.filter(
+        r => !r.puedeCocinar && r.faltantes.length === 1 && r.dentroPresupuesto
+      );
+      const pool = [...listas, ...casi];
+      if (pool.length > 0) candidatas = pool;
     }
-    if (modo === 'rapido') candidatas = [...candidatas].sort((a, b) => a.tiempoMinutos - b.tiempoMinutos).slice(0, 5);
-    if (modo === 'ahorro') candidatas = [...candidatas].sort((a, b) => (a.costoFaltantes ?? 0) - (b.costoFaltantes ?? 0)).slice(0, 5);
-    if (modo === 'antojo') candidatas = [...candidatas].sort((a, b) => (b.popularidad ?? 0) - (a.popularidad ?? 0)).slice(0, 5);
 
-    return [...candidatas].sort((a, b) => {
-      const scoreA = this.scoreGeneral(a, modo);
-      const scoreB = this.scoreGeneral(b, modo);
-      if (scoreB !== scoreA) return scoreB - scoreA;
-      return this.desempatar(a, b);
-    })[0];
+    return this.ordenarPorModo(candidatas, modo)[0] ?? null;
   }
 
   static recetasListas(recetas: ResultadoBusqueda[] = []): ResultadoBusqueda[] {
@@ -174,8 +291,8 @@ export class ChefEngine {
     const mejor = this.mejorReceta(recetas, 'crisis');
     if (!mejor) return null;
     const viable =
-  mejor.puedeCocinar ||
-  (mejor.dentroPresupuesto && mejor.faltantes.length <= 1);
+      mejor.puedeCocinar ||
+      (mejor.dentroPresupuesto && mejor.faltantes.length <= 1);
     return viable ? mejor : null;
   }
 
@@ -260,7 +377,7 @@ export class ChefEngine {
     const resumen: string[] = [
       `${receta.compatibilidad}% compatible`,
       `$${Math.round(receta.costoTotal)} valor aprox.`,
-      `${receta.tiempoMinutos} min`,
+      `${formatearTiempo(receta.tiempoMinutos)}`,
       `${receta.porciones} porciones`,
     ];
     if (receta.puedeCocinar) resumen.unshift('Lista para cocinar');
@@ -280,17 +397,24 @@ export class ChefEngine {
     return obtenerMensajeChef(modo, nivel);
   }
 
-  static alternativasChef(recetas: ResultadoBusqueda[], principal: ResultadoBusqueda | null, modo: ChefMode = 'crisis'): ResultadoBusqueda[] {
+  static alternativasChef(
+    recetas: ResultadoBusqueda[],
+    principal: ResultadoBusqueda | null,
+    modo: ChefMode = 'crisis'
+  ): ResultadoBusqueda[] {
     if (!principal) return [];
-    return recetas
-      .filter(r => r.id !== principal.id)
-      .sort((a, b) => {
-        const scoreA = this.scoreGeneral(a, modo);
-        const scoreB = this.scoreGeneral(b, modo);
-        if (scoreB !== scoreA) return scoreB - scoreA;
-        return this.desempatar(a, b);
-      })
-      .slice(0, 3);
+
+    let pool = recetas.filter(r => r.id !== principal.id);
+
+    // ✅ Excluir complementarias de las alternativas (para no ofrecer bebidas/postres)
+    const noComp = pool.filter(r => !this.esComplementaria(r));
+    if (noComp.length > 0) pool = noComp;
+
+    // Preferir cookables si hay suficientes
+    const cookables = pool.filter(r => r.puedeCocinar);
+    if (cookables.length >= 3) pool = cookables;
+
+    return this.ordenarPorModo(pool, modo).slice(0, 15);
   }
 
   static consejoChef(presupuesto: number, recetas: ResultadoBusqueda[], modo: ChefMode = 'crisis'): string {
@@ -310,7 +434,7 @@ export class ChefEngine {
     }
     if (modo === 'rapido') {
       const rapida = this.recetaMasRapida(recetas);
-      if (rapida) return `Chef Luna está priorizando tiempo. La mejor salida disponible ronda los ${rapida.tiempoMinutos} minutos.`;
+      if (rapida) return `Chef Luna está priorizando tiempo. La mejor salida disponible ronda los ${formatearTiempo(rapida.tiempoMinutos)}.`;
     }
     if (modo === 'antojo') return 'Hoy Chef Luna prioriza una receta atractiva y disfrutable sin perder de vista tu despensa.';
     return `Encontré ${listas.length} ${listas.length === 1 ? 'opción lista' : 'opciones listas'} para cocinar.`;
@@ -320,20 +444,20 @@ export class ChefEngine {
     if (modo === 'crisis') return this.razonesCrisis(receta);
     const razones: string[] = [];
     if (modo === 'ahorro') {
-      if (receta.puedeCocinar) razones.push('No necesitas comprar nada para completar esta receta.');
-      else if (receta.dentroPresupuesto) razones.push('Lo que necesitas comprar entra en tu presupuesto.');
-      if (receta.costoTotal <= 40) razones.push('Además, el valor completo de la receta es contenido.');
+      if (receta.puedeCocinar) razones.push('No necesitas comprar nada para completarla.');
+      else if (receta.dentroPresupuesto) razones.push(`Solo faltan $${Math.round(receta.costoFaltantes ?? 0)} para completarla.`);
+      if (receta.costoTotal <= 40) razones.push('Es una receta económica de base.');
     }
     if (modo === 'rapido') {
-      if (receta.tiempoMinutos <= 15) razones.push('Es una opción especialmente rápida.');
-      else if (receta.tiempoMinutos <= 30) razones.push('Tiene un tiempo práctico para hoy.');
+      if (receta.tiempoMinutos <= 15) razones.push(`Es una opción exprés: ${formatearTiempo(receta.tiempoMinutos)}.`);
+      else if (receta.tiempoMinutos <= 30) razones.push(`Tiempo práctico: ${formatearTiempo(receta.tiempoMinutos)}.`);
     }
     if (modo === 'antojo') {
-      if ((receta.popularidad ?? 0) >= 70) razones.push('Es una receta especialmente atractiva dentro de tus opciones.');
-      if (receta.puedeCocinar) razones.push('Puedes darte el gusto sin necesitar completar la despensa.');
+      if ((receta.popularidad ?? 0) >= 70) razones.push('Es una receta especialmente atractiva.');
+      if (receta.puedeCocinar) razones.push('Puedes darte el gusto sin completar la despensa.');
     }
-    if (receta.compatibilidad >= 80) razones.push('Aprovecha gran parte de los ingredientes que ya tienes.');
-    if (receta.faltantes.length === 1 && receta.dentroPresupuesto) razones.push('Una sola compra podría desbloquearla.');
+    if (receta.compatibilidad >= 80) razones.push('Aprovecha gran parte de lo que ya tienes.');
+    if (receta.faltantes.length === 1 && receta.dentroPresupuesto) razones.push('Una sola compra la desbloquea.');
     return razones.slice(0, 4);
   }
 
@@ -397,10 +521,37 @@ export class ChefEngine {
         receta: mejor,
       };
     }
-    if (modo === 'rapido') return { tipo: 'rapido', titulo: 'Lo más rápido para cocinar', subtitulo: 'Ya tienes los ingredientes. Chef Luna priorizó tiempo.', receta: this.mejorReceta(listas, 'rapido') };
-    if (modo === 'ahorro') return { tipo: 'ahorro', titulo: 'Mejor opción para ahorrar', subtitulo: 'Chef Luna priorizó aprovechar lo que ya tienes y evitar compras.', receta: this.mejorReceta(listas, 'ahorro') };
-    if (modo === 'antojo') return { tipo: 'antojo', titulo: 'Hoy toca darte un gusto', subtitulo: 'Chef Luna priorizó una receta atractiva entre las opciones que ya puedes preparar.', receta: this.mejorReceta(listas, 'antojo') };
-    
+    if (modo === 'rapido') {
+      const receta = this.mejorReceta(listas, 'rapido');
+      return {
+        tipo: 'rapido',
+        titulo: receta ? `Listo en ${formatearTiempo(receta.tiempoMinutos)}` : 'Lo más rápido para cocinar',
+        subtitulo: 'Sin compras complicadas. Directo a la sartén.',
+        receta,
+      };
+    }
+    if (modo === 'ahorro') {
+      const receta = this.mejorReceta(listas, 'ahorro');
+      const faltante = receta && !receta.puedeCocinar ? Math.round(receta.costoFaltantes ?? 0) : 0;
+      return {
+        tipo: 'ahorro',
+        titulo: faltante > 0 ? `Gastas $${faltante} y cocinas` : 'Mejor opción para ahorrar',
+        subtitulo: faltante > 0
+          ? 'Chef Luna eligió lo más barato de completar.'
+          : 'Puedes cocinar sin gastar un peso adicional.',
+        receta,
+      };
+    }
+    if (modo === 'antojo') {
+      const receta = this.mejorReceta(listas, 'antojo');
+      return {
+        tipo: 'antojo',
+        titulo: 'Hoy toca darte un gusto',
+        subtitulo: 'Esta receta es especial y aprovecha lo que tienes.',
+        receta,
+      };
+    }
+
     return {
       tipo: 'chef',
       titulo: 'Recomendación de Chef Luna',
@@ -410,11 +561,10 @@ export class ChefEngine {
   }
 
   // ====================================================
-  // 📊 DASHBOARD (COMPLETO Y OPTIMIZADO)
+  // 📊 DASHBOARD
   // ====================================================
 
   static dashboard({ resultados = [], presupuesto, modo }: DashboardContext) {
-    // 1. Cálculos base reutilizables
     const mejor = this.mejorReceta(resultados, modo);
     const listas = this.recetasListas(resultados);
     const parciales = this.recetasParciales(resultados);
@@ -432,7 +582,6 @@ export class ChefEngine {
       crisis: crisis.length,
     };
 
-    // 2. Devolvemos TODAS las propiedades para que otras pantallas no fallen
     return {
       mejorReceta: mejor,
       recomendacionPrincipal: this.recomendacionPrincipal(resultados, presupuesto, modo),

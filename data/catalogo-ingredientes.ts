@@ -21,7 +21,6 @@ export type IngredienteCatalogo = {
   nombre: string;
   aliases: string[];
 
-  // 👇 NIVEL DIOS: Agregamos el emoji al tipo
   emoji?: string;
 
   // ====================================================
@@ -106,10 +105,10 @@ export type IngredienteCatalogo = {
 };
 
 // ======================================================
-// 📚 CATÁLOGO MAESTRO
+// 📚 CATÁLOGO BASE (tal cual viene de los archivos)
 // ======================================================
 
-export const CATALOGO_INGREDIENTES: IngredienteCatalogo[] = [
+const CATALOGO_BASE: IngredienteCatalogo[] = [
   ...CONDIMENTOS,
   ...DESPENSA,
   ...CATALOGO_FRUTAS,
@@ -125,6 +124,41 @@ export const CATALOGO_INGREDIENTES: IngredienteCatalogo[] = [
 ];
 
 // ======================================================
+// ⚖️ ENRIQUECIMIENTO AUTOMÁTICO
+// ======================================================
+
+/**
+ * Ingredientes que se venden normalmente por peso o volumen.
+ * Si un archivo de datos no especificó presentación ni fraccionable,
+ * los marcamos como fraccionables para que el cálculo de compra
+ * use el precio proporcional en lugar de devolver "sin presentación".
+ *
+ * Ejemplo:
+ *   Jitomate 0.15 kg → se estima 0.15 kg × precio/kg.
+ *   Aceite 0.05 litro → se estima 0.05 litro × precio/litro.
+ */
+const UNIDADES_FRACCIONABLES = new Set(['kg', 'g', 'litro', 'ml']);
+
+function enriquecerCatalogo(
+  base: IngredienteCatalogo[],
+): IngredienteCatalogo[] {
+  return base.map((item) => {
+    const unidad = String(item.unidad ?? '').toLowerCase();
+    const sinPresentacion = item.cantidadCompra === undefined;
+    const sinBandera = item.compraFraccionable === undefined;
+
+    if (sinBandera && sinPresentacion && UNIDADES_FRACCIONABLES.has(unidad)) {
+      return { ...item, compraFraccionable: true };
+    }
+
+    return item;
+  });
+}
+
+export const CATALOGO_INGREDIENTES: IngredienteCatalogo[] =
+  enriquecerCatalogo(CATALOGO_BASE);
+
+// ======================================================
 // 🔤 NORMALIZACIÓN HUMANA
 // ======================================================
 
@@ -133,7 +167,7 @@ export function normalizarIngrediente(texto: string): string {
     .toLowerCase()
     .trim()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // Quita acentos
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[-_]/g, ' ')
     .replace(/[^a-z0-9\s]/g, '')
     .replace(/\s+/g, ' ');
@@ -148,9 +182,9 @@ export function normalizarID(texto: string): string {
 }
 
 // ======================================================
-// 🎨 SISTEMA DE EMOJIS DE RESPALDO (NIVEL DIOS)
+// 🎨 SISTEMA DE EMOJIS DE RESPALDO
 // ======================================================
-// Si un ingrediente no tiene emoji, usamos uno por categoría.
+
 const EMOJIS_POR_CATEGORIA: Record<string, string> = {
   frutas: '🍎',
   verduras: '🥦',
@@ -164,7 +198,7 @@ const EMOJIS_POR_CATEGORIA: Record<string, string> = {
   condimentos: '🧂',
   especias: '🌿',
   despensa: '🥫',
-  default: '🍽️' // El plato genérico (último recurso)
+  default: '🍽️',
 };
 
 // ======================================================
@@ -211,19 +245,19 @@ for (const ingrediente of CATALOGO_INGREDIENTES) {
 }
 
 // ======================================================
-// 🧪 AVISO DE COLISIONES (Solo en Desarrollo)
+// 🧪 AVISO DE COLISIONES
 // ======================================================
 
 if (__DEV__ && COLISIONES.length > 0) {
   console.warn(
     `⚠️ CATÁLOGO: ${COLISIONES.length} ${
       COLISIONES.length === 1 ? 'alias o nombre duplicado' : 'alias o nombres duplicados'
-    }.`
+    }.`,
   );
 
   COLISIONES.forEach((colision, index) => {
     console.warn(
-      `⚠️ Colisión ${index + 1}: "${colision.clave}" → ${colision.existente} / ${colision.nuevo}`
+      `⚠️ Colisión ${index + 1}: "${colision.clave}" → ${colision.existente} / ${colision.nuevo}`,
     );
   });
 }
@@ -245,28 +279,21 @@ export function obtenerIngrediente(texto: string): IngredienteCatalogo | undefin
 export function obtenerIngredientePorId(id: string): IngredienteCatalogo | undefined {
   const idNormalizado = normalizarID(id);
   return CATALOGO_INGREDIENTES.find(
-    (ingrediente) => normalizarID(ingrediente.id) === idNormalizado
+    (ingrediente) => normalizarID(ingrediente.id) === idNormalizado,
   );
 }
 
 // ======================================================
-// 🎨 OBTENER EMOJI (NIVEL DIOS)
+// 🎨 OBTENER EMOJI
 // ======================================================
-/**
- * Obtiene el emoji de un ingrediente.
- * 1. Busca el emoji explícito en el ingrediente.
- * 2. Si no existe, busca un emoji según su categoría.
- * 3. Si no hay categoría válida, usa el plato (🍽️).
- */
+
 export function obtenerEmojiIngrediente(idONombre: string): string {
   const ingrediente = obtenerIngrediente(idONombre);
-  
+
   if (!ingrediente) return EMOJIS_POR_CATEGORIA.default;
-  
-  // Si el ingrediente ya tiene un emoji definido en su archivo, úsalo.
+
   if (ingrediente.emoji) return ingrediente.emoji;
-  
-  // Si no, usa el de su categoría.
+
   return EMOJIS_POR_CATEGORIA[ingrediente.categoria] || EMOJIS_POR_CATEGORIA.default;
 }
 
@@ -308,7 +335,6 @@ export function buscarIngrediente(texto: string): IngredienteCatalogo[] {
     return a.nombre.localeCompare(b.nombre, 'es');
   });
 
-  // Evitar duplicados
   const unicos = new Map<string, IngredienteCatalogo>();
   resultados.forEach((ingrediente) => {
     if (!unicos.has(ingrediente.id)) {
@@ -318,3 +344,8 @@ export function buscarIngrediente(texto: string): IngredienteCatalogo[] {
 
   return [...unicos.values()];
 }
+console.log('🔎 total ingredientes:', CATALOGO_INGREDIENTES.length);
+console.log('🔎 ajo_asado:', CATALOGO_INGREDIENTES.some(i => i.id === 'ajo_asado'));
+console.log('🔎 cebolla_asada:', CATALOGO_INGREDIENTES.some(i => i.id === 'cebolla_asada'));
+console.log('🔎 aceitunas_verdes:', CATALOGO_INGREDIENTES.some(i => i.id === 'aceitunas_verdes'));
+console.log('🔎 alcaparras:', CATALOGO_INGREDIENTES.some(i => i.id === 'alcaparras'));

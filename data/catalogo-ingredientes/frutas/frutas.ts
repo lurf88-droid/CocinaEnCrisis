@@ -83,7 +83,7 @@ export const FRUTAS: IngredienteCatalogo[] = [
     precioUnitario: 35,
 
     unidad: 'kg',
-
+factorConversion: 1.03,
     precio: {
       minimo: 25,
       promedio: 35,

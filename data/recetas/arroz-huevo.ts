@@ -34,7 +34,7 @@ aprendizajes:[
   'control del fuego',
   'cocción del arroz'
 ],
-
+tecnicas: ['coccion-huevo', 'coccion-arroz', 'sofrito'],
   ingredientes: [
 
     {

@@ -248,7 +248,8 @@ export type Receta = {
   // ====================================================
 
   aprendizajes?: string[];
-
+  /** IDs de técnicas de data/tecnicas.ts que esta receta enseña */
+  tecnicas?: string[];
   tip?: string;
 
   ahorro?: string;

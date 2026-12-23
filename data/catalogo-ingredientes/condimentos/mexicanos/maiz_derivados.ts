@@ -272,6 +272,41 @@ export const MAIZ_DERIVADOS: IngredienteCatalogo[] = [
       'pozole_verde',
     ],
   },
+// ====================================================
+// 🫘 FRIJOL ESPELÓN (FRIJOL NUEVO)
+// ====================================================
+
+{
+  id: 'frijol_espelon',
+  nombre: 'Frijol espelón (frijol nuevo)',
+  aliases: ['frijol espelón', 'espelón', 'frijol nuevo', 'frijol tierno', 'frijol maya'],
+  precioUnitario: 120,
+  unidad: 'kg',
+  precio: { minimo: 80, promedio: 120, maximo: 160, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'despensa',
+  subcategoria: 'frijoles_frescos',
+  basico: false,
+  tags: ['frijol', 'espelon', 'nuevo', 'tierno', 'yucatan', 'mucbil-pollo', 'maya'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['hervir', 'cocer', 'guisar'],
+  nivel: 'basico',
+  familias: ['leguminosas', 'frijoles', 'frescos'],
+  usos: ['mucbil-pollo', 'pibipollo', 'guisos', 'sopas', 'tacos'],
+  roles: ['proteina', 'sabor', 'textura', 'espesante'],
+  combinaCon: ['masa_maiz', 'manteca_cerdo', 'epazote', 'chile_xcatic', 'jitomate'],
+  sustitutos: ['frijol_negro', 'frijol_bayo'],
+  sustitutosEconomicos: ['frijol_negro'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2, acido: 0, salado: 2, amargo: 2, umami: 5,
+    picante: 0, ahumado: 0, graso: 1, fresco: 3, aromatico: 2,
+  },
+  sabores: ['fresco', 'ligeramente_dulce', 'umami', 'terroso'],
+  texturas: ['tierna', 'cremosa', 'ligeramente_harinosa'],
+  temporada: ['temporada_de_lluvias', 'todo_el_año'],
+  conservacion: 'refrigerado_consumir_en_3_dias_o_congelar',
+  recetasCompatibles: ['mucbil-pollo-yucateco'],
+},
 
 
   // ====================================================

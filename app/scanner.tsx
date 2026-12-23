@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -19,20 +19,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useIngredientes } from '@/context/IngredientesContext';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 import { CATALOGO_INGREDIENTES } from '@/data/catalogo-ingredientes';
 import { resolverIngredienteId } from '@/utils/resolverIngrediente';
 
-// ⚠️ Este correo debe ser el mismo con el que registraste la app en Play Console
 const CONTACT_EMAIL = 'lurf88@gmail.com';
 const USER_AGENT = `ChefLuna/1.0.5 (com.lunacode.cocinaencrisis) - ${CONTACT_EMAIL}`;
 const CACHE_KEY = '@chef_luna_scanner_cache';
-const CACHE_TTL = 1000 * 60 * 60 * 24 * 7; // 7 días
+const CACHE_TTL = 1000 * 60 * 60 * 24 * 7;
 
 type ProductoCache = { id: string; nombre: string; ts: number };
 type Producto = { id: string; nombre: string; noCatalogado?: boolean };
 
 export default function ScannerScreen() {
   const { agregarIngrediente } = useIngredientes();
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const [permission, requestPermission] = useCameraPermissions();
 
   const [scanned, setScanned] = useState(false);
@@ -43,7 +45,6 @@ export default function ScannerScreen() {
   const [manualCode, setManualCode] = useState('');
   const [cache, setCache] = useState<Record<string, ProductoCache>>({});
 
-  // Cargar cache al montar
   useEffect(() => {
     (async () => {
       try {
@@ -59,15 +60,11 @@ export default function ScannerScreen() {
     await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(nuevo));
   };
 
-  // ====================================================
-  // LÓGICA CORE DE BÚSQUEDA
-  // ====================================================
   const buscarProducto = useCallback(async (codigo: string) => {
     if (!codigo) return;
     setLoading(true);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    // 1. Revisar cache
     const cached = cache[codigo];
     if (cached && Date.now() - cached.ts < CACHE_TTL) {
       const esCatalogo = CATALOGO_INGREDIENTES.some(i => i.id === cached.id);
@@ -76,7 +73,6 @@ export default function ScannerScreen() {
       return;
     }
 
-    // 2. Verificar conexión
     const netState = await NetInfo.fetch();
     if (!netState.isConnected) {
       Alert.alert('Sin conexión', 'Necesitas internet para identificar el producto.', [
@@ -125,11 +121,9 @@ export default function ScannerScreen() {
           await guardarCache(codigo, final);
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         } else {
-          // Producto no catalogado: permitir agregar como personalizado
           setProducto({ id: nombreProducto.toLowerCase().replace(/\s+/g, '_'), nombre: nombreProducto, noCatalogado: true });
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         }
-        // No apagamos loading: se apagará cuando el usuario tome una decisión
       } else {
         Alert.alert(
           'Producto no encontrado',
@@ -184,16 +178,13 @@ export default function ScannerScreen() {
     setLoading(false);
   };
 
-  // ====================================================
-  // PANTALLA DE PERMISOS DENEGADOS
-  // ====================================================
   if (!permission || !permission.granted) {
     const denegado = permission && !permission.granted && !permission.canAskAgain;
 
     return (
       <View style={styles.center}>
         <View style={styles.permissionIconWrap}>
-          <MaterialCommunityIcons name="camera-off" size={54} color="#F2B35B" />
+          <MaterialCommunityIcons name="camera-off" size={54} color={theme.accent} />
         </View>
         <Text style={styles.title}>Escáner Chef Luna</Text>
         <Text style={styles.permissionText}>
@@ -229,9 +220,6 @@ export default function ScannerScreen() {
     );
   }
 
-  // ====================================================
-  // UI PRINCIPAL
-  // ====================================================
   return (
     <View style={styles.root}>
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
@@ -241,7 +229,7 @@ export default function ScannerScreen() {
             <Text style={styles.headerTitle}>Escáner de productos</Text>
           </View>
           <View style={styles.aiBadge}>
-            <MaterialCommunityIcons name="barcode-scan" size={22} color="#E77924" />
+            <MaterialCommunityIcons name="barcode-scan" size={22} color={theme.accent} />
           </View>
         </View>
 
@@ -258,7 +246,7 @@ export default function ScannerScreen() {
 
           {loading && (
             <View style={styles.loadingOverlay}>
-              <ActivityIndicator size="large" color="#F2B35B" />
+              <ActivityIndicator size="large" color={theme.accent} />
               <Text style={styles.loadingText}>Buscando producto...</Text>
             </View>
           )}
@@ -274,7 +262,6 @@ export default function ScannerScreen() {
             </View>
           </View>
 
-          {/* Botón de linterna flotante */}
           <TouchableOpacity
             onPress={() => {
               void Haptics.selectionAsync();
@@ -285,23 +272,21 @@ export default function ScannerScreen() {
             <MaterialCommunityIcons
               name={torch ? 'flashlight' : 'flashlight-off'}
               size={22}
-              color={torch ? '#1D1410' : '#F2B35B'}
+              color={torch ? theme.primaryText : theme.accent}
             />
           </TouchableOpacity>
         </View>
 
-        {/* Botón de entrada manual */}
         {!producto && (
           <TouchableOpacity
             style={styles.manualButton}
             onPress={() => setManualVisible(true)}
           >
-            <MaterialCommunityIcons name="keyboard-outline" size={18} color="#F2B35B" />
+            <MaterialCommunityIcons name="keyboard-outline" size={18} color={theme.accent} />
             <Text style={styles.manualButtonText}>Ingresar código manualmente</Text>
           </TouchableOpacity>
         )}
 
-        {/* Resultado */}
         {producto && (
           <View style={styles.resultBox}>
             <View style={styles.resultHeaderRow}>
@@ -318,17 +303,22 @@ export default function ScannerScreen() {
                   </Text>
                 )}
               </View>
-              <View style={[styles.countBadge, producto.noCatalogado && { backgroundColor: '#E7A424' }]}>
+              <View
+                style={[
+                  styles.countBadge,
+                  producto.noCatalogado && { backgroundColor: theme.accent },
+                ]}
+              >
                 <MaterialCommunityIcons
                   name={producto.noCatalogado ? 'alert' : 'check'}
                   size={20}
-                  color="#1D1410"
+                  color={theme.primaryText}
                 />
               </View>
             </View>
 
             <TouchableOpacity style={styles.primaryButton} onPress={agregarYVolver}>
-              <MaterialCommunityIcons name="basket-plus" size={20} color="#FFF" />
+              <MaterialCommunityIcons name="basket-plus" size={20} color={theme.primaryText} />
               <Text style={styles.primaryButtonText}>Agregar a mi despensa</Text>
             </TouchableOpacity>
 
@@ -338,7 +328,6 @@ export default function ScannerScreen() {
           </View>
         )}
 
-        {/* Atribución obligatoria a Open Food Facts */}
         <View style={styles.attribution}>
           <Text style={styles.attributionText}>
             Datos de productos por{' '}
@@ -364,9 +353,6 @@ export default function ScannerScreen() {
   );
 }
 
-// ====================================================
-// MODAL DE ENTRADA MANUAL
-// ====================================================
 function ManualModal({
   visible,
   code,
@@ -380,12 +366,15 @@ function ManualModal({
   onClose: () => void;
   onSubmit: () => void;
 }) {
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
           <View style={styles.modalHeader}>
-            <MaterialCommunityIcons name="barcode" size={26} color="#F2B35B" />
+            <MaterialCommunityIcons name="barcode" size={26} color={theme.accent} />
             <Text style={styles.modalTitle}>Código de barras</Text>
           </View>
           <Text style={styles.modalSubtitle}>
@@ -396,7 +385,7 @@ function ManualModal({
             value={code}
             onChangeText={setCode}
             placeholder="Ej. 7501031311309"
-            placeholderTextColor="#7A6558"
+            placeholderTextColor={theme.textMuted}
             keyboardType="number-pad"
             autoFocus
             maxLength={14}
@@ -415,161 +404,161 @@ function ManualModal({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1D1410' },
-  container: { flex: 1, backgroundColor: '#1D1410' },
-  contentContainer: { paddingBottom: 34 },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  eyebrow: { color: '#E77924', fontSize: 11, fontWeight: '800', letterSpacing: 2, marginBottom: 4 },
-  headerTitle: { color: '#FFF3DD', fontSize: 24, fontWeight: '800' },
-  aiBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#2B1E18',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#503528',
-  },
-  cameraCard: {
-    marginHorizontal: 16,
-    borderRadius: 24,
-    overflow: 'hidden',
-    backgroundColor: '#0A0908',
-    position: 'relative',
-    borderWidth: 1,
-    borderColor: '#3A281F',
-  },
-  camera: { width: '100%', height: 430 },
-  cameraGuide: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  corner: { position: 'absolute', width: 42, height: 42, borderColor: '#F2B35B' },
-  cornerTopLeft: { top: 34, left: 30, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 12 },
-  cornerTopRight: { top: 34, right: 30, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 12 },
-  cornerBottomLeft: { bottom: 34, left: 30, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 12 },
-  cornerBottomRight: { bottom: 34, right: 30, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 12 },
-  guideTextBox: {
-    position: 'absolute',
-    bottom: 28,
-    backgroundColor: 'rgba(29,20,16,0.84)',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  guideText: { color: '#FFF3DD', fontWeight: '700', fontSize: 14 },
-  guideSubtext: { color: '#CBB7A8', fontSize: 11, marginTop: 2 },
-  torchButton: {
-    position: 'absolute',
-    top: 14,
-    right: 14,
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(29,20,16,0.85)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#503528',
-  },
-  torchButtonActive: { backgroundColor: '#F2B35B', borderColor: '#F2B35B' },
-  manualButton: {
-    marginHorizontal: 16,
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#503528',
-    backgroundColor: '#271B16',
-  },
-  manualButtonText: { color: '#F2B35B', fontWeight: '800', fontSize: 13 },
-  resultBox: {
-    backgroundColor: '#271B16',
-    marginHorizontal: 16,
-    marginTop: 16,
-    padding: 18,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#3A281F',
-  },
-  resultHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15, gap: 10 },
-  resultEyebrow: { color: '#E77924', fontWeight: '800', letterSpacing: 1.5, fontSize: 10, marginBottom: 4 },
-  resultTitle: { color: '#FFF3DD', fontSize: 20, fontWeight: '800' },
-  resultWarning: { color: '#E7A424', fontSize: 11, marginTop: 6, lineHeight: 16 },
-  countBadge: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#8FB276', alignItems: 'center', justifyContent: 'center' },
-  primaryButton: {
-    minHeight: 58,
-    backgroundColor: '#E77924',
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    gap: 10,
-  },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
-  secondaryButton: {
-    minHeight: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-    borderWidth: 1,
-    borderColor: '#51372C',
-    backgroundColor: '#271B16',
-  },
-  secondaryButtonText: { color: '#E5CBBB', fontWeight: '700' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#1D1410', padding: 30 },
-  permissionIconWrap: {
-    width: 100, height: 100, borderRadius: 50,
-    backgroundColor: '#2B1E18', borderWidth: 1, borderColor: '#503528',
-    alignItems: 'center', justifyContent: 'center', marginBottom: 20,
-  },
-  title: { color: '#FFF3DD', fontSize: 28, fontWeight: '900', marginBottom: 12, textAlign: 'center' },
-  permissionText: { color: '#BFA99A', textAlign: 'center', lineHeight: 21, marginBottom: 24 },
-  loadingOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15,10,8,0.8)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 10,
-  },
-  loadingText: { color: '#FFF3DD', marginTop: 12, fontSize: 16, fontWeight: '700' },
-  attribution: { paddingHorizontal: 20, paddingTop: 24, alignItems: 'center' },
-  attributionText: { color: '#7A6558', fontSize: 11, textAlign: 'center', lineHeight: 16 },
-  attributionLink: { color: '#E77924', textDecorationLine: 'underline' },
-  // Modal
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { width: '100%', backgroundColor: '#271B16', borderRadius: 24, padding: 22, borderWidth: 1, borderColor: '#503528' },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  modalTitle: { color: '#FFF3DD', fontSize: 20, fontWeight: '900' },
-  modalSubtitle: { color: '#BFA99A', fontSize: 13, lineHeight: 19, marginBottom: 16 },
-  modalInput: {
-    backgroundColor: '#1D1410',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#503528',
-    color: '#FFF3DD',
-    fontSize: 18,
-    fontWeight: '700',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    letterSpacing: 2,
-  },
-  modalRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  modalCancel: { flex: 1, paddingVertical: 14, borderRadius: 14, borderWidth: 1, borderColor: '#503528', alignItems: 'center' },
-  modalCancelText: { color: '#E5CBBB', fontWeight: '700' },
-  modalConfirm: { flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: '#E77924', alignItems: 'center' },
-  modalConfirmText: { color: '#FFF', fontWeight: '900' },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: theme.background },
+    container: { flex: 1, backgroundColor: theme.background },
+    contentContainer: { paddingBottom: 34 },
+    header: {
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      paddingBottom: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    eyebrow: { color: theme.accent, fontSize: 11, fontWeight: '800', letterSpacing: 2, marginBottom: 4 },
+    headerTitle: { color: theme.text, fontSize: 24, fontWeight: '800' },
+    aiBadge: {
+      width: 42,
+      height: 42,
+      borderRadius: 14,
+      backgroundColor: theme.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    cameraCard: {
+      marginHorizontal: 16,
+      borderRadius: 24,
+      overflow: 'hidden',
+      backgroundColor: '#0A0908',
+      position: 'relative',
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    camera: { width: '100%', height: 430 },
+    cameraGuide: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+    corner: { position: 'absolute', width: 42, height: 42, borderColor: theme.accent },
+    cornerTopLeft: { top: 34, left: 30, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 12 },
+    cornerTopRight: { top: 34, right: 30, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 12 },
+    cornerBottomLeft: { bottom: 34, left: 30, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 12 },
+    cornerBottomRight: { bottom: 34, right: 30, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 12 },
+    guideTextBox: {
+      position: 'absolute',
+      bottom: 28,
+      backgroundColor: 'rgba(29,20,16,0.84)',
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+      borderRadius: 14,
+      alignItems: 'center',
+    },
+    guideText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+    guideSubtext: { color: 'rgba(255,255,255,0.72)', fontSize: 11, marginTop: 2 },
+    torchButton: {
+      position: 'absolute',
+      top: 14,
+      right: 14,
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: 'rgba(29,20,16,0.85)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    torchButtonActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+    manualButton: {
+      marginHorizontal: 16,
+      marginTop: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingVertical: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      backgroundColor: theme.card,
+    },
+    manualButtonText: { color: theme.accent, fontWeight: '800', fontSize: 13 },
+    resultBox: {
+      backgroundColor: theme.card,
+      marginHorizontal: 16,
+      marginTop: 16,
+      padding: 18,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    resultHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15, gap: 10 },
+    resultEyebrow: { color: theme.accent, fontWeight: '800', letterSpacing: 1.5, fontSize: 10, marginBottom: 4 },
+    resultTitle: { color: theme.text, fontSize: 20, fontWeight: '800' },
+    resultWarning: { color: theme.accent, fontSize: 11, marginTop: 6, lineHeight: 16 },
+    countBadge: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.success, alignItems: 'center', justifyContent: 'center' },
+    primaryButton: {
+      minHeight: 58,
+      backgroundColor: theme.accent,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 18,
+      flexDirection: 'row',
+      gap: 10,
+    },
+    primaryButtonText: { color: theme.primaryText, fontWeight: '900', fontSize: 16 },
+    secondaryButton: {
+      minHeight: 52,
+      borderRadius: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 10,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      backgroundColor: theme.card,
+    },
+    secondaryButtonText: { color: theme.text, fontWeight: '700' },
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background, padding: 30 },
+    permissionIconWrap: {
+      width: 100, height: 100, borderRadius: 50,
+      backgroundColor: theme.iconBg, borderWidth: 1, borderColor: theme.cardBorder,
+      alignItems: 'center', justifyContent: 'center', marginBottom: 20,
+    },
+    title: { color: theme.text, fontSize: 28, fontWeight: '900', marginBottom: 12, textAlign: 'center' },
+    permissionText: { color: theme.textMuted, textAlign: 'center', lineHeight: 21, marginBottom: 24 },
+    loadingOverlay: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: 'rgba(15,10,8,0.8)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      zIndex: 10,
+    },
+    loadingText: { color: '#FFFFFF', marginTop: 12, fontSize: 16, fontWeight: '700' },
+    attribution: { paddingHorizontal: 20, paddingTop: 24, alignItems: 'center' },
+    attributionText: { color: theme.textMuted, fontSize: 11, textAlign: 'center', lineHeight: 16 },
+    attributionLink: { color: theme.accent, textDecorationLine: 'underline' },
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+    modalCard: { width: '100%', backgroundColor: theme.card, borderRadius: 24, padding: 22, borderWidth: 1, borderColor: theme.cardBorder },
+    modalHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+    modalTitle: { color: theme.text, fontSize: 20, fontWeight: '900' },
+    modalSubtitle: { color: theme.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 16 },
+    modalInput: {
+      backgroundColor: theme.inputBg,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      color: theme.text,
+      fontSize: 18,
+      fontWeight: '700',
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      letterSpacing: 2,
+    },
+    modalRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
+    modalCancel: { flex: 1, paddingVertical: 14, borderRadius: 14, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center' },
+    modalCancelText: { color: theme.text, fontWeight: '700' },
+    modalConfirm: { flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: theme.accent, alignItems: 'center' },
+    modalConfirmText: { color: theme.primaryText, fontWeight: '900' },
+  });

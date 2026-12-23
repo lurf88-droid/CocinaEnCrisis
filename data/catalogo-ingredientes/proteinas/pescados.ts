@@ -3,6 +3,37 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 export const PESCADOS: IngredienteCatalogo[] = [
 
+{
+  id: 'pescado_mero',
+  nombre: 'Mero',
+  aliases: ['mero fresco', 'pescado mero', 'mero entero', 'filete de mero'],
+  precioUnitario: 280,
+  unidad: 'kg',
+  precio: { minimo: 220, promedio: 280, maximo: 350, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'proteinas',
+  subcategoria: 'pescados_blancos',
+  basico: false,
+  tags: ['pescado', 'mero', 'blanco', 'firme', 'yucatan', 'tikin-xic'],
+  cocinas: ['mexicana', 'yucateca', 'caribena'],
+  tecnicas: ['asar', 'hornear', 'marinar', 'cocer-al-vapor'],
+  nivel: 'intermedio',
+  familias: ['proteinas', 'pescados', 'blancos'],
+  usos: ['tikin-xic', 'ceviche', 'a-la-veracruzana', 'horneado', 'frito'],
+  roles: ['proteina', 'sabor', 'textura', 'umami'],
+  combinaCon: ['achiote', 'naranja_agria', 'cebolla_morada', 'chile_xcatic', 'epazote'],
+  sustitutos: ['pescado_huachinango', 'pescado_robalo', 'pescado_pargo'],
+  sustitutosEconomicos: ['pescado_tilapia', 'pescado_basa'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2, acido: 0, salado: 3, amargo: 0, umami: 7,
+    picante: 0, ahumado: 1, graso: 3, fresco: 2, aromatico: 1,
+  },
+  sabores: ['marino', 'suave', 'umami'],
+  texturas: ['firme', 'jugosa', 'hojaldrada'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_consumir_en_24_horas_o_congelar',
+  recetasCompatibles: ['tikin-xic'],
+},
 
 {
 id:'tilapia',

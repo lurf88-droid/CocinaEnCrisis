@@ -4,6 +4,42 @@ import { SABOR_BASE } from '@/types/saborBase';
 export const ESPECIAS_INDIVIDUALES: IngredienteCatalogo[] = [
 
 
+// ====================================================
+// 🌶 PIMIENTA GORDA
+// ====================================================
+
+{
+  id: 'pimienta_gorda',
+  nombre: 'Pimienta gorda',
+  aliases: ['pimienta de Jamaica', 'pimienta dulce', 'allspice', 'pimienta gorda entera'],
+  precioUnitario: 350,
+  unidad: 'kg',
+  pesoPorUnidad: 1,
+  precio: { minimo: 250, promedio: 350, maximo: 480, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'especias',
+  subcategoria: 'especias_enteras',
+  basico: false,
+  tags: ['pimienta', 'gorda', 'jamaica', 'especia', 'yucatan', 'recado'],
+  cocinas: ['mexicana', 'yucateca', 'caribena'],
+  tecnicas: ['tostar', 'moler', 'hervir'],
+  nivel: 'basico',
+  familias: ['especias', 'enteras'],
+  usos: ['recados', 'moles', 'guisos', 'caldos', 'conservas'],
+  roles: ['aromatico', 'sabor', 'especiado'],
+  combinaCon: ['clavo', 'canela_rama', 'comino', 'chile_pais'],
+  sustitutos: ['pimienta_negra', 'nuez_moscada'],
+  sustitutosEconomicos: ['pimienta_negra'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 4, acido: 0, salado: 0, amargo: 2, umami: 2,
+    picante: 1, ahumado: 2, graso: 0, fresco: 0, aromatico: 9,
+  },
+  sabores: ['aromatico', 'dulce', 'especiado', 'amaderado'],
+  texturas: ['grano_duro', 'polvo_fino'],
+  temporada: ['todo_el_año'],
+  conservacion: 'lugar_fresco_seco_en_recipiente_hermetico',
+  recetasCompatibles: ['relleno-negro-yucateco'],
+},
 
 
   {

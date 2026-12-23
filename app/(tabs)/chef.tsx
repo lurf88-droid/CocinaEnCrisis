@@ -1,15 +1,13 @@
+// app/(tabs)/chef.tsx
+import { useCallback, useMemo, useState } from 'react';
 import {
-  useMemo,
-  useState,
-} from 'react';
-import {
+  Alert,
   Image,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
-
 import { router } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -17,2289 +15,1120 @@ import { Screen } from '@/components/ui/Screen';
 import { AppText } from '@/components/ui/AppText';
 
 import { ChefDashboard } from '@/components/chef/ChefDashboard';
-import { ChefModeSelector } from '@/components/chef/ChefModeSelector';
 import { ChefRecommendationCard } from '@/components/chef/ChefRecommendationCard';
-
 import { ChefWelcomeCard } from '@/components/chef/ChefWelcomeCard';
+import { MiAcademiaSection } from '@/components/chef/MiAcademiaSection';
+import { AlternativeRecipeCard } from '@/components/home/AlternativeRecipeCard';
+
+import { obtenerMensajeRecetaChef } from '@/utils/chefRecipeMessages';
+import { obtenerMensajeMemoriaChef } from '@/utils/chefMemory';
+import { aplicarPreferenciasAlimenticias } from '@/utils/preferenciasAlimenticias';
 
 import {
-  obtenerMensajeRecetaChef,
-} from '@/utils/chefRecipeMessages';
+  obtenerTecnica,
+  calcularEstadoTecnica,
+  type EstadoTecnica,
+} from '@/data/tecnicas';
 
-import {
-  obtenerMensajeMemoriaChef,
-} from '@/utils/chefMemory';
+import { RECETAS, RECETAS_POR_ID, normalizarIngrediente } from '@/data/recetas';
 
-import {
-  useIngredientes,
-} from '@/context/IngredientesContext';
+import { useIngredientes } from '@/context/IngredientesContext';
+import { useUserPreferences } from '@/context/UserPreferencesContext';
+import { useTheme } from '@/context/ThemeContext';
+import { useCiudad } from '@/hooks/use-ciudad';
 
-import {
-  ChefEngine,
-} from '@/services/chef-engine';
+import { ChefEngine } from '@/services/chef-engine';
+import type { ChefMode } from '@/utils/chefMode';
 
-import type {
-  ChefMode,
-} from '@/utils/chefMode';
-
-import {
-  useCiudad,
-} from '@/hooks/use-ciudad';
-
-
-
-import {
-  KitchenColors,
-  Radius,
-  Spacing,
-} from '@/constants/theme';
-
-
-// ======================================================
-// 👨‍🍳 CHEF LUNA
-// ======================================================
+const MODOS_COMPACTOS: {
+  id: ChefMode;
+  label: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+}[] = [
+  { id: 'crisis', label: 'Crisis', icon: 'fire' },
+  { id: 'ahorro', label: 'Ahorro', icon: 'piggy-bank-outline' },
+  { id: 'rapido', label: 'Rápido', icon: 'clock-fast' },
+  { id: 'antojo', label: 'Antojo', icon: 'heart-outline' },
+];
 
 export default function ChefScreen() {
-
   const {
     ingredientes,
     presupuesto,
     historial,
+    tecnicasUsuario,
+    agregarIngrediente,
   } = useIngredientes();
+  const { buscarRecetas } = useCiudad();
+  const { colors: theme } = useTheme();
+  const { preferences } = useUserPreferences();
+  const styles = useMemo(() => createStyles(theme), [theme]);
 
+  const [modo, setModo] = useState<ChefMode>('crisis');
 
-  const {
-    buscarRecetas,
-  } = useCiudad();
+  const nombreUsuario = preferences.nombreUsuario ?? 'Chef';
 
+  const resultados = useMemo(() => {
+    if (ingredientes.length === 0) return [];
+    const recetas = buscarRecetas(ingredientes, presupuesto);
+    return aplicarPreferenciasAlimenticias(recetas, preferences);
+  }, [ingredientes, presupuesto, buscarRecetas, preferences]);
 
-  const [
-    modo,
-    setModo,
-  ] = useState<ChefMode>(
-    'crisis'
-  );
+  const dashboard = useMemo(() => {
+    return ChefEngine.dashboard({ resultados, presupuesto, modo });
+  }, [resultados, presupuesto, modo]);
 
-
- 
-
-
-
-
-  const [
-    bienvenidaChef,
-    setBienvenidaChef,
-  ] = useState(true);
-
-
-  // ====================================================
-  // 🔎 BUSCAR RECETAS
-  // ====================================================
-
-  const resultados =
-  useMemo(() => {
-
-    if (
-      bienvenidaChef ||
-      ingredientes.length === 0
-    ) {
-      return [];
-    }
-
-    return buscarRecetas(
-      ingredientes,
-      presupuesto
-    );
-
-  }, [
-    bienvenidaChef,
-    ingredientes,
-    presupuesto,
-    buscarRecetas,
-  ]);
-
-  // ====================================================
-  // 🧠 DASHBOARD
-  // ====================================================
-
-  const dashboard =
-    useMemo(() => {
-
-      return ChefEngine.dashboard({
-
-        resultados,
-
-        presupuesto,
-
-        modo,
-
-      });
-
-    }, [
-      resultados,
-      presupuesto,
-      modo,
-    ]);
-
+  const recomendacion = dashboard.recomendacionPrincipal;
 
   const recetaRecomendada =
-    dashboard.mejorReceta;
+    recomendacion?.receta ?? dashboard.mejorReceta;
 
+  const alternativas = dashboard.alternativas ?? [];
+  const desbloqueo = dashboard.desbloqueo ?? null;
+  const razonesChef = dashboard.razonesChef ?? [];
 
-  const compraSugerida =
-    dashboard.desbloqueo
-      ? {
+  const compraSugerida = useMemo(() => {
+    if (!desbloqueo) return null;
+    const d = desbloqueo as unknown as {
+      recetasDesbloqueadas?: number;
+      cantidad?: number;
+    };
+    const cantidad = d.recetasDesbloqueadas ?? d.cantidad ?? 0;
+    return {
+      ingrediente: desbloqueo.ingrediente,
+      cantidad,
+      recetasNuevas: desbloqueo.recetasNuevas,
+      costo: desbloqueo.costo,
+      razon: desbloqueo.razon,
+      mensajeChef: desbloqueo.mensajeChef,
+    };
+  }, [desbloqueo]);
 
-          ingrediente:
-            dashboard
-              .desbloqueo
-              .ingrediente,
+  const mensajeReceta = recetaRecomendada
+    ? obtenerMensajeRecetaChef(recetaRecomendada)
+    : '';
 
-          cantidad:
-            dashboard
-              .desbloqueo
-              .cantidad,
+  const mensajeMemoria = useMemo(
+    () => obtenerMensajeMemoriaChef(historial),
+    [historial],
+  );
 
-          recetasNuevas:
-            dashboard
-              .desbloqueo
-              .recetasNuevas,
+  const recetasListas = dashboard.recetasListas?.length ?? 0;
+  const recetasCrisis = dashboard.recetasCrisis?.length ?? 0;
 
-          costo:
-            dashboard
-              .desbloqueo
-              .costo,
+  const confianza = Math.max(
+    0,
+    Math.min(100, recetaRecomendada?.compatibilidad ?? 0),
+  );
 
-          razon:
-            dashboard
-              .desbloqueo
-              .razon,
+  const irADespensa = useCallback(() => {
+    router.push('/(tabs)/despensa');
+  }, []);
 
-          mensajeChef:
-            dashboard
-              .desbloqueo
-              .mensajeChef,
+  const abrirReceta = useCallback((id: string) => {
+    router.push({ pathname: '/receta/[id]', params: { id } });
+  }, []);
 
-        }
-      : null;
+  const prepararReceta = useCallback(() => {
+    if (!recetaRecomendada) return;
+    router.push({
+      pathname: '/cooking/[id]',
+      params: { id: recetaRecomendada.id, costo: recetaRecomendada.costoTotal },
+    });
+  }, [recetaRecomendada]);
 
+  const abrirOportunidad = useCallback(() => {
+    if (!desbloqueo?.ingrediente) {
+      Alert.alert(
+        'Sin oportunidad',
+        'No hay una compra sugerida en este momento.',
+      );
+      return;
+    }
 
-  const mensajeReceta =
-    recetaRecomendada
-      ? obtenerMensajeRecetaChef(
-          recetaRecomendada
-        )
-      : '';
+    const idObjetivo = desbloqueo.recetasNuevas?.[0];
 
+    agregarIngrediente(desbloqueo.ingrediente);
 
-  const mensajeMemoria =
-    obtenerMensajeMemoriaChef(
-      historial
-    );
+    if (!idObjetivo) {
+      Alert.alert(
+        'Ingrediente agregado',
+        `Se agregó ${desbloqueo.ingrediente} a tu despensa, pero no hay receta desbloqueada asociada.`,
+      );
+      return;
+    }
 
+    let recetaOportunidad =
+      RECETAS_POR_ID.get(idObjetivo) ??
+      resultados.find((r) => r.id === idObjetivo) ??
+      null;
 
-  const recetasListas =
-    dashboard.recetasListas
-      ?.length
-    ?? 0;
+    if (!recetaOportunidad) {
+      const norm = normalizarIngrediente(idObjetivo);
+      recetaOportunidad =
+        resultados.find(
+          (r) => r?.titulo && normalizarIngrediente(r.titulo) === norm,
+        ) ??
+        RECETAS.find((r) => normalizarIngrediente(r.titulo) === norm) ??
+        null;
+    }
 
+    if (!recetaOportunidad) {
+      Alert.alert(
+        'Receta no disponible',
+        `Se agregó ${desbloqueo.ingrediente} a tu despensa, pero no pude abrir la receta desbloqueada.`,
+      );
+      return;
+    }
 
-  const recetasCrisis =
-    dashboard.recetasCrisis
-      ?.length
-    ?? 0;
+    router.push({
+      pathname: '/receta/[id]',
+      params: {
+        id: recetaOportunidad.id,
+        modo: 'oportunidad',
+        ingrediente: desbloqueo.ingrediente,
+      },
+    });
+  }, [desbloqueo, resultados, agregarIngrediente]);
 
-
-  const confianza =
-    recetaRecomendada
-      ?.compatibilidad
-    ?? 0;
-
-
-  // ====================================================
-  // 🎨 UI
-  // ====================================================
+  const estadoVisual = (estado: EstadoTecnica) => {
+    switch (estado) {
+      case 'dominada':
+        return { icon: 'check-circle' as const, color: theme.success };
+      case 'en-progreso':
+        return { icon: 'progress-clock' as const, color: theme.accent };
+      case 'nueva':
+        return { icon: 'creation' as const, color: theme.accent };
+      case 'bloqueada':
+        return { icon: 'lock-outline' as const, color: theme.textMuted };
+    }
+  };
 
   return (
-
     <Screen style={styles.screen}>
-
-
       <ScrollView
-
         showsVerticalScrollIndicator={false}
-
-        contentContainerStyle={
-          styles.container
-        }
-
+        contentContainerStyle={styles.container}
       >
-
-
-        {/* =================================================
-            BIENVENIDA
-        ================================================= */}
-
-
-        {bienvenidaChef ? (
-
-          <View style={styles.welcomeCard}>
-
-
-            <View style={styles.avatarOuter}>
-
-
-              <View style={styles.avatarGlow} />
-
-
+        {/* HERO */}
+        <View style={styles.hero}>
+          <View style={styles.heroTop}>
+            <View style={styles.heroAvatarWrap}>
               <Image
-
-                source={
-                  require(
-                    '@/assets/images/chef-avatar.png'
-                  )
-                }
-
-                style={styles.avatar}
-
+                source={require('@/assets/images/chef-avatar.png')}
+                style={styles.heroAvatar}
               />
-
-
-              <View style={styles.avatarBadge}>
-
-                <MaterialCommunityIcons
-                  name="chef-hat"
-                  size={14}
-                  color="#24140A"
-                />
-
-              </View>
-
-
             </View>
 
-
-            <AppText style={styles.welcomeEyebrow}>
-              TU CHEF PERSONAL
-            </AppText>
-
-
-            <AppText style={styles.title}>
-              Chef Luna
-            </AppText>
-
-
-            <AppText style={styles.greeting}>
-              ¿Qué cocinamos hoy?
-            </AppText>
-
-
-            <AppText style={styles.text}>
-              Voy a revisar tu despensa, tu presupuesto y tus recetas para ayudarte a decidir qué preparar.
-            </AppText>
-
-
-            <View style={styles.welcomeFeatures}>
-
-
-              <WelcomeFeature
-                icon="basket-outline"
-                label="Tu despensa"
-              />
-
-
-              <WelcomeFeature
-                icon="cash"
-                label="Tu presupuesto"
-              />
-
-
-              <WelcomeFeature
-                icon="chef-hat"
-                label="Una decisión"
-              />
-
-
-            </View>
-
-
-            <TouchableOpacity
-
-              activeOpacity={0.86}
-
-              style={styles.enterButton}
-
-              onPress={() => {
-
-                setBienvenidaChef(
-                  false
-                );
-
-              }}
-
-            >
-
-              <MaterialCommunityIcons
-                name="fire"
-                size={20}
-                color="#24140A"
-              />
-
-              <AppText style={styles.enterButtonText}>
-                Entrar con Chef Luna
+            <View style={styles.heroIdentity}>
+              <AppText style={styles.heroEyebrow}>
+                CHEF LUNA · ACADEMIA
               </AppText>
+              <AppText style={styles.heroTitle}>
+                Tu cocina, mi decisión
+              </AppText>
+            </View>
 
-              <MaterialCommunityIcons
-                name="arrow-right"
-                size={18}
-                color="#24140A"
-              />
-
-            </TouchableOpacity>
-
-
+            <View style={styles.heroStatus}>
+              <View style={styles.statusDot} />
+              <AppText style={styles.statusText}>ACTIVA</AppText>
+            </View>
           </View>
 
-        ) : (
+          <AppText style={styles.heroDescription}>
+            Decido qué cocinas y te enseño una técnica nueva en cada receta.
+          </AppText>
 
-          <>
+          <View style={styles.heroStats}>
+            <HeroStat
+              value={`${ingredientes.length}`}
+              label="INGREDIENTES"
+              styles={styles}
+            />
+            <View style={styles.heroDivider} />
+            <HeroStat
+              value={`${recetasListas}`}
+              label="LISTAS"
+              styles={styles}
+            />
+            <View style={styles.heroDivider} />
+            <HeroStat
+              value={`${tecnicasUsuario.aprendidas.length}`}
+              label="TÉCNICAS"
+              styles={styles}
+            />
+          </View>
+        </View>
 
+        {/* SALUDO */}
+        <View style={styles.sectionSpacing}>
+          <ChefWelcomeCard nombre={nombreUsuario} mensaje={mensajeMemoria} />
+        </View>
 
-            {/* =================================================
-                HERO CHEF
-            ================================================= */}
-
-
-            <View style={styles.hero}>
-
-
-              <View style={styles.heroTop}>
-
-
-                <View style={styles.heroAvatarWrap}>
-
-                  <Image
-
-                    source={
-                      require(
-                        '@/assets/images/chef-avatar.png'
-                      )
-                    }
-
-                    style={styles.heroAvatar}
-
-                  />
-
-                </View>
-
-
-                <View style={styles.heroIdentity}>
-
-                  <AppText style={styles.heroEyebrow}>
-                    CHEF LUNA
-                  </AppText>
-
-                  <AppText style={styles.heroTitle}>
-                    Tu cocina, mi decisión
-                  </AppText>
-
-                </View>
-
-
-                <View style={styles.heroStatus}>
-
-                  <View style={styles.statusDot} />
-
-                  <AppText style={styles.statusText}>
-                    ACTIVA
-                  </AppText>
-
-                </View>
-
-
-              </View>
-
-
-              <AppText style={styles.heroDescription}>
-                Dime qué tienes. Yo me encargo de encontrar la mejor salida.
+        {/* MODO PILLS */}
+        {ingredientes.length > 0 && (
+          <View style={styles.modeSection}>
+            <View style={styles.modeHeader}>
+              <AppText style={styles.modeEyebrow}>
+                CÓMO QUIERES QUE DECIDA
               </AppText>
-
-
-              <View style={styles.heroStats}>
-
-
-                <HeroStat
-                  value={`${ingredientes.length}`}
-                  label="INGREDIENTES"
+              <View style={styles.modeBadge}>
+                <MaterialCommunityIcons
+                  name={getModeIcon(modo)}
+                  size={14}
+                  color={theme.accent}
                 />
-
-
-                <View style={styles.heroDivider} />
-
-
-                <HeroStat
-                  value={`${recetasListas}`}
-                  label="LISTAS"
-                />
-
-
-                <View style={styles.heroDivider} />
-
-
-                <HeroStat
-                  value={`${Math.round(confianza)}%`}
-                  label="CONFIANZA"
-                />
-
-
+                <AppText style={styles.modeBadgeText}>
+                  {modo.toUpperCase()}
+                </AppText>
               </View>
-
-
             </View>
 
+            <View style={styles.modePills}>
+              {MODOS_COMPACTOS.map((m) => {
+                const activo = modo === m.id;
+                return (
+                  <TouchableOpacity
+                    key={m.id}
+                    activeOpacity={0.8}
+                    onPress={() => setModo(m.id)}
+                    style={[
+                      styles.modePill,
+                      {
+                        backgroundColor: activo ? theme.accent : theme.card,
+                        borderColor: activo ? theme.accent : theme.cardBorder,
+                      },
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name={m.icon}
+                      size={14}
+                      color={activo ? theme.primaryText : theme.accent}
+                    />
+                    <AppText
+                      style={[
+                        styles.modePillText,
+                        { color: activo ? theme.primaryText : theme.text },
+                      ]}
+                    >
+                      {m.label}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
-            {/* =================================================
-                MEMORIA
-            ================================================= */}
-
-
-            <View style={styles.sectionSpacing}>
-
-              <ChefWelcomeCard
-                mensaje={
-                  mensajeMemoria
-                }
+        {/* EMPTY */}
+        {ingredientes.length === 0 && (
+          <View style={styles.emptyPantry}>
+            <View style={styles.emptyPantryIcon}>
+              <MaterialCommunityIcons
+                name="basket-outline"
+                size={35}
+                color={theme.accent}
               />
-
             </View>
-
-
-            {/* =================================================
-                MODE
-            ================================================= */}
-
-
-            <View style={styles.modeSection}>
-
-
-              <View style={styles.sectionHeader}>
-
-
-                <View>
-
-                  <AppText style={styles.sectionEyebrow}>
-                    CÓMO QUIERES QUE DECIDA
-                  </AppText>
-
-                  <AppText style={styles.sectionTitle}>
-                    Elige el enfoque
-                  </AppText>
-
-                </View>
-
-
-                <View style={styles.modeBadge}>
-
-                  <MaterialCommunityIcons
-                    name={
-                      modo === 'crisis'
-                        ? 'fire'
-                        : modo === 'ahorro'
-                          ? 'piggy-bank-outline'
-                          : modo === 'rapido'
-                            ? 'clock-fast'
-                            : 'heart-outline'
-                    }
-                    size={15}
-                    color="#F2B35B"
-                  />
-
-                  <AppText style={styles.modeBadgeText}>
-                    {modo.toUpperCase()}
-                  </AppText>
-
-                </View>
-
-
-              </View>
-
-
-              <ChefModeSelector
-
-                modo={
-                  modo
-                }
-
-                cambiarModo={
-                  setModo
-                }
-
+            <AppText style={styles.emptyEyebrow}>
+              NECESITO CONOCER TU COCINA
+            </AppText>
+            <AppText style={styles.emptyTitle}>
+              Tu despensa está vacía
+            </AppText>
+            <AppText style={styles.emptyText}>
+              Agrega algunos ingredientes para que Chef Luna pueda decidir qué
+              puedes cocinar.
+            </AppText>
+            <TouchableOpacity
+              activeOpacity={0.86}
+              style={styles.emptyButton}
+              onPress={irADespensa}
+            >
+              <MaterialCommunityIcons
+                name="basket-plus-outline"
+                size={18}
+                color={theme.primaryText}
               />
+              <AppText style={styles.emptyButtonText}>
+                Llenar mi despensa
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        )}
 
-
-            </View>
-
-
-            {/* =================================================
-                ANALIZANDO
-            ================================================= */}
-
-
-
-
-            {/* =================================================
-                EMPTY PANTRY
-            ================================================= */}
-
-
-         {ingredientes.length === 0 && (
-
-              <View style={styles.emptyPantry}>
-
-
-                <View style={styles.emptyPantryIcon}>
-
-                  <MaterialCommunityIcons
-                    name="basket-outline"
-                    size={35}
-                    color="#F2B35B"
-                  />
-
-                </View>
-
-
-                <AppText style={styles.emptyEyebrow}>
-                  NECESITO CONOCER TU COCINA
-                </AppText>
-
-
-                <AppText style={styles.emptyTitle}>
-                  Tu despensa está vacía
-                </AppText>
-
-
-                <AppText style={styles.emptyText}>
-                  Agrega algunos ingredientes para que Chef Luna pueda decidir qué puedes cocinar.
-                </AppText>
-
-
-                <TouchableOpacity
-
-                  activeOpacity={0.86}
-
-                  style={styles.emptyButton}
-
-                  onPress={() =>
-                    router.push(
-                      '/(tabs)/despensa'
-                    )
-                  }
-
-                >
-
-                  <MaterialCommunityIcons
-                    name="basket-plus-outline"
-                    size={18}
-                    color="#24140A"
-                  />
-
-                  <AppText style={styles.emptyButtonText}>
-                    Llenar mi despensa
-                  </AppText>
-
-                </TouchableOpacity>
-
-
-              </View>
-
-            )}
-
-
-            {/* =================================================
-                RESULTADOS
-            ================================================= */}
-
-
-          {ingredientes.length > 0 && (
+        {/* RESULTADOS */}
+        {ingredientes.length > 0 && (
+          <>
+            {recetaRecomendada ? (
               <>
-
-
-                {/* DASHBOARD */}
-
-
-                <View style={styles.dashboardSection}>
-
-
-                  <View style={styles.sectionHeader}>
-
-
-                    <View>
-
+                <View style={styles.recommendationSection}>
+                  <View style={styles.recommendationHeader}>
+                    <View style={styles.flexOne}>
                       <AppText style={styles.sectionEyebrow}>
-                        ANÁLISIS CHEF LUNA
+                        MI ELECCIÓN
                       </AppText>
-
-                      <AppText style={styles.sectionTitle}>
-                        Lo que veo en tu cocina
+                      <AppText style={styles.recommendationTitle}>
+                        {recomendacion?.titulo ??
+                          (modo === 'crisis'
+                            ? 'Chef Luna decidió por ti'
+                            : 'Mi mejor recomendación')}
                       </AppText>
-
                     </View>
-
-
-                    <View style={styles.analysisBadge}>
-
-                      <AppText style={styles.analysisValue}>
-                        {resultados.length}
+                    <View style={styles.confidenceBadge}>
+                      <MaterialCommunityIcons
+                        name="check-decagram-outline"
+                        size={15}
+                        color={theme.accent}
+                      />
+                      <AppText style={styles.confidenceText}>
+                        {Math.round(confianza)}%
                       </AppText>
-
-                      <AppText style={styles.analysisLabel}>
-                        OPCIONES
-                      </AppText>
-
                     </View>
-
-
                   </View>
 
+                  {!!recomendacion?.subtitulo && (
+                    <AppText style={styles.recommendationSubtitle}>
+                      {recomendacion.subtitulo}
+                    </AppText>
+                  )}
 
-                  <ChefDashboard
-                    mensaje={
-                      dashboard.consejo
-                    }
+                  <ChefRecommendationCard
+                    receta={recetaRecomendada}
+                    confianza={confianza}
+                    razones={razonesChef}
+                    mensajeChef={mensajeReceta}
+                    modo={modo}
+                    compraSugerida={compraSugerida}
+                    onCompraSugerida={abrirOportunidad}
+                    onPreparar={prepararReceta}
                   />
 
-
+                  <TouchableOpacity
+                    activeOpacity={0.82}
+                    style={styles.viewRecipeButton}
+                    onPress={() => abrirReceta(recetaRecomendada.id)}
+                  >
+                    <MaterialCommunityIcons
+                      name="book-open-page-variant-outline"
+                      size={18}
+                      color={theme.accent}
+                    />
+                    <AppText style={styles.viewRecipeText}>
+                      Ver receta completa
+                    </AppText>
+                    <MaterialCommunityIcons
+                      name="arrow-right"
+                      size={17}
+                      color={theme.accent}
+                    />
+                  </TouchableOpacity>
                 </View>
 
-
-                {/* RECOMMENDATION */}
-
-
-                {recetaRecomendada ? (
-
-                  <View style={styles.recommendationSection}>
-
-
-                    <View style={styles.recommendationHeader}>
-
-
-                      <View>
-
+                {hasLearningContent(recetaRecomendada) && (
+                  <View style={styles.learningSection}>
+                    <View style={styles.sectionHeader}>
+                      <View style={styles.flexOne}>
                         <AppText style={styles.sectionEyebrow}>
-                          MI ELECCIÓN
+                          MODO APRENDIZAJE
                         </AppText>
-
-                        <AppText style={styles.recommendationTitle}>
-
-                          {
-                            modo === 'crisis'
-                              ? 'Chef Luna decidió por ti'
-                              : 'Mi mejor recomendación'
-                          }
-
+                        <AppText style={styles.sectionTitle}>
+                          Lo que aprenderás hoy
                         </AppText>
-
                       </View>
-
-
-                      <View style={styles.confidenceBadge}>
-
-                        <MaterialCommunityIcons
-                          name="check-decagram-outline"
-                          size={15}
-                          color="#9BC78A"
-                        />
-
-                        <AppText style={styles.confidenceText}>
-                          {Math.round(confianza)}%
-                        </AppText>
-
-                      </View>
-
-
+                      {recetaRecomendada.nivelChef && (
+                        <View style={styles.levelPill}>
+                          <AppText style={styles.levelPillText}>
+                            Nivel {recetaRecomendada.nivelChef}/5
+                          </AppText>
+                        </View>
+                      )}
                     </View>
 
+                    <View style={styles.learningCard}>
+                      {recetaRecomendada.tecnicas &&
+                      recetaRecomendada.tecnicas.length > 0 ? (
+                        recetaRecomendada.tecnicas.map((tecId) => {
+                          const tecnica = obtenerTecnica(tecId);
+                          if (!tecnica) return null;
+                          const estado = calcularEstadoTecnica(
+                            tecId,
+                            tecnicasUsuario.aprendidas,
+                            tecnicasUsuario.enProgreso,
+                          );
+                          const visual = estadoVisual(estado);
+                          const count =
+                            tecnicasUsuario.enProgreso[tecId] ?? 0;
+                          const prereqNombres = tecnica.prerequisitos
+                            .map((p) => obtenerTecnica(p)?.nombre)
+                            .filter(Boolean)
+                            .join(', ');
 
-                    <ChefRecommendationCard
+                          return (
+                            <View key={tecId} style={styles.techniqueRow}>
+                              <MaterialCommunityIcons
+                                name={visual.icon}
+                                size={18}
+                                color={visual.color}
+                              />
+                              <View style={styles.techniqueTextWrap}>
+                                <AppText
+                                  style={[
+                                    styles.techniqueName,
+                                    estado === 'bloqueada' &&
+                                      styles.techniqueNameBlocked,
+                                  ]}
+                                >
+                                  {tecnica.nombre}
+                                </AppText>
+                                {estado === 'dominada' && (
+                                  <AppText style={styles.techniqueStatusDone}>
+                                    Dominada
+                                  </AppText>
+                                )}
+                                {estado === 'en-progreso' && (
+                                  <AppText
+                                    style={styles.techniqueStatusProgress}
+                                  >
+                                    {count}/2 recetas para dominarla
+                                  </AppText>
+                                )}
+                                {estado === 'nueva' && (
+                                  <AppText style={styles.techniqueStatusNew}>
+                                    Nueva para ti
+                                  </AppText>
+                                )}
+                                {estado === 'bloqueada' && (
+                                  <AppText
+                                    style={styles.techniqueStatusBlocked}
+                                  >
+                                    Requiere:{' '}
+                                    {prereqNombres || 'técnicas previas'}
+                                  </AppText>
+                                )}
+                              </View>
+                            </View>
+                          );
+                        })
+                      ) : (
+                        recetaRecomendada.aprendizajes?.map((item, index) => (
+                          <View
+                            key={`aprendizaje-${index}-${item}`}
+                            style={styles.learningRow}
+                          >
+                            <MaterialCommunityIcons
+                              name="check-circle-outline"
+                              size={18}
+                              color={theme.accent}
+                            />
+                            <AppText style={styles.learningText}>
+                              {item}
+                            </AppText>
+                          </View>
+                        ))
+                      )}
 
-                      receta={
-                        recetaRecomendada
-                      }
+                      {(recetaRecomendada.tip ||
+                        recetaRecomendada.trucoChef) && (
+                        <View style={styles.learningTip}>
+                          <MaterialCommunityIcons
+                            name="lightbulb-outline"
+                            size={18}
+                            color={theme.accent}
+                          />
+                          <AppText style={styles.learningTipText}>
+                            {recetaRecomendada.tip ??
+                              recetaRecomendada.trucoChef}
+                          </AppText>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                )}
 
-                      confianza={
-                        confianza
-                      }
+                <MiAcademiaSection tecnicasUsuario={tecnicasUsuario} />
 
-                     razones={
-  dashboard.razonesChef
-}
+                {alternativas.length > 0 && (
+                  <View style={styles.alternativesSection}>
+                    <View style={styles.sectionHeader}>
+                      <View style={styles.flexOne}>
+                        <AppText style={styles.sectionEyebrow}>
+                          OTRAS OPCIONES
+                        </AppText>
+                        <AppText style={styles.sectionTitle}>
+                          Chef Luna también consideró
+                        </AppText>
+                      </View>
+                    </View>
 
-                      mensajeChef={
-                        mensajeReceta
-                      }
-
-                      modo={
-                        modo
-                      }
-
-                      compraSugerida={
-                        compraSugerida
-                      }
-onCompraSugerida={() => {
-  if (!dashboard.desbloqueo) {
-    return;
-  }
-
-  const recetaOportunidad =
-    resultados.find(
-      receta =>
-        receta.titulo ===
-        dashboard.desbloqueo?.recetasNuevas?.[0]
-    );
-
-  if (!recetaOportunidad) {
-    return;
-  }
-
-  router.push({
-    pathname: '/receta/[id]',
-    params: {
-      id: recetaOportunidad.id,
-      modo: 'oportunidad',
-      ingrediente:
-        dashboard.desbloqueo.ingrediente,
-    },
-  });
-}}
-                    onPreparar={() => {
-  router.push({ 
-    pathname: '/cooking/[id]', 
-    params: { id: recetaRecomendada.id, costo: recetaRecomendada.costoTotal } 
-  });
-}}
-
-                    />
-
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.alternativesRow}
+                    >
+                      {alternativas.map((receta) => (
+                        <AlternativeRecipeCard
+                          key={receta.id}
+                          receta={receta}
+                          onPress={() => abrirReceta(receta.id)}
+                        />
+                      ))}
+                    </ScrollView>
 
                     <TouchableOpacity
-
                       activeOpacity={0.82}
-
                       style={styles.viewRecipeButton}
-
-                    onPress={() => {
-  router.push({ pathname: '/receta/[id]', params: { id: recetaRecomendada.id } });
-}}
-
+                      onPress={() => router.push('/(tabs)/explore')}
                     >
-
                       <MaterialCommunityIcons
-                        name="book-open-page-variant-outline"
+                        name="silverware-fork-knife"
                         size={18}
-                        color="#D7A86E"
+                        color={theme.accent}
                       />
-
                       <AppText style={styles.viewRecipeText}>
-                        Ver receta completa
+                        Ver todas las recetas ({resultados.length})
                       </AppText>
-
                       <MaterialCommunityIcons
                         name="arrow-right"
                         size={17}
-                        color="#D7A86E"
+                        color={theme.accent}
                       />
-
                     </TouchableOpacity>
-
-
                   </View>
-
-                ) : (
-
-                  <View style={styles.noResultsCard}>
-
-
-                    <View style={styles.noResultsIcon}>
-
-                      <MaterialCommunityIcons
-                        name="chef-hat"
-                        size={31}
-                        color="#F2B35B"
-                      />
-
-                    </View>
-
-
-                    <AppText style={styles.emptyEyebrow}>
-                      CHEF LUNA SIGUE BUSCANDO
-                    </AppText>
-
-
-                    <AppText style={styles.noResultsTitle}>
-                      Todavía no encuentro una buena opción
-                    </AppText>
-
-
-                    <AppText style={styles.emptyText}>
-                      Prueba agregando uno o dos ingredientes más a tu despensa.
-                    </AppText>
-
-
-                    <TouchableOpacity
-
-                      style={styles.secondaryButton}
-
-                      onPress={() =>
-                        router.push(
-                          '/(tabs)/despensa'
-                        )
-                      }
-
-                    >
-
-                      <MaterialCommunityIcons
-                        name="basket-outline"
-                        size={17}
-                        color="#F2B35B"
-                      />
-
-                      <AppText style={styles.secondaryButtonText}>
-                        Revisar despensa
-                      </AppText>
-
-                    </TouchableOpacity>
-
-
-                  </View>
-
                 )}
-
-
-                {/* =================================================
-                    CRISIS POWER
-                ================================================= */}
-
-
-                {modo === 'crisis' &&
-                  recetasCrisis > 0 && (
-
-                  <View style={styles.crisisFooter}>
-
-
-                    <MaterialCommunityIcons
-                      name="fire"
-                      size={22}
-                      color="#F2B35B"
-                    />
-
-
-                    <View style={styles.crisisFooterContent}>
-
-                      <AppText style={styles.crisisFooterTitle}>
-                        Crisis culinaria resuelta
-                      </AppText>
-
-                      <AppText style={styles.crisisFooterText}>
-                        Encontré {recetasCrisis} {
-                          recetasCrisis === 1
-                            ? 'opción viable'
-                            : 'opciones viables'
-                        }, pero te mostré la que considero mejor para hoy.
-                      </AppText>
-
-                    </View>
-
-
-                  </View>
-
-                )}
-
-
               </>
-
+            ) : (
+              <View style={styles.noResultsCard}>
+                <View style={styles.noResultsIcon}>
+                  <MaterialCommunityIcons
+                    name="chef-hat"
+                    size={31}
+                    color={theme.accent}
+                  />
+                </View>
+                <AppText style={styles.emptyEyebrow}>
+                  CHEF LUNA SIGUE BUSCANDO
+                </AppText>
+                <AppText style={styles.noResultsTitle}>
+                  Todavía no encuentro una buena opción
+                </AppText>
+                <AppText style={styles.emptyText}>
+                  Prueba agregando uno o dos ingredientes más a tu despensa.
+                </AppText>
+                <TouchableOpacity
+                  style={styles.secondaryButton}
+                  onPress={irADespensa}
+                >
+                  <MaterialCommunityIcons
+                    name="basket-outline"
+                    size={17}
+                    color={theme.accent}
+                  />
+                  <AppText style={styles.secondaryButtonText}>
+                    Revisar despensa
+                  </AppText>
+                </TouchableOpacity>
+              </View>
             )}
 
+            <View style={styles.dashboardSection}>
+              <View style={styles.sectionHeader}>
+                <View style={styles.flexOne}>
+                  <AppText style={styles.sectionEyebrow}>
+                    ANÁLISIS CHEF LUNA
+                  </AppText>
+                  <AppText style={styles.sectionTitle}>
+                    Lo que veo en tu cocina
+                  </AppText>
+                </View>
+                <View style={styles.analysisBadge}>
+                  <AppText style={styles.analysisValue}>
+                    {resultados.length}
+                  </AppText>
+                  <AppText style={styles.analysisLabel}>OPCIONES</AppText>
+                </View>
+              </View>
+              <ChefDashboard mensaje={dashboard.consejo} />
+            </View>
 
+            {modo === 'crisis' && recetasCrisis > 0 && (
+              <View style={styles.crisisFooter}>
+                <MaterialCommunityIcons
+                  name="fire"
+                  size={22}
+                  color={theme.accent}
+                />
+                <View style={styles.flexOne}>
+                  <AppText style={styles.crisisFooterTitle}>
+                    Crisis culinaria resuelta
+                  </AppText>
+                  <AppText style={styles.crisisFooterText}>
+                    Encontré {recetasCrisis}{' '}
+                    {recetasCrisis === 1
+                      ? 'opción viable'
+                      : 'opciones viables'}
+                    , pero te mostré la que considero mejor para hoy.
+                  </AppText>
+                </View>
+              </View>
+            )}
           </>
-
         )}
-
-
       </ScrollView>
-
-
     </Screen>
-
   );
-
 }
-
-
-// ======================================================
-// 🍳 WELCOME FEATURE
-// ======================================================
-
-function WelcomeFeature({
-  icon,
-  label,
-}: {
-  icon: React.ComponentProps<
-    typeof MaterialCommunityIcons
-  >['name'];
-  label: string;
-}) {
-
-  return (
-
-    <View style={styles.welcomeFeature}>
-
-      <MaterialCommunityIcons
-        name={icon}
-        size={19}
-        color="#D7A86E"
-      />
-
-      <AppText style={styles.welcomeFeatureText}>
-        {label}
-      </AppText>
-
-    </View>
-
-  );
-
-}
-
-
-// ======================================================
-// 📊 HERO STAT
-// ======================================================
 
 function HeroStat({
   value,
   label,
+  styles,
 }: {
   value: string;
   label: string;
+  styles: ReturnType<typeof createStyles>;
 }) {
-
   return (
-
     <View style={styles.heroStat}>
-
-      <AppText style={styles.heroStatValue}>
-        {value}
-      </AppText>
-
-      <AppText style={styles.heroStatLabel}>
-        {label}
-      </AppText>
-
+      <AppText style={styles.heroStatValue}>{value}</AppText>
+      <AppText style={styles.heroStatLabel}>{label}</AppText>
     </View>
-
   );
-
 }
 
+function getModeIcon(
+  modo: ChefMode,
+): keyof typeof MaterialCommunityIcons.glyphMap {
+  switch (modo) {
+    case 'crisis':
+      return 'fire';
+    case 'ahorro':
+      return 'piggy-bank-outline';
+    case 'rapido':
+      return 'clock-fast';
+    default:
+      return 'heart-outline';
+  }
+}
 
-// ======================================================
-// 🎨 STYLES
-// ======================================================
+function hasLearningContent(receta: {
+  aprendizajes?: string[];
+  tecnicas?: string[];
+  tip?: string;
+  trucoChef?: string;
+  nivelChef?: number;
+}): boolean {
+  return Boolean(
+    (receta.aprendizajes?.length ?? 0) > 0 ||
+      (receta.tecnicas?.length ?? 0) > 0 ||
+      receta.tip ||
+      receta.trucoChef ||
+      receta.nivelChef,
+  );
+}
 
-const styles =
+const createStyles = (theme: any) =>
   StyleSheet.create({
-
-
-    screen: {
-
-      backgroundColor:
-        KitchenColors.background,
-
-    },
-
-
-    container: {
-
-      padding:
-        20,
-
-      paddingBottom:
-        140,
-
-    },
-
-
-    // ==================================================
-    // WELCOME
-    // ==================================================
-
-
-    welcomeCard: {
-
-      marginTop:
-        24,
-
-      backgroundColor:
-        '#211510',
-
-      borderRadius:
-        30,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#704B34',
-
-      padding:
-        27,
-
-      alignItems:
-        'center',
-
-      shadowColor:
-        '#000',
-
-      shadowOpacity:
-        0.38,
-
-      shadowRadius:
-        22,
-
-      shadowOffset: {
-        width: 0,
-        height: 12,
-      },
-
-      elevation:
-        10,
-
-    },
-
-avatarOuter: {
-  width: 170,
-  height: 170,
-  alignItems: 'center',
-  justifyContent: 'center',
-  position: 'relative',
-  marginBottom: 4,
-},
-
-avatarGlow: {
-  position: 'absolute',
-  width: 156,
-  height: 156,
-  borderRadius: 78,
-  backgroundColor: 'rgba(242,179,91,0.10)',
-  borderWidth: 1,
-  borderColor: 'rgba(242,179,91,0.28)',
-},
-
-avatar: {
-  width: 140,
-  height: 140,
-  borderRadius: 70,
-  borderWidth: 3,
-  borderColor: '#F2B35B',
-  resizeMode: 'cover',
-},
-
-    avatarBadge: {
-
-      position:
-        'absolute',
-
-      right:
-        4,
-
-      bottom:
-        12,
-
-      width:
-        38,
-
-      height:
-        38,
-
-      borderRadius:
-        13,
-
-      backgroundColor:
-        '#F2B35B',
-
-      borderWidth:
-        4,
-
-      borderColor:
-        '#211510',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-    },
-
-
-    welcomeEyebrow: {
-
-      color:
-        '#C17D48',
-
-      fontSize:
-        8,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        1.7,
-
-      marginTop:
-        20,
-
-    },
-
-
-    title: {
-
-      fontSize:
-        35,
-
-      fontWeight:
-        '900',
-
-      color:
-        '#FFF3DD',
-
-      marginTop:
-        4,
-
-    },
-
-
-    greeting: {
-
-      marginTop:
-        20,
-
-      fontSize:
-        22,
-
-      fontWeight:
-        '900',
-
-      color:
-        '#F2B35B',
-
-      textAlign:
-        'center',
-
-    },
-
-
-    text: {
-
-      marginTop:
-        16,
-
-      textAlign:
-        'center',
-
-      fontSize:
-        14,
-
-      lineHeight:
-        24,
-paddingHorizontal: 8,
-      color:
-        '#D5BBA3',
-
-    },
-
-
-    welcomeFeatures: {
-
-      width:
-        '100%',
-
-      flexDirection:
-        'row',
-
-      gap:
-        8,
-
-      marginTop:
-        22,
-
-    },
-
-
-    welcomeFeature: {
-
-      flex:
-        1,
-
-      minHeight:
-        66,
-
-      backgroundColor:
-        '#1A110D',
-
-      borderRadius:
-        15,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#3F2B22',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      gap:
-        5,
-
-    },
-
-
-    welcomeFeatureText: {
-
-      color:
-        '#A98A72',
-
-      fontSize:
-        8,
-
-      fontWeight:
-        '900',
-
-      textAlign:
-        'center',
-
-    },
-
-
-    enterButton: {
-
-      width:
-        '100%',
-
-      minHeight:
-        53,
-
-      marginTop:
-        22,
-
-      borderRadius:
-        17,
-
-      backgroundColor:
-        '#F2B35B',
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      gap:
-        8,
-
-    },
-
-
-    enterButtonText: {
-
-      color:
-        '#24140A',
-
-      fontSize:
-        12,
-
-      fontWeight:
-        '900',
-
-    },
-
-
-    // ==================================================
-    // HERO
-    // ==================================================
-
+    screen: { backgroundColor: theme.background },
+    container: { padding: 20, paddingBottom: 140 },
+    flexOne: { flex: 1 },
 
     hero: {
-
-      backgroundColor:
-        '#211510',
-
-      borderRadius:
-        27,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#65452F',
-
-      padding:
-        19,
-
+      backgroundColor: theme.card,
+      borderRadius: 27,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 19,
     },
-
-
-    heroTop: {
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-    },
-
-
+    heroTop: { flexDirection: 'row', alignItems: 'center' },
     heroAvatarWrap: {
-
-      width:
-        54,
-
-      height:
-        54,
-
-      borderRadius:
-        18,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#8A5A35',
-
-      padding:
-        3,
-
-      marginRight:
-        11,
-
+      width: 54,
+      height: 54,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 3,
+      marginRight: 11,
     },
-
-
-    heroAvatar: {
-
-      width:
-        '100%',
-
-      height:
-        '100%',
-
-      borderRadius:
-        14,
-
-    },
-
-
-    heroIdentity: {
-
-      flex:
-        1,
-
-    },
-
-
+    heroAvatar: { width: '100%', height: '100%', borderRadius: 14 },
+    heroIdentity: { flex: 1 },
     heroEyebrow: {
-
-      color:
-        '#C17D48',
-
-      fontSize:
-        8,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        1.5,
-
+      color: theme.accent,
+      fontSize: 8,
+      fontWeight: '900',
+      letterSpacing: 1.5,
     },
-
-
     heroTitle: {
-
-      color:
-        '#FFF3DD',
-
-      fontSize:
-        19,
-
-      fontWeight:
-        '900',
-
-      marginTop:
-        2,
-
+      color: theme.text,
+      fontSize: 19,
+      fontWeight: '900',
+      marginTop: 2,
     },
-
-
     heroStatus: {
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      gap:
-        5,
-
-      backgroundColor:
-        '#1E2A1E',
-
-      borderRadius:
-        999,
-
-      paddingHorizontal:
-        8,
-
-      paddingVertical:
-        6,
-
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: theme.inputBg,
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      paddingVertical: 6,
     },
-
-
     statusDot: {
-
-      width:
-        6,
-
-      height:
-        6,
-
-      borderRadius:
-        99,
-
-      backgroundColor:
-        '#8FB276',
-
+      width: 6,
+      height: 6,
+      borderRadius: 99,
+      backgroundColor: theme.success,
     },
-
-
     statusText: {
-
-      color:
-        '#9BC78A',
-
-      fontSize:
-        6,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        1,
-
+      color: theme.success,
+      fontSize: 6,
+      fontWeight: '900',
+      letterSpacing: 1,
     },
-
-
     heroDescription: {
-
-      color:
-        '#CDB49D',
-
-      fontSize:
-        13,
-
-      lineHeight:
-        20,
-
-      marginTop:
-        15,
-
+      color: theme.textMuted,
+      fontSize: 13,
+      lineHeight: 20,
+      marginTop: 15,
     },
-
-
     heroStats: {
-
-      flexDirection:
-        'row',
-
-      marginTop:
-        17,
-
-      backgroundColor:
-        '#19100C',
-
-      borderRadius:
-        16,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#3B2920',
-
-      paddingVertical:
-        12,
-
+      flexDirection: 'row',
+      marginTop: 17,
+      backgroundColor: theme.inputBg,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      paddingVertical: 12,
     },
-
-
-    heroStat: {
-
-      flex:
-        1,
-
-      alignItems:
-        'center',
-
-    },
-
-
-    heroStatValue: {
-
-      color:
-        '#F2B35B',
-
-      fontSize:
-        15,
-
-      fontWeight:
-        '900',
-
-    },
-
-
+    heroStat: { flex: 1, alignItems: 'center' },
+    heroStatValue: { color: theme.accent, fontSize: 15, fontWeight: '900' },
     heroStatLabel: {
+      color: theme.textMuted,
+      fontSize: 6,
+      fontWeight: '900',
+      letterSpacing: 0.8,
+      marginTop: 2,
+    },
+    heroDivider: { width: 1, backgroundColor: theme.cardBorder },
 
-      color:
-        '#806A59',
-
-      fontSize:
-        6,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        0.8,
-
-      marginTop:
-        2,
-
+    sectionSpacing: { marginTop: 14 },
+    modeSection: { marginTop: 18 },
+    modeHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 10,
+    },
+    modeEyebrow: {
+      color: theme.accent,
+      fontSize: 8,
+      fontWeight: '900',
+      letterSpacing: 1.5,
+    },
+    modeBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: theme.inputBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      borderRadius: 999,
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+    },
+    modeBadgeText: {
+      color: theme.accent,
+      fontSize: 7,
+      fontWeight: '900',
+      letterSpacing: 0.8,
     },
 
-
-    heroDivider: {
-
-      width:
-        1,
-
-      backgroundColor:
-        '#3D2B22',
-
+    modePills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    modePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      borderRadius: 999,
+      borderWidth: 1,
     },
-
-
-    // ==================================================
-    // SECTIONS
-    // ==================================================
-
-
-    sectionSpacing: {
-
-      marginTop:
-        16,
-
-    },
-
-
-    modeSection: {
-
-      marginTop:
-        25,
-
-    },
-
+    modePillText: { fontSize: 12, fontWeight: '900' },
 
     sectionHeader: {
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'flex-end',
-
-      justifyContent:
-        'space-between',
-
-      marginBottom:
-        13,
-
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      marginBottom: 13,
     },
-
-
     sectionEyebrow: {
-
-      color:
-        '#C17D48',
-
-      fontSize:
-        8,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        1.5,
-
+      color: theme.accent,
+      fontSize: 8,
+      fontWeight: '900',
+      letterSpacing: 1.5,
     },
-
-
     sectionTitle: {
-
-      color:
-        '#FFF3DD',
-
-      fontSize:
-        21,
-
-      fontWeight:
-        '900',
-
-      marginTop:
-        3,
-
+      color: theme.text,
+      fontSize: 21,
+      fontWeight: '900',
+      marginTop: 3,
     },
-
-
-    modeBadge: {
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      gap:
-        5,
-
-      backgroundColor:
-        '#342219',
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#64432F',
-
-      borderRadius:
-        999,
-
-      paddingHorizontal:
-        9,
-
-      paddingVertical:
-        6,
-
-    },
-
-
-    modeBadgeText: {
-
-      color:
-        '#F2B35B',
-
-      fontSize:
-        7,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        0.8,
-
-    },
-
-
-    thinkingWrap: {
-
-      marginTop:
-        20,
-
-    },
-
-
-    dashboardSection: {
-
-      marginTop:
-        26,
-
-    },
-
-
+    dashboardSection: { marginTop: 26 },
     analysisBadge: {
-
-      minWidth:
-        48,
-
-      height:
-        42,
-
-      borderRadius:
-        13,
-
-      backgroundColor:
-        '#2B1E16',
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#60422F',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
+      minWidth: 48,
+      height: 42,
+      borderRadius: 13,
+      backgroundColor: theme.inputBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-
-
-    analysisValue: {
-
-      color:
-        '#F2B35B',
-
-      fontSize:
-        14,
-
-      fontWeight:
-        '900',
-
-    },
-
-
+    analysisValue: { color: theme.accent, fontSize: 14, fontWeight: '900' },
     analysisLabel: {
-
-      color:
-        '#806A59',
-
-      fontSize:
-        6,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        0.8,
-
+      color: theme.textMuted,
+      fontSize: 6,
+      fontWeight: '900',
+      letterSpacing: 0.8,
     },
 
-
-    // ==================================================
-    // RECOMMENDATION
-    // ==================================================
-
-
-    recommendationSection: {
-
-      marginTop:
-        27,
-
-    },
-
-
+    recommendationSection: { marginTop: 22 },
     recommendationHeader: {
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'flex-end',
-
-      justifyContent:
-        'space-between',
-
-      marginBottom:
-        13,
-
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      marginBottom: 13,
     },
-
-
     recommendationTitle: {
-
-      color:
-        '#FFF3DD',
-
-      fontSize:
-        22,
-
-      lineHeight:
-        27,
-
-      fontWeight:
-        '900',
-
-      marginTop:
-        3,
-
+      color: theme.text,
+      fontSize: 22,
+      lineHeight: 27,
+      fontWeight: '900',
+      marginTop: 3,
     },
-
-
+    recommendationSubtitle: {
+      color: theme.textMuted,
+      fontSize: 12,
+      lineHeight: 18,
+      marginTop: -8,
+      marginBottom: 14,
+    },
     confidenceBadge: {
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      gap:
-        5,
-
-      backgroundColor:
-        '#1F2B1E',
-
-      borderRadius:
-        999,
-
-      paddingHorizontal:
-        9,
-
-      paddingVertical:
-        7,
-
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      backgroundColor: theme.inputBg,
+      borderRadius: 999,
+      paddingHorizontal: 9,
+      paddingVertical: 7,
     },
-
-
-    confidenceText: {
-
-      color:
-        '#9BC78A',
-
-      fontSize:
-        10,
-
-      fontWeight:
-        '900',
-
-    },
-
-
+    confidenceText: { color: theme.accent, fontSize: 10, fontWeight: '900' },
     viewRecipeButton: {
+      marginTop: 10,
+      minHeight: 46,
+      borderRadius: 15,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      backgroundColor: theme.card,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+    },
+    viewRecipeText: { color: theme.accent, fontSize: 10, fontWeight: '900' },
 
-      marginTop:
-        10,
-
-      minHeight:
-        46,
-
-      borderRadius:
-        15,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#67452F',
-
-      backgroundColor:
-        '#251A14',
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      gap:
-        7,
-
+    learningSection: { marginTop: 27 },
+    levelPill: {
+      backgroundColor: theme.inputBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    levelPillText: { color: theme.accent, fontSize: 9, fontWeight: '900' },
+    learningCard: {
+      backgroundColor: theme.card,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 16,
+      gap: 10,
+    },
+    learningRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    learningText: {
+      flex: 1,
+      color: theme.text,
+      fontSize: 13,
+      lineHeight: 19,
+      fontWeight: '700',
+    },
+    learningTip: {
+      marginTop: 6,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      backgroundColor: theme.inputBg,
+      borderRadius: 14,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    learningTipText: {
+      flex: 1,
+      color: theme.textMuted,
+      fontSize: 12,
+      lineHeight: 18,
+      fontWeight: '700',
     },
 
-
-    viewRecipeText: {
-
-      color:
-        '#D7A86E',
-
-      fontSize:
-        10,
-
-      fontWeight:
-        '900',
-
+    techniqueRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 10,
+      paddingVertical: 4,
+    },
+    techniqueTextWrap: { flex: 1 },
+    techniqueName: { color: theme.text, fontSize: 14, fontWeight: '800' },
+    techniqueNameBlocked: { color: theme.textMuted },
+    techniqueStatusDone: {
+      color: theme.success,
+      fontSize: 11,
+      fontWeight: '700',
+      marginTop: 2,
+    },
+    techniqueStatusProgress: {
+      color: theme.accent,
+      fontSize: 11,
+      fontWeight: '700',
+      marginTop: 2,
+    },
+    techniqueStatusNew: {
+      color: theme.accent,
+      fontSize: 11,
+      fontWeight: '800',
+      marginTop: 2,
+    },
+    techniqueStatusBlocked: {
+      color: theme.textMuted,
+      fontSize: 11,
+      fontWeight: '600',
+      marginTop: 2,
     },
 
-
-    // ==================================================
-    // EMPTY
-    // ==================================================
-
+    alternativesSection: { marginTop: 27 },
+    alternativesRow: { gap: 12, paddingRight: 20, paddingBottom: 10 },
 
     emptyPantry: {
-
-      marginTop:
-        25,
-
-      backgroundColor:
-        '#211712',
-
-      borderRadius:
-        25,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#51372B',
-
-      padding:
-        25,
-
-      alignItems:
-        'center',
-
+      marginTop: 22,
+      backgroundColor: theme.card,
+      borderRadius: 25,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 25,
+      alignItems: 'center',
     },
-
-
     emptyPantryIcon: {
-
-      width:
-        70,
-
-      height:
-        70,
-
-      borderRadius:
-        23,
-
-      backgroundColor:
-        '#352319',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
+      width: 70,
+      height: 70,
+      borderRadius: 23,
+      backgroundColor: theme.inputBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-
-
     emptyEyebrow: {
-
-      color:
-        '#C17D48',
-
-      fontSize:
-        7,
-
-      fontWeight:
-        '900',
-
-      letterSpacing:
-        1.4,
-
-      marginTop:
-        16,
-
+      color: theme.accent,
+      fontSize: 7,
+      fontWeight: '900',
+      letterSpacing: 1.4,
+      marginTop: 16,
     },
-
-
     emptyTitle: {
-
-      color:
-        '#FFF3DD',
-
-      fontSize:
-        21,
-
-      fontWeight:
-        '900',
-
-      textAlign:
-        'center',
-
-      marginTop:
-        5,
-
+      color: theme.text,
+      fontSize: 21,
+      fontWeight: '900',
+      textAlign: 'center',
+      marginTop: 5,
     },
-
-
     emptyText: {
-
-      color:
-        '#A98D76',
-
-      fontSize:
-        12,
-
-      lineHeight:
-        19,
-
-      textAlign:
-        'center',
-
-      marginTop:
-        8,
-
+      color: theme.textMuted,
+      fontSize: 12,
+      lineHeight: 19,
+      textAlign: 'center',
+      marginTop: 8,
     },
-
-
     emptyButton: {
-
-      marginTop:
-        18,
-
-      minHeight:
-        47,
-
-      paddingHorizontal:
-        17,
-
-      borderRadius:
-        15,
-
-      backgroundColor:
-        '#F2B35B',
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      gap:
-        7,
-
+      marginTop: 18,
+      minHeight: 47,
+      paddingHorizontal: 17,
+      borderRadius: 15,
+      backgroundColor: theme.accent,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
     },
-
-
     emptyButtonText: {
-
-      color:
-        '#24140A',
-
-      fontSize:
-        10,
-
-      fontWeight:
-        '900',
-
+      color: theme.primaryText,
+      fontSize: 10,
+      fontWeight: '900',
     },
-
-
     noResultsCard: {
-
-      marginTop:
-        25,
-
-      backgroundColor:
-        '#211712',
-
-      borderRadius:
-        25,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#51372B',
-
-      padding:
-        25,
-
-      alignItems:
-        'center',
-
+      marginTop: 22,
+      backgroundColor: theme.card,
+      borderRadius: 25,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 25,
+      alignItems: 'center',
     },
-
-
     noResultsIcon: {
-
-      width:
-        62,
-
-      height:
-        62,
-
-      borderRadius:
-        20,
-
-      backgroundColor:
-        '#352319',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
+      width: 62,
+      height: 62,
+      borderRadius: 20,
+      backgroundColor: theme.inputBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-
-
     noResultsTitle: {
-
-      color:
-        '#FFF3DD',
-
-      fontSize:
-        19,
-
-      lineHeight:
-        24,
-
-      fontWeight:
-        '900',
-
-      textAlign:
-        'center',
-
-      marginTop:
-        5,
-
+      color: theme.text,
+      fontSize: 19,
+      lineHeight: 24,
+      fontWeight: '900',
+      textAlign: 'center',
+      marginTop: 5,
     },
-
-
     secondaryButton: {
-
-      marginTop:
-        17,
-
-      minHeight:
-        44,
-
-      paddingHorizontal:
-        15,
-
-      borderRadius:
-        14,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#704B34',
-
-      backgroundColor:
-        '#302017',
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      gap:
-        7,
-
+      marginTop: 17,
+      minHeight: 44,
+      paddingHorizontal: 15,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      backgroundColor: theme.inputBg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
     },
-
-
-    secondaryButtonText: {
-
-      color:
-        '#F2B35B',
-
-      fontSize:
-        10,
-
-      fontWeight:
-        '900',
-
-    },
-
-
-    // ==================================================
-    // CRISIS FOOTER
-    // ==================================================
-
+    secondaryButtonText: { color: theme.accent, fontSize: 10, fontWeight: '900' },
 
     crisisFooter: {
-
-      marginTop:
-        20,
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'flex-start',
-
-      gap:
-        10,
-
-      backgroundColor:
-        '#261A13',
-
-      borderRadius:
-        18,
-
-      borderWidth:
-        1,
-
-      borderColor:
-        '#62422F',
-
-      padding:
-        15,
-
+      marginTop: 20,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 10,
+      backgroundColor: theme.card,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 15,
     },
-
-
-    crisisFooterContent: {
-
-      flex:
-        1,
-
-    },
-
-
-    crisisFooterTitle: {
-
-      color:
-        '#F1DCC7',
-
-      fontSize:
-        12,
-
-      fontWeight:
-        '900',
-
-    },
-
-
+    crisisFooterTitle: { color: theme.text, fontSize: 12, fontWeight: '900' },
     crisisFooterText: {
-
-      color:
-        '#9D806B',
-
-      fontSize:
-        10,
-
-      lineHeight:
-        16,
-
-      marginTop:
-        3,
-
+      color: theme.textMuted,
+      fontSize: 10,
+      lineHeight: 16,
+      marginTop: 3,
     },
-
   });

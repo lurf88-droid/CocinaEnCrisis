@@ -1,8 +1,9 @@
+import { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
-
 import { Spacing } from '@/constants/theme';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 
 const mensajes = [
   'Hoy es un buen día para cocinar algo rico.',
@@ -12,49 +13,41 @@ const mensajes = [
   'Bienvenido de nuevo a tu cocina.',
 ];
 
-const mensaje =
-  mensajes[new Date().getDate() % mensajes.length];
+const mensaje = mensajes[new Date().getDate() % mensajes.length];
 
 export function DailyGreeting() {
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
   return (
     <View style={styles.container}>
-      <AppText style={styles.day}>
-        ☀ Buenos días, Fernando
-      </AppText>
-
-      <AppText style={styles.title}>
-        🏡 Mi Cocina
-      </AppText>
-
-      <AppText style={styles.subtitle}>
-        {mensaje}
-      </AppText>
+      <AppText style={styles.day}>☀ Buenos días, Fernando</AppText>
+      <AppText style={styles.title}>🏡 Mi Cocina</AppText>
+      <AppText style={styles.subtitle}>{mensaje}</AppText>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: Spacing.xl,
-  },
-
-  day: {
-    color: '#D7A86E',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-
-  title: {
-    color: '#FFF9F0',
-    fontSize: 34,
-    fontWeight: '900',
-    marginTop: 6,
-  },
-
-  subtitle: {
-    color: '#BFA98B',
-    marginTop: 8,
-    lineHeight: 24,
-    fontSize: 16,
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      marginBottom: Spacing.xl,
+    },
+    day: {
+      color: theme.accent,
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    title: {
+      color: theme.text,
+      fontSize: 34,
+      fontWeight: '900',
+      marginTop: 6,
+    },
+    subtitle: {
+      color: theme.textMuted,
+      marginTop: 8,
+      lineHeight: 24,
+      fontSize: 16,
+    },
+  });

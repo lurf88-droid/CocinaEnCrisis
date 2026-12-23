@@ -489,5 +489,39 @@ export const VINOS: IngredienteCatalogo[] = [
  }
 
 },
+// ====================================================
+// 🍺 CERVEZA CLARA
+// ====================================================
 
+{
+  id: 'cerveza_clara',
+  nombre: 'Cerveza clara',
+  aliases: ['cerveza', 'cerveza rubia', 'cerveza lager', 'chela'],
+  precioUnitario: 40,
+  unidad: 'litro',
+  precio: { minimo: 30, promedio: 40, maximo: 55, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'bebidas',
+  subcategoria: 'alcoholicas',
+  basico: false,
+  tags: ['cerveza', 'clara', 'lager', 'yucatan', 'tikin-xic', 'cocina'],
+  cocinas: ['mexicana', 'yucateca', 'internacional'],
+  tecnicas: ['marinar', 'bañar', 'cocer'],
+  nivel: 'basico',
+  familias: ['bebidas', 'alcoholicas', 'fermentadas'],
+  usos: ['tikin-xic', 'cochinita-pibil', 'marinados', 'guisos'],
+  roles: ['acido', 'aromatico', 'liquido', 'sabor'],
+  combinaCon: ['achiote', 'naranja_agria', 'orégano', 'pescado_mero'],
+  sustitutos: ['caldo_pescado', 'agua', 'vino_blanco'],
+  sustitutosEconomicos: ['agua'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2, acido: 3, salado: 1, amargo: 3, umami: 2,
+    picante: 0, ahumado: 0, graso: 0, fresco: 3, aromatico: 3,
+  },
+  sabores: ['ligeramente_amargo', 'fermentado', 'fresco'],
+  texturas: ['liquida'],
+  temporada: ['todo_el_año'],
+  conservacion: 'lugar_fresco_seco',
+  recetasCompatibles: ['tikin-xic'],
+},
 ];

@@ -9,4 +9,5 @@ export const STORAGE_KEYS = {
   ULTIMA_COMPRA: '@cocina_ultima_compra',
 
   COMPRADOS: '@cocina_comprados',
-};
+    TECNICAS_USUARIO: 'tecnicas_usuario',  
+} as const;

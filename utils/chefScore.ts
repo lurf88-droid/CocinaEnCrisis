@@ -69,27 +69,14 @@ const PESOS_MODO:
     // 🔥 RESUÉLVEME LA COMIDA
     // ==================================================
 
-    crisis: {
-
-      compatibilidad:
-        1.45,
-
-      compra:
-        1.05,
-
-      tiempo:
-        1.05,
-
-      popularidad:
-        0.35,
-
-      faltantes:
-        1.75,
-
-      disponibilidad:
-        1.8,
-
-    },
+  crisis: {
+  compatibilidad: 1.6,
+  compra: 1.0,
+  tiempo: 0.15,      // ← de 1.05 a 0.15 (Crisis no debe priorizar tiempo)
+  popularidad: 0.35,
+  faltantes: 1.75,
+  disponibilidad: 1.85,
+},
 
 
     // ==================================================
@@ -123,16 +110,21 @@ const PESOS_MODO:
     // ⚡ TENGO POCO TIEMPO
     // ==================================================
 
+    // ✅ CAMBIO: se rebajó `disponibilidad` (1.75 → 1.2) para que
+    // cocinar-no-sea-obligatorio gane. Se bajó `compra` (0.7 → 0.4)
+    // para que el bonus de costoCompra=0 no aplaste el criterio de
+    // tiempo. Se subió `tiempo` (2.2 → 2.5) para que el tiempo pese
+    // más que otras señales.
     rapido: {
 
       compatibilidad:
         1,
 
       compra:
-        0.7,
+        0.4,
 
       tiempo:
-        2.2,
+        2.5,
 
       popularidad:
         0.25,
@@ -141,7 +133,7 @@ const PESOS_MODO:
         1.45,
 
       disponibilidad:
-        1.75,
+        1.2,
 
     },
 
@@ -150,25 +142,29 @@ const PESOS_MODO:
     // ❤️ QUIERO ALGO QUE SE ME ANTOJE
     // ==================================================
 
+    // ✅ CAMBIO: se subió `popularidad` (1.7 → 2.2) para que la
+    // popularidad pueda competir de verdad. Se bajó `disponibilidad`
+    // (1.05 → 0.7) y `compra` (0.45 → 0.3) para que "tengo lo
+    // necesario" no aplaste el criterio de antojo.
     antojo: {
 
       compatibilidad:
         1,
 
       compra:
-        0.45,
+        0.3,
 
       tiempo:
         0.5,
 
       popularidad:
-        1.7,
+        2.2,
 
       faltantes:
         0.9,
 
       disponibilidad:
-        1.05,
+        0.7,
 
     },
 
@@ -706,14 +702,7 @@ export function calcularChefScore({
     }
 
 
-    if (
-      puedeCocinar &&
-      tiempoSeguro <= 30
-    ) {
-
-      puntos += 10;
-
-    }
+ 
 
 
     if (
@@ -834,22 +823,26 @@ export function calcularChefScore({
       solución rápida.
     */
 
+    // ✅ CAMBIO: se quitó el requisito `puedeCocinar`.
+    // Si la receta es rápida pero necesita ir por UN
+    // ingrediente, no es justo descartarla. El bonus
+    // de tiempo premia la velocidad, no la falta de compra.
+    // Para que el usuario decida, `faltantes` y
+    // `costoCompra` siguen afectando el score en
+    // otros bloques del cálculo.
     if (
-      puedeCocinar &&
       tiempoSeguro <= 10
     ) {
 
       puntos += 25;
 
     } else if (
-      puedeCocinar &&
       tiempoSeguro <= 15
     ) {
 
       puntos += 18;
 
     } else if (
-      puedeCocinar &&
       tiempoSeguro <= 30
     ) {
 
@@ -931,8 +924,12 @@ export function calcularChefScore({
       realmente puedes preparar merece subir.
     */
 
+    // ✅ CAMBIO: se quitó el requisito `puedeCocinar`.
+    // Si la receta es popular pero necesita 1-2
+    // ingredientes, sigue mereciendo el bonus de
+    // "antojo". El costo de faltantes ya castiga
+    // suficiente en otros bloques.
     if (
-      puedeCocinar &&
       popularidadSegura >= 70
     ) {
 

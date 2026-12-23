@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useMemo } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -6,14 +6,11 @@ import {
   ViewStyle,
 } from 'react-native';
 
-import {
-  KitchenColors,
-  Radius,
-  Spacing,
-} from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 import { AppText } from './AppText';
 
-type AppButtonVariant = 'primary' | 'secondary' | 'ghost'   | 'rustic';
+type AppButtonVariant = 'primary' | 'secondary' | 'ghost' | 'rustic';
 type AppButtonProps = {
   children: ReactNode;
   onPress: () => void;
@@ -22,7 +19,6 @@ type AppButtonProps = {
   disabled?: boolean;
 };
 
-
 export function AppButton({
   children,
   onPress,
@@ -30,6 +26,9 @@ export function AppButton({
   style,
   disabled = false,
 }: AppButtonProps) {
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
   return (
     <Pressable
       onPress={onPress}
@@ -49,8 +48,8 @@ export function AppButton({
         style={[
           styles.text,
           variant === 'secondary' && styles.secondaryText,
-       variant === 'ghost' && styles.ghostText,
-variant === 'rustic' && styles.rusticText,
+          variant === 'ghost' && styles.ghostText,
+          variant === 'rustic' && styles.rusticText,
         ]}
       >
         {children}
@@ -59,94 +58,63 @@ variant === 'rustic' && styles.rusticText,
   );
 }
 
-const styles = StyleSheet.create({
-base: {
-  minHeight: 56,
-  paddingHorizontal: Spacing.xl,
-  borderRadius: Radius.pill,
-
-  alignItems: 'center',
-  justifyContent: 'center',
-
-  overflow: 'hidden',
-},
-
-primary: {
-  backgroundColor: '#8B4A27',
-
-  borderWidth: 1,
-  borderColor: '#D49A55',
-
-  borderRadius: 28,
-
-  minHeight: 58,
-
-  shadowColor: '#160B06',
-
-  shadowOpacity: 0.6,
-
-  shadowRadius: 16,
-
-  shadowOffset: {
-    width: 0,
-    height: 8,
-  },
-
-  elevation: 12,
-},
- secondary: {
-  backgroundColor: KitchenColors.card,
-
-  borderWidth: 1,
-
-  borderColor: KitchenColors.border,
-},
-
-  ghost: {
-    backgroundColor: 'transparent',
-  },
-
-text: {
-   color: '#FFF0D5',
-
-  fontWeight: '900',
-
-  fontSize: 17,
-
-  letterSpacing: 0.8,
-},
- secondaryText: {
-  color: KitchenColors.text,
-},
- ghostText: {
-  color: KitchenColors.primary,
-},
-
-pressed: {
-  opacity: 0.96,
-  transform: [
-    {
-      scale: 0.985,
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    base: {
+      minHeight: 56,
+      paddingHorizontal: Spacing.xl,
+      borderRadius: Radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
     },
-  ],
-},
-rustic:{
- backgroundColor:'#6D472D',
-
-  borderWidth:1,
-borderColor:'#C08A52',
-
-  shadowColor:'#000',
-  shadowOpacity:0.25,
-  shadowRadius:8,
-  shadowOffset:{
-    width:0,
-    height:4,
-  },
-
-  elevation:5,
-},
-rusticText:{
-  color:'#FFF3DD',
-},
-});
+    primary: {
+      backgroundColor: theme.accent,
+      borderWidth: 1,
+      borderColor: theme.accent,
+      borderRadius: 28,
+      minHeight: 58,
+      shadowColor: '#000',
+      shadowOpacity: 0.4,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 8 },
+      elevation: 12,
+    },
+    secondary: {
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+    },
+    rustic: {
+      backgroundColor: theme.accent,
+      borderWidth: 1,
+      borderColor: theme.accent,
+      shadowColor: '#000',
+      shadowOpacity: 0.25,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 5,
+    },
+    text: {
+      color: theme.primaryText,
+      fontWeight: '900',
+      fontSize: 17,
+      letterSpacing: 0.8,
+    },
+    secondaryText: {
+      color: theme.text,
+    },
+    ghostText: {
+      color: theme.accent,
+    },
+    rusticText: {
+      color: theme.primaryText,
+    },
+    pressed: {
+      opacity: 0.96,
+      transform: [{ scale: 0.985 }],
+    },
+  });

@@ -241,8 +241,34 @@ import {
 import {
   CARNITAS_TRADICIONALES,
 } from './recetas/mexicana/carnitas-tradicionales';
+import {
+  PAMBAZO_TINGA,
+} from './recetas/mexicana/pambazo-tinga';
 
-
+import {
+  PAMBAZO_PICADILLO,
+} from './recetas/mexicana/pambazo-picadillo';
+import { BISTEC_MEXICANA } from './recetas/mexicana/bistec-mexicana';
+import { ARROZ_ROJO } from './recetas/mexicana/arroz-rojo';
+import { ALBONDIGAS_CHIPOTLE } from './recetas/mexicana/albondigas-chipotle';
+import { POZOLE_VERDE } from './recetas/mexicana/pozole-verde';
+import { SOPA_LIMA } from './recetas/mexicana/sopa-lima';
+import { PIPIAN_VERDE } from './recetas/mexicana/pipian-verde';
+import { CHILES_RELLENOS_TRADICIONALES } from './recetas/mexicana/chiles-rellenos-tradicionales';
+import { PESCADO_VERACRUZANA } from './recetas/mexicana/pescado-veracruzana';
+import { TLAYUDA_OAXAQUENA } from './recetas/mexicana/tlayuda-oaxaquena';
+import { PESCADO_ZARANDEADO } from './recetas/mexicana/pescado-zarandeado';
+import { SOPA_TARASCA } from './recetas/mexicana/sopa-tarasca';
+import { QUESO_RELLENO_YUCATECO } from './recetas/mexicana/queso-relleno-yucateco';
+import { RELLENO_NEGRO_YUCATECO } from './recetas/mexicana/relleno-negro-yucateco';
+import { TIKIN_XIC } from './recetas/mexicana/tikin-xic';
+import { POC_CHUC } from './recetas/mexicana/poc-chuc';
+import { MUCBIL_POLLO_YUCATECO } from './recetas/mexicana/mucbil-pollo-yucateco';
+import { POLLO_PIBIL } from './recetas/mexicana/pollo-pibil';
+import { FRIJOL_CON_PUERCO_YUCATECO } from './recetas/mexicana/frijol-con-puerco-yucateco';
+import { PANUCHOS } from './recetas/mexicana/panuchos';
+import { CHAMORRO_PIBIL_YUCATECO } from './recetas/mexicana/chamorro-pibil-yucateco';
+import { POLLO_TICULENO } from './recetas/mexicana/pollo-ticuleno';
 // ======================================================
 // 🌶 DESAYUNOS MEXICANOS GENERALES
 // ======================================================
@@ -305,6 +331,15 @@ import {
 import {
   QUICHE_LORRAINE,
 } from './recetas/quiche-lorraine';
+
+import { QUESADILLAS_FRIJOL_SALSA_ROJA } from './recetas/economicas/quesadillas-frijol-salsa-roja';
+import { TACOS_DORADOS_FRIJOL } from './recetas/economicas/tacos-dorados-frijol';
+import { PASTA_ATUN_JITOMATE } from './recetas/economicas/pasta-atun-jitomate';
+import { TORTITAS_ATUN_SALSA_ROJA } from './recetas/economicas/tortitas-atun-salsa-roja';
+import { TACOS_SALCHICHA_PAPAS } from './recetas/economicas/tacos-salchicha-papas';
+import { TOSTADAS_FRIJOL_QUESO } from './recetas/economicas/tostadas-frijol-queso';
+import { SANDWICH_ATUN } from './recetas/economicas/sandwich-atun';
+import { SOPA_CODITOS_VERDURAS } from './recetas/economicas/sopa-coditos-verduras';
 
 //AGUAS//
 import { AGUA_LIMON_CHIA } from './recetas/bebidas/aguas/agua-limon-chia';
@@ -441,7 +476,7 @@ import { PASTA_SALSA_AGUACATE } from './recetas/veganas/pasta-salsa-aguacate';
 import { HAMBURGUESA_GARBANZO } from './recetas/veganas/hamburguesa-garbanzo';
 
 
-//VEGANAS - Batch 2 (Perronas)//
+
 import { BIRRIA_JACKFRUIT } from './recetas/veganas/birria-jackfruit';
 import { POZOLE_VERDE_VEGANO } from './recetas/veganas/pozole-verde-vegano';
 import { COCHINITA_PIBIL_JACKFRUIT } from './recetas/veganas/cochinita-pibil-jackfruit';
@@ -460,6 +495,12 @@ import { PAN_DE_ELOTE } from './recetas/postres/pan-de-elote';
 import { CALABAZA_EN_TACHA } from './recetas/postres/calabaza-en-tacha';
 import { COCADA } from './recetas/postres/cocada';
 import { GALLETAS_AVENA } from './recetas/postres/galletas-avena';
+
+
+
+
+
+
 // ======================================================
 // 📚 RECETARIO CENTRAL
 // ======================================================
@@ -488,6 +529,30 @@ export const RECETAS: Receta[] = [
   COCHINITA_PIBIL,
   CARNITAS_TRADICIONALES,
   BARBACOA_MEXICANA,
+  PAMBAZO_TINGA,
+  PAMBAZO_PICADILLO,
+    BISTEC_MEXICANA,
+  ARROZ_ROJO,
+  ALBONDIGAS_CHIPOTLE,
+  POZOLE_VERDE,
+  SOPA_LIMA,
+    PIPIAN_VERDE,
+  CHILES_RELLENOS_TRADICIONALES,
+    PESCADO_VERACRUZANA,
+  TLAYUDA_OAXAQUENA,
+    PESCADO_ZARANDEADO,
+  SOPA_TARASCA,
+   QUESO_RELLENO_YUCATECO,
+   TIKIN_XIC,
+    RELLENO_NEGRO_YUCATECO,
+      POC_CHUC,
+      MUCBIL_POLLO_YUCATECO,
+        POLLO_PIBIL,
+         FRIJOL_CON_PUERCO_YUCATECO,
+           PANUCHOS,
+  CHAMORRO_PIBIL_YUCATECO,
+ POLLO_TICULENO,
+ 
 
 
   // ====================================================
@@ -587,6 +652,26 @@ export const RECETAS: Receta[] = [
   LASAGNA_CASERA,
   CREMA_CHAMPINONES,
   QUICHE_LORRAINE,
+
+
+    // ====================================================
+  // 💰 ECONÓMICAS / RÁPIDAS
+  // ====================================================
+
+  QUESADILLAS_FRIJOL_SALSA_ROJA,
+  TACOS_DORADOS_FRIJOL,
+  PASTA_ATUN_JITOMATE,
+  TORTITAS_ATUN_SALSA_ROJA,
+  TACOS_SALCHICHA_PAPAS,
+  TOSTADAS_FRIJOL_QUESO,
+  SANDWICH_ATUN,
+  SOPA_CODITOS_VERDURAS,
+
+
+
+
+
+  
 //AGUAS//
 AGUA_LIMON_CHIA,
 AGUA_HORCHATA,
@@ -1013,5 +1098,34 @@ export function formatearPrecio(
         : 2
     )} MXN`
   );
+  } 
+// ======================================================
+// ⏱ FORMATEAR TIEMPO
+// ======================================================
 
+export function formatearTiempo(
+  minutos?: number
+): string {
+
+  if (
+    !minutos ||
+    !Number.isFinite(minutos) ||
+    minutos <= 0
+  ) {
+    return '—';
+  }
+
+  const total = Math.round(minutos);
+  const horas = Math.floor(total / 60);
+  const mins = total % 60;
+
+  if (horas === 0) {
+    return `${mins} min`;
+  }
+
+  if (mins === 0) {
+    return `${horas} h`;
+  }
+
+  return `${horas} h ${mins} min`;
 }

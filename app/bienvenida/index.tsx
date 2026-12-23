@@ -3,34 +3,39 @@ import { Redirect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, View } from 'react-native';
 
-export default function Index() {
+import { useTheme } from '@/context/ThemeContext';
 
-  const [destino, setDestino] =
-    useState<'/intro' | '/(tabs)' | null>(null);
+export default function Index() {
+  const { colors: theme } = useTheme();
+  const [destino, setDestino] = useState<'/intro' | '/(tabs)' | null>(null);
 
   useEffect(() => {
     let activo = true;
 
     const revisarIntro = async () => {
-
       try {
         const introVista = await AsyncStorage.getItem('@cocina_intro_vista');
         if (activo) setDestino(introVista === 'true' ? '/(tabs)' : '/intro');
       } catch {
         if (activo) setDestino('/intro');
       }
-
     };
 
     revisarIntro();
     return () => { activo = false; };
-
   }, []);
 
   if (!destino) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#1D1410', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color="#F2B35B" accessibilityLabel="Abriendo tu cocina" />
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: theme.background,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <ActivityIndicator color={theme.accent} accessibilityLabel="Abriendo tu cocina" />
       </View>
     );
   }

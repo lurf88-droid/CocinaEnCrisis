@@ -116,7 +116,7 @@ aprendizajes:[
 
 ],
 
-
+tecnicas: ['coccion-proteina', 'deshebrar-pollo', 'reduccion-salsa', 'equilibrio-sabores'],
 
 pasos:[
 

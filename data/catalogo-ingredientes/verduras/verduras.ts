@@ -3,6 +3,41 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 
 export const VERDURAS: IngredienteCatalogo[] = [
+  // ====================================================
+// 🍅 JITOMATE ASADO
+// ====================================================
+
+{
+  id: 'jitomate_asado',
+  nombre: 'Jitomate asado',
+  aliases: ['tomate asado', 'jitomate tatemado', 'jitomate para chiltomate'],
+  precioUnitario: 45,
+  unidad: 'kg',
+  precio: { minimo: 30, promedio: 45, maximo: 60, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'verduras',
+  subcategoria: 'frutos',
+  basico: false,
+  tags: ['jitomate', 'asado', 'tatemado', 'yucatan', 'chiltomate', 'mucbil-pollo'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['asar', 'tatemar', 'picar', 'licuar'],
+  nivel: 'basico',
+  familias: ['vegetales', 'frutos', 'asados'],
+  usos: ['chiltomate', 'mucbil-pollo', 'salsas', 'guisos', 'rellenos'],
+  roles: ['sabor', 'acido', 'color', 'umami'],
+  combinaCon: ['cebolla_morada', 'chile_habanero', 'cilantro', 'epazote'],
+  sustitutos: ['jitomate'],
+  sustitutosEconomicos: ['jitomate'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 5, acido: 5, salado: 1, amargo: 1, umami: 4,
+    picante: 0, ahumado: 4, graso: 0, fresco: 3, aromatico: 3,
+  },
+  sabores: ['acido', 'dulce', 'ahumado', 'umami'],
+  texturas: ['suave', 'jugosa', 'ligeramente_carbonizada'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_consumir_en_3_dias',
+  recetasCompatibles: ['mucbil-pollo-yucateco'],
+},
       {
     id: 'hierbabuena',
     nombre: 'Hierbabuena',
@@ -1321,7 +1356,7 @@ aliases:[
 precioUnitario:35,
 
 unidad:'kg',
-
+pesoPorUnidad: 500,
 precio:{
 minimo:20,
 promedio:35,
@@ -2414,7 +2449,7 @@ aliases:[
 precioUnitario:90,
 
 unidad:'kg',
-
+pesoPorUnidad: 150,
 precio:{
 minimo:60,
 promedio:90,
@@ -4675,7 +4710,7 @@ precioUnitario:32,
 
 
 unidad:'kg',
-
+pesoPorUnidad: 300,
 
 precio:{
 
@@ -4996,6 +5031,7 @@ recetasCompatibles:[
   aliases: ['habanero', 'chile habanero fresco'],
   precioUnitario: 100,
   unidad: 'kg',
+  pesoPorUnidad: 10,
   precio: { minimo: 60, promedio: 100, maximo: 160, moneda: 'MXN', actualizado: '2026-08' },
   categoria: 'verduras',
   subcategoria: 'chiles',
@@ -5020,5 +5056,146 @@ recetasCompatibles:[
   temporada: ['todo_el_año'],
   conservacion: 'refrigerado',
   recetasCompatibles: ['cochinita-pibil-jackfruit'],
+},
+{
+  id: 'ajo_asado',
+  nombre: 'Ajo asado',
+  aliases: ['ajo tatemado', 'ajo rostizado', 'dientes de ajo asados'],
+  precioUnitario: 180,
+  unidad: 'kg',
+  pesoPorUnidad: 5,
+  precio: { minimo: 120, promedio: 180, maximo: 250, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'verduras',
+  subcategoria: 'bulbos',
+  basico: false,
+  tags: ['ajo', 'asado', 'tatemado', 'aromatico', 'yucatan'],
+  cocinas: ['mexicana', 'yucateca', 'oaxaquena'],
+  tecnicas: ['asar', 'tatemar', 'moler'],
+  nivel: 'basico',
+  familias: ['vegetales', 'bulbos', 'aromaticos'],
+  usos: ['recados', 'moles', 'salsas', 'guisos', 'adobos'],
+  roles: ['aromatico', 'sabor', 'umami'],
+  combinaCon: ['cebolla_asada', 'chile_pais', 'pimienta_gorda', 'comino'],
+  sustitutos: ['ajo'],
+  sustitutosEconomicos: ['ajo'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 4, acido: 0, salado: 0, amargo: 1, umami: 5,
+    picante: 2, ahumado: 6, graso: 0, fresco: 0, aromatico: 8,
+  },
+  sabores: ['ahumado', 'aromatico', 'dulce', 'umami'],
+  texturas: ['suave', 'pastosa'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_en_recipiente_hermetico',
+  recetasCompatibles: ['relleno-negro-yucateco'],
+},
+
+// ====================================================
+// 🧅 CEBOLLA ASADA
+// ====================================================
+
+{
+  id: 'cebolla_asada',
+  nombre: 'Cebolla asada',
+  aliases: ['cebolla tatemada', 'cebolla rostizada'],
+  precioUnitario: 60,
+  unidad: 'kg',
+  pesoPorUnidad: 150,
+  precio: { minimo: 40, promedio: 60, maximo: 90, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'verduras',
+  subcategoria: 'bulbos',
+  basico: false,
+  tags: ['cebolla', 'asada', 'tatemada', 'aromatico', 'yucatan'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['asar', 'tatemar', 'picar'],
+  nivel: 'basico',
+  familias: ['vegetales', 'bulbos', 'aromaticos'],
+  usos: ['recados', 'salsas', 'guisos', 'rellenos'],
+  roles: ['aromatico', 'sabor', 'dulce'],
+  combinaCon: ['ajo_asado', 'jitomate', 'chile_pais'],
+  sustitutos: ['cebolla_blanca'],
+  sustitutosEconomicos: ['cebolla_blanca'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 6, acido: 1, salado: 0, amargo: 1, umami: 2,
+    picante: 0, ahumado: 5, graso: 0, fresco: 1, aromatico: 7,
+  },
+  sabores: ['dulce', 'ahumado', 'aromatico'],
+  texturas: ['suave', 'jugosa'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_en_recipiente_hermetico',
+  recetasCompatibles: ['relleno-negro-yucateco'],
+},
+
+// ====================================================
+// 🫒 ACEITUNAS VERDES
+// ====================================================
+
+{
+  id: 'aceitunas_verdes',
+  nombre: 'Aceitunas verdes',
+  aliases: ['aceituna verde', 'aceitunas', 'aceituna deshuesada'],
+  precioUnitario: 380,
+  unidad: 'kg',
+  precio: { minimo: 280, promedio: 380, maximo: 500, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'despensa',
+  subcategoria: 'aceitunas',
+  basico: false,
+  tags: ['aceituna', 'verde', 'conserva', 'mediterraneo', 'yucatan'],
+  cocinas: ['mexicana', 'yucateca', 'mediterranea'],
+  tecnicas: ['picar', 'rebanar', 'deshuesar'],
+  nivel: 'basico',
+  familias: ['conservas', 'aceitunas', 'frutos'],
+  usos: ['picadillos', 'salsas', 'rellenos', 'ensaladas', 'antipastos'],
+  roles: ['sabor', 'salado', 'acido', 'umami'],
+  combinaCon: ['alcaparras', 'jitomate', 'cebolla_blanca', 'carne_cerdo_molida'],
+  sustitutos: ['aceitunas_negras'],
+  sustitutosEconomicos: ['alcaparras'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 0, acido: 6, salado: 8, amargo: 2, umami: 6,
+    picante: 0, ahumado: 0, graso: 4, fresco: 0, aromatico: 3,
+  },
+  sabores: ['salado', 'acido', 'umami', 'frutal'],
+  texturas: ['firme', 'carnosa'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_en_salmuera',
+  recetasCompatibles: ['queso-relleno-yucateco'],
+},
+
+// ====================================================
+// 🌿 ALCAPARRAS
+// ====================================================
+
+{
+  id: 'alcaparras',
+  nombre: 'Alcaparras',
+  aliases: ['alcaparra', 'alcaparras en salmuera'],
+  precioUnitario: 450,
+  unidad: 'kg',
+  precio: { minimo: 350, promedio: 450, maximo: 600, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'despensa',
+  subcategoria: 'alcaparras',
+  basico: false,
+  tags: ['alcaparra', 'conserva', 'mediterraneo', 'yucatan', 'salado'],
+  cocinas: ['mexicana', 'yucateca', 'mediterranea'],
+  tecnicas: ['picar', 'escurrir'],
+  nivel: 'basico',
+  familias: ['conservas', 'alcaparras'],
+  usos: ['picadillos', 'salsas', 'rellenos', 'pescados'],
+  roles: ['sabor', 'salado', 'acido', 'aromatico'],
+  combinaCon: ['aceitunas_verdes', 'jitomate', 'cebolla_blanca'],
+  sustitutos: ['aceitunas_verdes'],
+  sustitutosEconomicos: ['aceitunas_verdes'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 0, acido: 7, salado: 9, amargo: 3, umami: 5,
+    picante: 0, ahumado: 0, graso: 1, fresco: 0, aromatico: 4,
+  },
+  sabores: ['salado', 'acido', 'amargo', 'floral'],
+  texturas: ['firme', 'pequeña'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_en_salmuera',
+  recetasCompatibles: ['queso-relleno-yucateco'],
 },
 ];

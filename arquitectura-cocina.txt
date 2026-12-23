@@ -2376,7 +2376,7 @@ const comenzarCocina = () => {
           />
 
           <AppText style={styles.recipeStatValue}>
-            {receta.tiempoMinutos} min
+            {formatearTiempo(receta.tiempoMinutos)}
           </AppText>
 
           <AppText style={styles.recipeStatLabel}>
@@ -7974,7 +7974,7 @@ const comenzarCocina = () => {
           />
 
           <AppText style={styles.recipeStatValue}>
-            {receta.tiempoMinutos} min
+            {formatearTiempo(receta.tiempoMinutos)}
           </AppText>
 
           <AppText style={styles.recipeStatLabel}>

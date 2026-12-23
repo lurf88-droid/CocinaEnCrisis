@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -12,32 +12,42 @@ import { IngredienteItem } from '@/components/recipe/IngredienteItem';
 import { PantryProgressCard } from '@/components/recipe/PantryProgressCard';
 import { RecipeHero } from '@/components/recipe/RecipeHero';
 
-import { KitchenColors, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 
 import { evaluarReceta } from '@/services/recetas.service';
 import { calcularCostoReceta } from '@/services/costos.service';
 import { ChefEngine } from '@/services/chef-engine';
 
-import { RECETAS_POR_ID, formatearPrecio } from '@/data/recetas';
+import { RECETAS_POR_ID, formatearPrecio, formatearTiempo } from '@/data/recetas';
 import { obtenerIngrediente } from '@/data/catalogo-ingredientes';
 
-// 👇 SPLIT: hooks especializados
 import {
   useIngredientesData,
   useIngredientesActions,
 } from '@/context/IngredientesContext';
 import { useCiudad } from '@/hooks/use-ciudad';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 
-// ======================================================
-// 🧩 Sub-componentes memoizados
-// ======================================================
+import {
+  calcularCosteoProfesional,
+  formatearCantidad,
+  porcionesParaSelector,
+} from '@/utils/escalarReceta';
 
+const PORCIONES_MIN = 1;
+const PORCIONES_MAX = 500;
+
+type Styles = ReturnType<typeof createStyles>;
+
+// Sub-componentes memoizados (sin cambios de lógica)
 const CostBreakdown = React.memo(function CostBreakdown({
   desglose,
   costoTotal,
+  styles,
 }: {
   desglose: ReadonlyArray<{ nombre: string; costo: number }>;
   costoTotal: number;
+  styles: Styles;
 }) {
   return (
     <>
@@ -57,18 +67,24 @@ const CostBreakdown = React.memo(function CostBreakdown({
 
 const IngredientsGrid = React.memo(function IngredientsGrid({
   ingredientes,
+  styles,
 }: {
   ingredientes: ReadonlyArray<{ id: string; cantidad: number | string; unidad: string }>;
+  styles: Styles;
 }) {
   return (
     <View style={styles.ingredientsGrid}>
-      {ingredientes.map((item) => {
+      {ingredientes.map((item, index) => {
         const info = obtenerIngrediente(item.id);
+        const cantidadTexto =
+          typeof item.cantidad === 'number'
+            ? formatearCantidad(item.cantidad, item.unidad)
+            : `${item.cantidad} ${item.unidad}`;
         return (
           <IngredienteItem
-            key={item.id}
+            key={`${item.id}-${index}`}
             nombre={info?.nombre ?? item.id}
-            cantidad={`${item.cantidad} ${item.unidad}`}
+            cantidad={cantidadTexto}
           />
         );
       })}
@@ -79,20 +95,27 @@ const IngredientsGrid = React.memo(function IngredientsGrid({
 const MissingIngredientsGrid = React.memo(function MissingIngredientsGrid({
   faltantes,
   recetaIngredientes,
+  styles,
 }: {
   faltantes: ReadonlyArray<string>;
   recetaIngredientes: ReadonlyArray<{ id: string; cantidad: number | string; unidad: string }>;
+  styles: Styles;
 }) {
   return (
     <View style={styles.ingredientsGrid}>
-      {faltantes.map((idFaltante) => {
+      {faltantes.map((idFaltante, index) => {
         const info = obtenerIngrediente(idFaltante);
         const item = recetaIngredientes.find((i) => i.id === idFaltante);
+        const cantidadTexto = item
+          ? typeof item.cantidad === 'number'
+            ? formatearCantidad(item.cantidad, item.unidad)
+            : `${item.cantidad} ${item.unidad}`
+          : '';
         return (
-         <IngredienteItem
-            key={idFaltante}
+          <IngredienteItem
+            key={`${idFaltante}-${index}`}
             nombre={info?.nombre ?? idFaltante}
-            cantidad={item ? `${item.cantidad} ${item.unidad}` : ''}
+            cantidad={cantidadTexto}
           />
         );
       })}
@@ -104,10 +127,12 @@ const ChefReasonsList = React.memo(function ChefReasonsList({
   razones,
   modo,
   ingredienteFaltante,
+  styles,
 }: {
   razones: ReadonlyArray<string>;
   modo?: string;
   ingredienteFaltante?: string;
+  styles: Styles;
 }) {
   return (
     <>
@@ -144,9 +169,34 @@ const ChefReasonsList = React.memo(function ChefReasonsList({
   );
 });
 
-// ======================================================
-// 🌙 Pantalla
-// ======================================================
+const ProRow = React.memo(function ProRow({
+  label,
+  value,
+  highlight,
+  success,
+  styles,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+  success?: boolean;
+  styles: Styles;
+}) {
+  return (
+    <View style={styles.proResultRow}>
+      <AppText style={styles.proResultLabel}>{label}</AppText>
+      <AppText
+        style={[
+          styles.proResultValue,
+          highlight && styles.proResultValueHighlight,
+          success && styles.proResultValueSuccess,
+        ]}
+      >
+        {value}
+      </AppText>
+    </View>
+  );
+});
 
 export default function RecetaDetalleScreen() {
   const { id, modo, ingrediente } = useLocalSearchParams();
@@ -154,22 +204,19 @@ export default function RecetaDetalleScreen() {
   const ingredienteFaltante = Array.isArray(ingrediente) ? ingrediente[0] : ingrediente;
   const modoActual = Array.isArray(modo) ? modo[0] : modo;
 
-  // 👇 SPLIT: solo los datos que necesitamos → re-renderiza solo por estos
   const { ingredientes, favoritos, presupuesto, carrito } = useIngredientesData();
-
-  // 👇 SPLIT: solo acciones → referencias 100% estables (nunca cambian)
   const { toggleFavorito, agregarAlCarrito, agregarCompra } = useIngredientesActions();
 
   const { recetasConCosto, regionId, region } = useCiudad();
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
 
-  // ---- Receta (memoizada) ----
   const recetaId = Array.isArray(id) ? id[0] : id;
   const receta = useMemo(
     () => (recetaId ? RECETAS_POR_ID.get(recetaId) : undefined),
     [recetaId],
   );
 
-  // ---- Costo regional ----
   const recetaConCosto = useMemo(
     () => (receta ? recetasConCosto.find((item) => item.id === receta.id) : undefined),
     [recetasConCosto, receta],
@@ -179,33 +226,93 @@ export default function RecetaDetalleScreen() {
   const costoPorPorcion =
     receta && receta.porciones > 0 ? costoTotal / receta.porciones : 0;
 
-  // ---- 🔥 Cálculo caro, memoizado ----
+  const porcionesBase = receta?.porciones ?? 2;
+  const [porcionesSeleccionadas, setPorcionesSeleccionadas] = useState<number>(porcionesBase);
+
+  useEffect(() => {
+    setPorcionesSeleccionadas(receta?.porciones ?? 2);
+  }, [receta?.id]);
+
+  const opcionesPorciones = useMemo(
+    () => porcionesParaSelector(receta?.porciones ?? 2),
+    [receta?.porciones],
+  );
+
+  const factorPorciones = useMemo(() => {
+    if (!receta || !receta.porciones || receta.porciones <= 0) return 1;
+    return porcionesSeleccionadas / receta.porciones;
+  }, [porcionesSeleccionadas, receta]);
+
+  const redondearCantidad = (valor: number) => Math.round(valor * 1000) / 1000;
+  const redondearDinero = (valor: number) => Math.round(valor * 100) / 100;
+
+  const ingredientesEscalados = useMemo(() => {
+    if (!receta) return [];
+    return receta.ingredientes.map((item) => ({
+      ...item,
+      cantidad: redondearCantidad(item.cantidad * factorPorciones),
+    }));
+  }, [receta, factorPorciones]);
+
+  const costoTotalEscalado = useMemo(
+    () => redondearDinero(costoTotal * factorPorciones),
+    [costoTotal, factorPorciones],
+  );
+
+  const desgloseEscalado = useMemo(() => {
+    if (!recetaConCosto?.desglose) return [];
+    return recetaConCosto.desglose.map((item) => ({
+      ...item,
+      costo: redondearDinero(item.costo * factorPorciones),
+    }));
+  }, [recetaConCosto, factorPorciones]);
+
+  const [modoProfesional, setModoProfesional] = useState(false);
+  const [mermaPorcentaje, setMermaPorcentaje] = useState(15);
+  const [multiplicadorPrecio, setMultiplicadorPrecio] = useState(3);
+
+  const costeoProfesional = useMemo(
+    () =>
+      calcularCosteoProfesional(
+        costoTotal,
+        receta?.porciones ?? 1,
+        porcionesSeleccionadas,
+        { mermaPorcentaje, multiplicadorPrecio },
+      ),
+    [costoTotal, receta?.porciones, porcionesSeleccionadas, mermaPorcentaje, multiplicadorPrecio],
+  );
+
   const resultadoActual = useMemo(() => {
     if (!receta) return null;
     const recetaFull = recetaConCosto ?? calcularCostoReceta(receta, regionId);
     return evaluarReceta(recetaFull, new Set(ingredientes), presupuesto, regionId);
   }, [receta, recetaConCosto, regionId, ingredientes, presupuesto]);
 
+  const resultadoEscalado = useMemo(() => {
+    if (!resultadoActual) return null;
+    return {
+      ...resultadoActual,
+      porciones: porcionesSeleccionadas,
+      costoTotal: costoTotalEscalado,
+      costoPorPorcion,
+    };
+  }, [resultadoActual, porcionesSeleccionadas, costoTotalEscalado, costoPorPorcion]);
+
   const faltantes = useMemo(() => resultadoActual?.faltantes ?? [], [resultadoActual]);
 
   const totalIngredientesClave = resultadoActual?.totalIngredientes ?? 0;
-  const ingredientesDisponibles = Math.max(
-    0,
-    totalIngredientesClave - faltantes.length,
-  );
+  const ingredientesDisponibles = Math.max(0, totalIngredientesClave - faltantes.length);
   const porcentajeDisponible =
     totalIngredientesClave === 0
       ? 100
       : Math.round((ingredientesDisponibles / totalIngredientesClave) * 100);
   const listaParaCocinar = resultadoActual?.puedeCocinar ?? false;
 
-  // ---- Chef ----
   const razonesChef = useMemo(
-    () => (resultadoActual ? ChefEngine.razonesMejorReceta(resultadoActual) : []),
-    [resultadoActual],
+    () => (resultadoEscalado ? ChefEngine.razonesMejorReceta(resultadoEscalado) : []),
+    [resultadoEscalado],
   );
 
-  // ---- Estados derivados ----
   const esFavorito = useMemo(
     () => (receta ? favoritos.includes(receta.id) : false),
     [favoritos, receta],
@@ -215,7 +322,6 @@ export default function RecetaDetalleScreen() {
     [carrito, receta],
   );
 
-  // ---- Handlers estables ----
   const handleToggleFavorito = useCallback(() => {
     if (receta) toggleFavorito(receta.id);
   }, [toggleFavorito, receta]);
@@ -224,7 +330,7 @@ export default function RecetaDetalleScreen() {
     if (!receta) return;
     faltantes.forEach((faltante) => agregarCompra(faltante));
     if (!recetaEnCarrito) agregarAlCarrito(receta.id);
-    router.push('/(tabs)/carrito');
+    router.push('/carrito');
   }, [receta, faltantes, recetaEnCarrito, agregarCompra, agregarAlCarrito]);
 
   const comenzarCocina = useCallback(() => {
@@ -233,7 +339,11 @@ export default function RecetaDetalleScreen() {
     const abrirCocina = () => {
       router.push({
         pathname: '/cooking/[id]',
-        params: { id: receta.id, costo: costoTotal },
+        params: {
+          id: receta.id,
+          costo: costoTotalEscalado,
+          porciones: porcionesSeleccionadas,
+        },
       });
     };
 
@@ -252,15 +362,20 @@ export default function RecetaDetalleScreen() {
         { text: 'Cocinar de todos modos', onPress: abrirCocina },
       ],
     );
-  }, [receta, costoTotal, listaParaCocinar, faltantes]);
+  }, [receta, costoTotalEscalado, porcionesSeleccionadas, listaParaCocinar, faltantes]);
 
-  // ---- Early return DESPUÉS de todos los hooks ----
+  const bajarPorcion = () =>
+    setPorcionesSeleccionadas((prev) => Math.max(PORCIONES_MIN, prev - 1));
+
+  const subirPorcion = () =>
+    setPorcionesSeleccionadas((prev) => Math.min(PORCIONES_MAX, prev + 1));
+
   if (!receta) {
     return (
       <Screen style={styles.container}>
         <View style={styles.notFoundCard}>
           <View style={styles.notFoundIcon}>
-            <MaterialCommunityIcons name="silverware-clean" size={38} color="#F2B35B" />
+            <MaterialCommunityIcons name="silverware-clean" size={38} color={theme.accent} />
           </View>
           <AppText style={styles.notFoundEyebrow}>CHEF LUNA</AppText>
           <AppText style={styles.notFoundTitle}>Receta no encontrada</AppText>
@@ -273,16 +388,12 @@ export default function RecetaDetalleScreen() {
             onPress={() => router.replace('/(tabs)/explore')}
           >
             <AppText style={styles.notFoundButtonText}>Explorar recetas</AppText>
-            <MaterialCommunityIcons name="arrow-right" size={18} color="#24140A" />
+            <MaterialCommunityIcons name="arrow-right" size={18} color={theme.primaryText} />
           </TouchableOpacity>
         </View>
       </Screen>
     );
   }
-
-  // ====================================================
-  // 🎨 UI
-  // ====================================================
 
   return (
     <Screen style={styles.container}>
@@ -291,7 +402,7 @@ export default function RecetaDetalleScreen() {
         descripcion={receta.descripcion}
         imagen={receta.imagen}
         tiempo={receta.tiempoMinutos}
-        porciones={receta.porciones}
+        porciones={porcionesSeleccionadas}
         dificultad={receta.dificultad}
         esFavorito={esFavorito}
         onToggleFavorito={handleToggleFavorito}
@@ -299,23 +410,118 @@ export default function RecetaDetalleScreen() {
         costoPorPorcion={costoPorPorcion}
       />
 
+      {/* AJUSTAR PORCIONES */}
+      <View style={styles.portionsCard}>
+        <View style={styles.portionsLeft}>
+          <View style={styles.portionsIcon}>
+            <MaterialCommunityIcons
+              name="account-group-outline"
+              size={20}
+              color={theme.accent}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText style={styles.portionsEyebrow}>AJUSTAR PORCIONES</AppText>
+            <AppText style={styles.portionsTitle}>
+              Para {porcionesSeleccionadas}{' '}
+              {porcionesSeleccionadas === 1 ? 'persona' : 'personas'}
+            </AppText>
+          </View>
+        </View>
+
+        <View style={styles.portionsControls}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[
+              styles.portionsButton,
+              porcionesSeleccionadas <= PORCIONES_MIN && styles.portionsButtonDisabled,
+            ]}
+            onPress={bajarPorcion}
+            disabled={porcionesSeleccionadas <= PORCIONES_MIN}
+          >
+            <MaterialCommunityIcons name="minus" size={18} color={theme.accent} />
+          </TouchableOpacity>
+
+          <AppText style={styles.portionsValue}>{porcionesSeleccionadas}</AppText>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[
+              styles.portionsButton,
+              porcionesSeleccionadas >= PORCIONES_MAX && styles.portionsButtonDisabled,
+            ]}
+            onPress={subirPorcion}
+            disabled={porcionesSeleccionadas >= PORCIONES_MAX}
+          >
+            <MaterialCommunityIcons name="plus" size={18} color={theme.accent} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* SELECTOR RÁPIDO DE PORCIONES */}
+      <View style={styles.quickPortionsWrap}>
+        {opcionesPorciones.map((p) => {
+          const activo = porcionesSeleccionadas === p;
+          const esBase = p === receta.porciones;
+          return (
+            <TouchableOpacity
+              key={p}
+              activeOpacity={0.8}
+              onPress={() => setPorcionesSeleccionadas(p)}
+              style={[
+                styles.quickPortionPill,
+                {
+                  backgroundColor: activo ? theme.accent : theme.inputBg,
+                  borderColor: activo ? theme.accent : theme.cardBorder,
+                },
+              ]}
+            >
+              <AppText
+                style={[
+                  styles.quickPortionText,
+                  { color: activo ? theme.primaryText : theme.text },
+                ]}
+              >
+                {p}
+              </AppText>
+              {esBase && (
+                <AppText
+                  style={[
+                    styles.quickPortionBase,
+                    { color: activo ? theme.primaryText : theme.textMuted },
+                  ]}
+                >
+                  base
+                </AppText>
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       {/* Stats */}
       <View style={styles.recipeStats}>
         <View style={styles.recipeStat}>
-          <MaterialCommunityIcons name="clock-outline" size={19} color="#D7A86E" />
-          <AppText style={styles.recipeStatValue}>{receta.tiempoMinutos} min</AppText>
+          <MaterialCommunityIcons name="clock-outline" size={19} color={theme.accent} />
+          <AppText style={styles.recipeStatValue}>{formatearTiempo(receta.tiempoMinutos)}</AppText>
           <AppText style={styles.recipeStatLabel}>TIEMPO</AppText>
         </View>
         <View style={styles.recipeStatDivider} />
         <View style={styles.recipeStat}>
-          <MaterialCommunityIcons name="account-group-outline" size={19} color="#D7A86E" />
-          <AppText style={styles.recipeStatValue}>{receta.porciones}</AppText>
+          <MaterialCommunityIcons
+            name="account-group-outline"
+            size={19}
+            color={theme.accent}
+          />
+          <AppText style={styles.recipeStatValue}>{porcionesSeleccionadas}</AppText>
           <AppText style={styles.recipeStatLabel}>PORCIONES</AppText>
         </View>
         <View style={styles.recipeStatDivider} />
         <View style={styles.recipeStat}>
-          <MaterialCommunityIcons name="cash" size={19} color="#8FB276" />
-          <AppText style={styles.recipeStatValueAccent}>{formatearPrecio(costoTotal)}</AppText>
+          <MaterialCommunityIcons name="cash" size={19} color={theme.success} />
+          <AppText style={styles.recipeStatValueAccent}>
+            {formatearPrecio(costoTotalEscalado)}
+          </AppText>
           <AppText style={styles.recipeStatLabel}>VALOR RECETA</AppText>
         </View>
       </View>
@@ -323,28 +529,167 @@ export default function RecetaDetalleScreen() {
       {/* Región */}
       <View style={styles.regionBar}>
         <View style={styles.regionLeft}>
-          <MaterialCommunityIcons name="map-marker-outline" size={17} color="#D7A86E" />
+          <MaterialCommunityIcons name="map-marker-outline" size={17} color={theme.accent} />
           <View>
             <AppText style={styles.regionEyebrow}>COSTO ESTIMADO EN</AppText>
             <AppText style={styles.regionName}>{region.nombre}</AppText>
           </View>
         </View>
         <View style={styles.costPerServing}>
-          <AppText style={styles.costPerServingValue}>{formatearPrecio(costoPorPorcion)}</AppText>
+          <AppText style={styles.costPerServingValue}>
+            {formatearPrecio(costoPorPorcion)}
+          </AppText>
           <AppText style={styles.costPerServingLabel}>POR PORCIÓN</AppText>
         </View>
       </View>
+
+      {/* MODO PROFESIONAL */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => setModoProfesional(!modoProfesional)}
+        style={[
+          styles.proToggle,
+          modoProfesional && styles.proToggleActive,
+        ]}
+      >
+        <MaterialCommunityIcons
+          name="briefcase-outline"
+          size={16}
+          color={theme.accent}
+        />
+        <AppText style={styles.proToggleText}>
+          {modoProfesional ? 'Modo profesional activo' : 'Activar modo profesional'}
+        </AppText>
+        <MaterialCommunityIcons
+          name={modoProfesional ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={theme.accent}
+        />
+      </TouchableOpacity>
+
+      {modoProfesional && (
+        <View style={styles.proContent}>
+          <View style={styles.proRow}>
+            <AppText style={styles.proLabel}>Merma (desperdicio)</AppText>
+            <View style={styles.proOptions}>
+              {[0, 10, 15, 20].map((m) => {
+                const activo = mermaPorcentaje === m;
+                return (
+                  <TouchableOpacity
+                    key={m}
+                    activeOpacity={0.8}
+                    onPress={() => setMermaPorcentaje(m)}
+                    style={[
+                      styles.proOption,
+                      activo && {
+                        backgroundColor: theme.accent,
+                        borderColor: theme.accent,
+                      },
+                    ]}
+                  >
+                    <AppText
+                      style={[
+                        styles.proOptionText,
+                        { color: activo ? theme.primaryText : theme.text },
+                      ]}
+                    >
+                      {m}%
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.proRow}>
+            <AppText style={styles.proLabel}>Multiplicador de precio</AppText>
+            <View style={styles.proOptions}>
+              {[2, 3, 4].map((m) => {
+                const activo = multiplicadorPrecio === m;
+                return (
+                  <TouchableOpacity
+                    key={m}
+                    activeOpacity={0.8}
+                    onPress={() => setMultiplicadorPrecio(m)}
+                    style={[
+                      styles.proOption,
+                      activo && {
+                        backgroundColor: theme.accent,
+                        borderColor: theme.accent,
+                      },
+                    ]}
+                  >
+                    <AppText
+                      style={[
+                        styles.proOptionText,
+                        { color: activo ? theme.primaryText : theme.text },
+                      ]}
+                    >
+                      {m}x
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.proResults}>
+            <ProRow
+              label="Costo total (sin merma)"
+              value={formatearPrecio(costeoProfesional.costoTotal)}
+              styles={styles}
+            />
+            <ProRow
+              label={`Costo con merma (${mermaPorcentaje}%)`}
+              value={formatearPrecio(costeoProfesional.costoConMerma)}
+              styles={styles}
+            />
+            <ProRow
+              label="Costo por porción"
+              value={formatearPrecio(costeoProfesional.costoPorPorcionConMerma)}
+              styles={styles}
+            />
+            <ProRow
+              label={`Precio venta / porción (${multiplicadorPrecio}x)`}
+              value={formatearPrecio(costeoProfesional.precioVentaPorPorcion)}
+              highlight
+              styles={styles}
+            />
+            <ProRow
+              label="Precio venta total"
+              value={formatearPrecio(costeoProfesional.precioVentaTotal)}
+              highlight
+              styles={styles}
+            />
+            <ProRow
+              label="Margen total"
+              value={formatearPrecio(costeoProfesional.margenTotal)}
+              success
+              styles={styles}
+            />
+            <ProRow
+              label="Margen %"
+              value={`${costeoProfesional.margenPorcentaje.toFixed(1)}%`}
+              success
+              styles={styles}
+            />
+          </View>
+        </View>
+      )}
 
       {/* Desglose */}
       <AppCard style={styles.sectionCard}>
         <AppSectionHeader
           title="Desglose de costos"
           iconName="cash-multiple"
-          subtitle="Costo estimado de cada ingrediente"
+          subtitle={`Costo estimado para ${porcionesSeleccionadas} ${
+            porcionesSeleccionadas === 1 ? 'porción' : 'porciones'
+          }`}
         />
         <CostBreakdown
-          desglose={recetaConCosto?.desglose ?? []}
-          costoTotal={costoTotal}
+          desglose={desgloseEscalado}
+          costoTotal={costoTotalEscalado}
+          styles={styles}
         />
       </AppCard>
 
@@ -353,7 +698,7 @@ export default function RecetaDetalleScreen() {
         <View style={styles.chefIntroCard}>
           <View style={styles.chefIntroTop}>
             <View style={styles.chefAvatar}>
-              <MaterialCommunityIcons name="chef-hat" size={27} color="#F2B35B" />
+              <MaterialCommunityIcons name="chef-hat" size={27} color={theme.accent} />
             </View>
             <View style={styles.chefIntroIdentity}>
               <AppText style={styles.chefEyebrow}>CHEF LUNA</AppText>
@@ -378,7 +723,10 @@ export default function RecetaDetalleScreen() {
             </AppText>
           </View>
           <View
-            style={[styles.readinessPercent, listaParaCocinar && styles.readinessPercentReady]}
+            style={[
+              styles.readinessPercent,
+              listaParaCocinar && styles.readinessPercentReady,
+            ]}
           >
             <AppText
               style={[
@@ -412,6 +760,7 @@ export default function RecetaDetalleScreen() {
           razones={razonesChef}
           modo={modoActual}
           ingredienteFaltante={ingredienteFaltante}
+          styles={styles}
         />
       </View>
 
@@ -420,9 +769,11 @@ export default function RecetaDetalleScreen() {
         <AppSectionHeader
           title="Lo que necesitas"
           iconName="basket-outline"
-          subtitle={`${receta.ingredientes.length} ingredientes para esta receta`}
+          subtitle={`${ingredientesEscalados.length} ingredientes para ${porcionesSeleccionadas} ${
+            porcionesSeleccionadas === 1 ? 'porción' : 'porciones'
+          }`}
         />
-        <IngredientsGrid ingredientes={receta.ingredientes} />
+        <IngredientsGrid ingredientes={ingredientesEscalados} styles={styles} />
         <AppButton style={styles.missingAction} onPress={irACompras}>
           {recetaEnCarrito
             ? 'Ver mis compras'
@@ -446,7 +797,8 @@ export default function RecetaDetalleScreen() {
           />
           <MissingIngredientsGrid
             faltantes={faltantes}
-            recetaIngredientes={receta.ingredientes}
+            recetaIngredientes={ingredientesEscalados}
+            styles={styles}
           />
         </AppCard>
       )}
@@ -495,7 +847,11 @@ export default function RecetaDetalleScreen() {
           <View style={styles.tipChef}>
             <View style={styles.tipHeader}>
               <View style={styles.tipIconChef}>
-                <MaterialCommunityIcons name="lightbulb-outline" size={21} color="#F2B35B" />
+                <MaterialCommunityIcons
+                  name="lightbulb-outline"
+                  size={21}
+                  color={theme.accent}
+                />
               </View>
               <View>
                 <AppText style={styles.tipEyebrow}>CONSEJO CHEF LUNA</AppText>
@@ -510,7 +866,11 @@ export default function RecetaDetalleScreen() {
           <View style={styles.tipSave}>
             <View style={styles.tipHeader}>
               <View style={styles.tipIconSave}>
-                <MaterialCommunityIcons name="piggy-bank-outline" size={21} color="#9BC38A" />
+                <MaterialCommunityIcons
+                  name="piggy-bank-outline"
+                  size={21}
+                  color={theme.success}
+                />
               </View>
               <View>
                 <AppText style={styles.tipEyebrowSave}>AHORRO</AppText>
@@ -525,7 +885,11 @@ export default function RecetaDetalleScreen() {
           <View style={styles.tipWarning}>
             <View style={styles.tipHeader}>
               <View style={styles.tipIconWarning}>
-                <MaterialCommunityIcons name="alert-outline" size={21} color="#EFA15F" />
+                <MaterialCommunityIcons
+                  name="alert-outline"
+                  size={21}
+                  color={theme.danger}
+                />
               </View>
               <View>
                 <AppText style={styles.tipEyebrowWarning}>ERROR COMÚN</AppText>
@@ -540,387 +904,163 @@ export default function RecetaDetalleScreen() {
       {/* CTA final */}
       <View style={styles.finalCard}>
         <View style={styles.finalIcon}>
-          <MaterialCommunityIcons name="chef-hat" size={26} color="#F2B35B" />
+          <MaterialCommunityIcons name="chef-hat" size={26} color={theme.accent} />
         </View>
         <AppText style={styles.finalEyebrow}>TODO LISTO</AppText>
         <AppText style={styles.finalTitle}>Ahora sí, vamos a cocinar</AppText>
         <AppText style={styles.finalText}>
           Chef Luna te acompañará paso a paso durante la preparación.
         </AppText>
-        <TouchableOpacity activeOpacity={0.86} style={styles.cookButton} onPress={comenzarCocina}>
-          <MaterialCommunityIcons name="fire" size={20} color="#24140A" />
+        <TouchableOpacity
+          activeOpacity={0.86}
+          style={styles.cookButton}
+          onPress={comenzarCocina}
+        >
+          <MaterialCommunityIcons name="fire" size={20} color={theme.primaryText} />
           <AppText style={styles.cookButtonText}>Empezar a cocinar</AppText>
-          <MaterialCommunityIcons name="arrow-right" size={19} color="#24140A" />
+          <MaterialCommunityIcons
+            name="arrow-right"
+            size={19}
+            color={theme.primaryText}
+          />
         </TouchableOpacity>
       </View>
     </Screen>
   );
 }
 
-// ======================================================
-// 🎨 Estilos
-// ======================================================
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    container: { paddingBottom: 140, backgroundColor: theme.background },
 
-const styles = StyleSheet.create({
-  container: { paddingBottom: 140, backgroundColor: KitchenColors.background },
+    portionsCard: { marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.cardBorder, padding: 14, gap: 12 },
+    portionsLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+    portionsIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.inputBg, alignItems: 'center', justifyContent: 'center' },
+    portionsEyebrow: { color: theme.accent, fontSize: 8, fontWeight: '900', letterSpacing: 1.4 },
+    portionsTitle: { color: theme.text, fontSize: 15, fontWeight: '900', marginTop: 2 },
+    portionsControls: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    portionsButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
+    portionsButtonDisabled: { opacity: 0.4 },
+    portionsValue: { color: theme.accent, fontSize: 18, fontWeight: '900', minWidth: 40, textAlign: 'center' },
 
-  // Stats
-  recipeStats: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#19100C',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#3D2B22',
-    paddingVertical: 14,
-  },
-  recipeStat: { flex: 1, alignItems: 'center', gap: 4 },
-  recipeStatDivider: { width: 1, height: 38, backgroundColor: '#473126' },
-  recipeStatLabel: {
-    color: '#8E735F',
-    fontSize: 7,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-  },
-  recipeStatValue: { color: '#FFF3DD', fontSize: 14, fontWeight: '900' },
-  recipeStatValueAccent: { color: '#F2B35B', fontSize: 14, fontWeight: '900' },
+    quickPortionsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingHorizontal: 2 },
+    quickPortionPill: { minWidth: 46, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 },
+    quickPortionText: { fontSize: 13, fontWeight: '900' },
+    quickPortionBase: { fontSize: 8, fontWeight: '800', letterSpacing: 0.5, marginLeft: 2 },
 
-  // Región
-  regionBar: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#211712',
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: '#443027',
-    padding: 13,
-  },
-  regionLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  regionEyebrow: { color: '#806A59', fontSize: 7, fontWeight: '900', letterSpacing: 1 },
-  regionName: { color: '#E8D3BE', fontSize: 12, fontWeight: '900', marginTop: 1 },
-  costPerServing: { alignItems: 'flex-end' },
-  costPerServingValue: { color: '#8FB276', fontSize: 14, fontWeight: '900' },
-  costPerServingLabel: {
-    color: '#806A59',
-    fontSize: 6,
-    fontWeight: '900',
-    letterSpacing: 1,
-    marginTop: 1,
-  },
+    proToggle: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: theme.cardBorder, backgroundColor: theme.card },
+    proToggleActive: { borderColor: theme.accent, backgroundColor: theme.iconBg },
+    proToggleText: { color: theme.accent, fontSize: 12, fontWeight: '900', letterSpacing: 0.5, flex: 1 },
+    proContent: { marginTop: 12, padding: 16, borderRadius: 18, backgroundColor: theme.inputBg, borderWidth: 1, borderColor: theme.cardBorder, gap: 14 },
+    proRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+    proLabel: { color: theme.text, fontSize: 13, fontWeight: '800', flex: 1 },
+    proOptions: { flexDirection: 'row', gap: 6 },
+    proOption: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: theme.cardBorder, backgroundColor: theme.card },
+    proOptionText: { fontSize: 12, fontWeight: '900' },
+    proResults: { marginTop: 6, paddingTop: 14, borderTopWidth: 1, borderTopColor: theme.divider, gap: 8 },
+    proResultRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+    proResultLabel: { color: theme.textMuted, fontSize: 12, fontWeight: '700', flex: 1, paddingRight: 8 },
+    proResultValue: { color: theme.text, fontSize: 13, fontWeight: '900' },
+    proResultValueHighlight: { color: theme.accent, fontSize: 14 },
+    proResultValueSuccess: { color: theme.success, fontSize: 14 },
 
-  // Desglose
-  breakdownRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#443027',
-    gap: 12,
-  },
-  breakdownLabel: { color: '#E8D3BE', fontSize: 14, flex: 1 },
-  breakdownValue: { color: '#8FB276', fontSize: 14, fontWeight: '900' },
-  breakdownTotalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 18,
-  },
-  breakdownTotalLabel: { color: '#FFF3DD', fontSize: 16, fontWeight: '900' },
-  breakdownTotalValue: { color: '#F2B35B', fontSize: 18, fontWeight: '900' },
+    recipeStats: { marginTop: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.cardBorder, paddingVertical: 14 },
+    recipeStat: { flex: 1, alignItems: 'center', gap: 4 },
+    recipeStatDivider: { width: 1, height: 38, backgroundColor: theme.divider },
+    recipeStatLabel: { color: theme.textMuted, fontSize: 7, fontWeight: '900', letterSpacing: 1.1 },
+    recipeStatValue: { color: theme.text, fontSize: 14, fontWeight: '900' },
+    recipeStatValueAccent: { color: theme.accent, fontSize: 14, fontWeight: '900' },
 
-  // Chef intro
-  chefIntroCard: {
-    marginTop: Spacing.lg,
-    backgroundColor: '#211510',
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#704B34',
-    padding: 20,
-  },
-  chefIntroTop: { flexDirection: 'row', alignItems: 'center' },
-  chefAvatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 17,
-    backgroundColor: '#382319',
-    borderWidth: 1,
-    borderColor: '#8A5A35',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  chefIntroIdentity: { flex: 1 },
-  chefEyebrow: { color: '#C17D48', fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
-  chefIntroTitle: { color: '#FFF3DD', fontSize: 18, fontWeight: '900', marginTop: 2 },
-  chefIntroText: { color: '#D9C1A8', fontSize: 15, lineHeight: 23, marginTop: 16 },
+    regionBar: { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: theme.card, borderRadius: 17, borderWidth: 1, borderColor: theme.cardBorder, padding: 13 },
+    regionLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    regionEyebrow: { color: theme.textMuted, fontSize: 7, fontWeight: '900', letterSpacing: 1 },
+    regionName: { color: theme.text, fontSize: 12, fontWeight: '900', marginTop: 1 },
+    costPerServing: { alignItems: 'flex-end' },
+    costPerServingValue: { color: theme.success, fontSize: 14, fontWeight: '900' },
+    costPerServingLabel: { color: theme.textMuted, fontSize: 6, fontWeight: '900', letterSpacing: 1, marginTop: 1 },
 
-  // Readiness
-  readinessCard: {
-    marginTop: Spacing.lg,
-    backgroundColor: '#2A1B15',
-    borderRadius: 23,
-    borderWidth: 1,
-    borderColor: '#8D5534',
-    padding: 18,
-  },
-  readinessCardReady: { backgroundColor: '#1E2A1E', borderColor: '#587857' },
-  readinessTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  readinessEyebrow: { color: '#C17D48', fontSize: 8, fontWeight: '900', letterSpacing: 1.4 },
-  readinessTitle: { color: '#FFF3DD', fontSize: 19, fontWeight: '900', marginTop: 4 },
-  readinessText: { color: '#B89C84', fontSize: 12, marginTop: 12 },
-  readinessPercent: {
-    minWidth: 57,
-    height: 45,
-    paddingHorizontal: 9,
-    borderRadius: 15,
-    backgroundColor: '#3A2418',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  readinessPercentReady: { backgroundColor: '#314531' },
-  readinessPercentText: { color: '#F2B35B', fontSize: 17, fontWeight: '900' },
-  readinessPercentTextReady: { color: '#A7D597' },
-  readinessTrack: {
-    height: 8,
-    backgroundColor: '#3A2A20',
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginTop: 14,
-  },
-  readinessFill: { height: '100%', backgroundColor: '#8FB276', borderRadius: 999 },
+    breakdownRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.divider, gap: 12 },
+    breakdownLabel: { color: theme.text, fontSize: 14, flex: 1 },
+    breakdownValue: { color: theme.success, fontSize: 14, fontWeight: '900' },
+    breakdownTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 },
+    breakdownTotalLabel: { color: theme.text, fontSize: 16, fontWeight: '900' },
+    breakdownTotalValue: { color: theme.accent, fontSize: 18, fontWeight: '900' },
 
-  // Decision
-  decisionCard: {
-    marginTop: Spacing.lg,
-    backgroundColor: '#251A14',
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#8A5A35',
-    padding: 18,
-  },
-  reasonsList: { gap: 10, marginTop: 14 },
-  reasonItem: { flexDirection: 'row', alignItems: 'flex-start' },
-  reasonDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 99,
-    backgroundColor: '#F2B35B',
-    marginTop: 8,
-    marginRight: 9,
-  },
-  reasonText: { flex: 1, color: '#E9D5BF', fontSize: 14, lineHeight: 21 },
-  opportunityBox: {
-    marginTop: Spacing.md,
-    backgroundColor: '#243322',
-    borderWidth: 1,
-    borderColor: '#668061',
-    borderRadius: Radius.lg,
-    padding: 16,
-  },
-  opportunityEyebrow: {
-    color: '#8FB276',
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-  },
-  opportunityTitle: { color: '#E7F1DE', fontSize: 18, fontWeight: '900', marginTop: 4 },
-  opportunityIngredient: { color: '#B9E59B', fontSize: 20, fontWeight: '900', marginTop: 8 },
-  opportunityText: { color: '#AFC1A5', fontSize: 12, lineHeight: 18, marginTop: 4 },
+    chefIntroCard: { marginTop: Spacing.lg, backgroundColor: theme.card, borderRadius: 24, borderWidth: 1, borderColor: theme.cardBorder, padding: 20 },
+    chefIntroTop: { flexDirection: 'row', alignItems: 'center' },
+    chefAvatar: { width: 50, height: 50, borderRadius: 17, backgroundColor: theme.inputBg, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+    chefIntroIdentity: { flex: 1 },
+    chefEyebrow: { color: theme.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
+    chefIntroTitle: { color: theme.text, fontSize: 18, fontWeight: '900', marginTop: 2 },
+    chefIntroText: { color: theme.textMuted, fontSize: 15, lineHeight: 23, marginTop: 16 },
 
-  // Cards
-  sectionCard: {
-    marginTop: Spacing.lg,
-    backgroundColor: KitchenColors.card,
-    borderColor: KitchenColors.border,
-  },
-  ingredientsGrid: { marginTop: Spacing.md, gap: Spacing.sm },
-  missingCard: {
-    marginTop: Spacing.lg,
-    backgroundColor: '#2B1E18',
-    borderColor: '#A66A3C',
-    borderWidth: 1,
-  },
-  inventoryBox: {
-    marginTop: Spacing.md,
-    backgroundColor: '#3A2418',
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: '#8A5A35',
-  },
-  inventoryTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  inventoryEyebrow: { color: '#C17D48', fontSize: 8, fontWeight: '900', letterSpacing: 1.4 },
-  inventoryPercent: { color: '#F2B35B', fontSize: 18, fontWeight: '900' },
-  inventoryTitle: { color: '#FFF3DD', fontWeight: '900', fontSize: 17, marginTop: 8 },
-  inventoryText: { marginTop: 5, color: '#D6B99C', fontSize: 13, lineHeight: 19 },
+    readinessCard: { marginTop: Spacing.lg, backgroundColor: theme.card, borderRadius: 23, borderWidth: 1, borderColor: theme.cardBorder, padding: 18 },
+    readinessCardReady: { backgroundColor: theme.card, borderColor: theme.success },
+    readinessTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    readinessEyebrow: { color: theme.accent, fontSize: 8, fontWeight: '900', letterSpacing: 1.4 },
+    readinessTitle: { color: theme.text, fontSize: 19, fontWeight: '900', marginTop: 4 },
+    readinessText: { color: theme.textMuted, fontSize: 12, marginTop: 12 },
+    readinessPercent: { minWidth: 57, height: 45, paddingHorizontal: 9, borderRadius: 15, backgroundColor: theme.inputBg, alignItems: 'center', justifyContent: 'center' },
+    readinessPercentReady: { backgroundColor: theme.success + '33' },
+    readinessPercentText: { color: theme.accent, fontSize: 17, fontWeight: '900' },
+    readinessPercentTextReady: { color: theme.success },
+    readinessTrack: { height: 8, backgroundColor: theme.divider, borderRadius: 999, overflow: 'hidden', marginTop: 14 },
+    readinessFill: { height: '100%', backgroundColor: theme.success, borderRadius: 999 },
 
-  // Notas
-  notesSection: { marginTop: 30 },
-  notesHeader: { marginBottom: 15 },
-  sectionEyebrow: { color: '#C17D48', fontSize: 9, fontWeight: '900', letterSpacing: 1.6 },
-  sectionTitle: { color: '#FFF3DD', fontSize: 22, fontWeight: '900', marginTop: 3 },
-  sectionDescription: { color: '#9D826D', fontSize: 12, lineHeight: 19, marginTop: 6 },
-  tipChef: {
-    backgroundColor: '#342219',
-    borderWidth: 1,
-    borderColor: '#8B5C38',
-    borderRadius: 21,
-    padding: 17,
-    marginBottom: 11,
-  },
-  tipSave: {
-    backgroundColor: '#223021',
-    borderWidth: 1,
-    borderColor: '#587356',
-    borderRadius: 21,
-    padding: 17,
-    marginBottom: 11,
-  },
-  tipWarning: {
-    backgroundColor: '#352319',
-    borderWidth: 1,
-    borderColor: '#A86537',
-    borderRadius: 21,
-    padding: 17,
-    marginBottom: 11,
-  },
-  tipHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  tipIconChef: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#4A301E',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tipIconSave: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#30432D',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tipIconWarning: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#4A2E1C',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tipEyebrow: { color: '#D7A86E', fontSize: 7, fontWeight: '900', letterSpacing: 1.3 },
-  tipEyebrowSave: { color: '#8FB276', fontSize: 7, fontWeight: '900', letterSpacing: 1.3 },
-  tipEyebrowWarning: { color: '#E99B5A', fontSize: 7, fontWeight: '900', letterSpacing: 1.3 },
-  tipTitle: { color: '#FFF3DD', fontSize: 15, fontWeight: '900', marginTop: 2 },
-  tipText: { color: '#DCC6AF', fontSize: 14, lineHeight: 21, marginTop: 13 },
+    decisionCard: { marginTop: Spacing.lg, backgroundColor: theme.card, borderRadius: 24, borderWidth: 1, borderColor: theme.cardBorder, padding: 18 },
+    reasonsList: { gap: 10, marginTop: 14 },
+    reasonItem: { flexDirection: 'row', alignItems: 'flex-start' },
+    reasonDot: { width: 7, height: 7, borderRadius: 99, backgroundColor: theme.accent, marginTop: 8, marginRight: 9 },
+    reasonText: { flex: 1, color: theme.text, fontSize: 14, lineHeight: 21 },
+    opportunityBox: { marginTop: Spacing.md, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.success, borderRadius: Radius.lg, padding: 16 },
+    opportunityEyebrow: { color: theme.success, fontSize: 8, fontWeight: '900', letterSpacing: 1.5 },
+    opportunityTitle: { color: theme.text, fontSize: 18, fontWeight: '900', marginTop: 4 },
+    opportunityIngredient: { color: theme.success, fontSize: 20, fontWeight: '900', marginTop: 8 },
+    opportunityText: { color: theme.textMuted, fontSize: 12, lineHeight: 18, marginTop: 4 },
 
-  // Final
-  finalCard: {
-    marginTop: 30,
-    backgroundColor: '#211510',
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: '#754D33',
-    padding: 22,
-    alignItems: 'center',
-  },
-  finalIcon: {
-    width: 58,
-    height: 58,
-    borderRadius: 19,
-    backgroundColor: '#382319',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  finalEyebrow: {
-    color: '#C17D48',
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    marginTop: 15,
-  },
-  finalTitle: {
-    color: '#FFF3DD',
-    fontSize: 22,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginTop: 5,
-  },
-  finalText: {
-    color: '#A98D76',
-    fontSize: 13,
-    lineHeight: 20,
-    textAlign: 'center',
-    marginTop: 7,
-  },
-  cookButton: {
-    width: '100%',
-    minHeight: 52,
-    marginTop: 20,
-    borderRadius: 17,
-    backgroundColor: '#F2B35B',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-  },
-  cookButtonText: { color: '#24140A', fontSize: 13, fontWeight: '900' },
+    sectionCard: { marginTop: Spacing.lg, backgroundColor: theme.card, borderColor: theme.cardBorder },
+    ingredientsGrid: { marginTop: Spacing.md, gap: Spacing.sm },
+    missingCard: { marginTop: Spacing.lg, backgroundColor: theme.card, borderColor: theme.accent, borderWidth: 1 },
+    inventoryBox: { marginTop: Spacing.md, backgroundColor: theme.inputBg, borderRadius: Radius.lg, padding: Spacing.md, borderWidth: 1, borderColor: theme.cardBorder },
+    inventoryTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    inventoryEyebrow: { color: theme.accent, fontSize: 8, fontWeight: '900', letterSpacing: 1.4 },
+    inventoryPercent: { color: theme.accent, fontSize: 18, fontWeight: '900' },
+    inventoryTitle: { color: theme.text, fontWeight: '900', fontSize: 17, marginTop: 8 },
+    inventoryText: { marginTop: 5, color: theme.textMuted, fontSize: 13, lineHeight: 19 },
 
-  // Not found
-  notFoundCard: {
-    marginTop: 60,
-    backgroundColor: '#211712',
-    borderRadius: 27,
-    borderWidth: 1,
-    borderColor: '#51372B',
-    padding: 28,
-    alignItems: 'center',
-  },
-  notFoundIcon: {
-    width: 76,
-    height: 76,
-    borderRadius: 24,
-    backgroundColor: '#352319',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  notFoundEyebrow: {
-    color: '#C17D48',
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    marginTop: 17,
-  },
-  notFoundTitle: { color: '#FFF3DD', fontSize: 22, fontWeight: '900', marginTop: 5 },
-  notFoundText: {
-    color: '#A98D76',
-    fontSize: 13,
-    lineHeight: 20,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  notFoundButton: {
-    marginTop: 20,
-    minHeight: 48,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    backgroundColor: '#F2B35B',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  notFoundButtonText: { color: '#24140A', fontSize: 12, fontWeight: '900' },
+    notesSection: { marginTop: 30 },
+    notesHeader: { marginBottom: 15 },
+    sectionEyebrow: { color: theme.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.6 },
+    sectionTitle: { color: theme.text, fontSize: 22, fontWeight: '900', marginTop: 3 },
+    sectionDescription: { color: theme.textMuted, fontSize: 12, lineHeight: 19, marginTop: 6 },
+    tipChef: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, borderRadius: 21, padding: 17, marginBottom: 11 },
+    tipSave: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.success, borderRadius: 21, padding: 17, marginBottom: 11 },
+    tipWarning: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.danger, borderRadius: 21, padding: 17, marginBottom: 11 },
+    tipHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+    tipIconChef: { width: 42, height: 42, borderRadius: 14, backgroundColor: theme.inputBg, alignItems: 'center', justifyContent: 'center' },
+    tipIconSave: { width: 42, height: 42, borderRadius: 14, backgroundColor: theme.success + '33', alignItems: 'center', justifyContent: 'center' },
+    tipIconWarning: { width: 42, height: 42, borderRadius: 14, backgroundColor: theme.danger + '33', alignItems: 'center', justifyContent: 'center' },
+    tipEyebrow: { color: theme.accent, fontSize: 7, fontWeight: '900', letterSpacing: 1.3 },
+    tipEyebrowSave: { color: theme.success, fontSize: 7, fontWeight: '900', letterSpacing: 1.3 },
+    tipEyebrowWarning: { color: theme.danger, fontSize: 7, fontWeight: '900', letterSpacing: 1.3 },
+    tipTitle: { color: theme.text, fontSize: 15, fontWeight: '900', marginTop: 2 },
+    tipText: { color: theme.textMuted, fontSize: 14, lineHeight: 21, marginTop: 13 },
 
-  missingAction: { marginTop: 16 },
-});
+    finalCard: { marginTop: 30, backgroundColor: theme.card, borderRadius: 26, borderWidth: 1, borderColor: theme.cardBorder, padding: 22, alignItems: 'center' },
+    finalIcon: { width: 58, height: 58, borderRadius: 19, backgroundColor: theme.inputBg, alignItems: 'center', justifyContent: 'center' },
+    finalEyebrow: { color: theme.accent, fontSize: 8, fontWeight: '900', letterSpacing: 1.5, marginTop: 15 },
+    finalTitle: { color: theme.text, fontSize: 22, fontWeight: '900', textAlign: 'center', marginTop: 5 },
+    finalText: { color: theme.textMuted, fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: 7 },
+    cookButton: { width: '100%', minHeight: 52, marginTop: 20, borderRadius: 17, backgroundColor: theme.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+    cookButtonText: { color: theme.primaryText, fontSize: 13, fontWeight: '900' },
+
+    notFoundCard: { marginTop: 60, backgroundColor: theme.card, borderRadius: 27, borderWidth: 1, borderColor: theme.cardBorder, padding: 28, alignItems: 'center' },
+    notFoundIcon: { width: 76, height: 76, borderRadius: 24, backgroundColor: theme.inputBg, alignItems: 'center', justifyContent: 'center' },
+    notFoundEyebrow: { color: theme.accent, fontSize: 8, fontWeight: '900', letterSpacing: 1.5, marginTop: 17 },
+    notFoundTitle: { color: theme.text, fontSize: 22, fontWeight: '900', marginTop: 5 },
+    notFoundText: { color: theme.textMuted, fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: 8 },
+    notFoundButton: { marginTop: 20, minHeight: 48, paddingHorizontal: 18, borderRadius: 16, backgroundColor: theme.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    notFoundButtonText: { color: theme.primaryText, fontSize: 12, fontWeight: '900' },
+
+    missingAction: { marginTop: 16 },
+  });

@@ -34,6 +34,43 @@ export const CERDO: IngredienteCatalogo[] = [
   conservacion: 'refrigerado',
   recetasCompatibles: ['banderillas-salchicha'],
 },
+// ====================================================
+// 🐖 CHAMORRO DE CERDO (PIERNA)
+// ====================================================
+
+{
+  id: 'chamorro_cerdo',
+  nombre: 'Chamorro de cerdo (pierna)',
+   aliases: ['chamorro', 'chamorro de puerco'],
+  precioUnitario: 150,
+  unidad: 'kg',
+  pesoPorUnidad: 1000,
+  precio: { minimo: 120, promedio: 150, maximo: 190, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'proteinas',
+  subcategoria: 'carne_cerdo',
+  basico: false,
+  tags: ['cerdo', 'chamorro', 'pierna', 'codillo', 'yucatan', 'chamorro-pibil', 'hueso'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['asar', 'hornear', 'marinar', 'cocer-lento'],
+  nivel: 'intermedio',
+  familias: ['proteinas', 'cerdo', 'carnes'],
+  usos: ['chamorro-pibil', 'cochinita-pibil', 'guisos', 'caldos', 'horneados'],
+  roles: ['proteina', 'sabor', 'textura', 'grasa'],
+  combinaCon: ['achiote', 'naranja_agria', 'hoja_platano', 'cebolla_morada'],
+  sustitutos: ['filete_cerdo', 'costilla_cerdo'],
+  sustitutosEconomicos: ['filete_cerdo'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 0, acido: 0, salado: 4, amargo: 0, umami: 7,
+    picante: 0, ahumado: 1, graso: 9, fresco: 0, aromatico: 2,
+  },
+  sabores: ['carnico', 'umami', 'graso', 'salado'],
+  texturas: ['tierna', 'jugosa', 'fibrosa', 'con_hueso'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_consumir_en_2_dias_o_congelar',
+  recetasCompatibles: ['chamorro-pibil-yucateco'],
+},
+
   // ====================================================
   // 🐖 CARNE DE CERDO
   // ====================================================
@@ -179,6 +216,41 @@ export const CERDO: IngredienteCatalogo[] = [
     ],
   },
 
+// ====================================================
+// 🐖 FILETE DE CERDO (PIERNA O LOMO)
+// ====================================================
+
+{
+  id: 'filete_cerdo',
+  nombre: 'Filete de cerdo (pierna o lomo)',
+  aliases: ['filete de pierna de cerdo', 'bistec de cerdo', 'lomo de cerdo fileteado', 'carne de cerdo para asar'],
+  precioUnitario: 160,
+  unidad: 'kg',
+  precio: { minimo: 130, promedio: 160, maximo: 200, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'proteinas',
+  subcategoria: 'carne_cerdo',
+  basico: false,
+  tags: ['cerdo', 'filete', 'pierna', 'lomo', 'yucatan', 'poc-chuc', 'asar'],
+  cocinas: ['mexicana', 'yucateca'],
+  tecnicas: ['asar', 'marinar', 'filetear', 'grillar'],
+  nivel: 'basico',
+  familias: ['proteinas', 'cerdo', 'carnes'],
+  usos: ['poc-chuc', 'tikin-xic', 'fajitas', 'parrilladas', 'marinados'],
+  roles: ['proteina', 'sabor', 'textura', 'umami'],
+  combinaCon: ['naranja_agria', 'ajo', 'orégano', 'pimienta_negra', 'cebolla_morada'],
+  sustitutos: ['carne_res_filete', 'pechuga_pollo'],
+  sustitutosEconomicos: ['carne_res_filete'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 0, acido: 0, salado: 4, amargo: 0, umami: 7,
+    picante: 0, ahumado: 1, graso: 6, fresco: 0, aromatico: 2,
+  },
+  sabores: ['carnico', 'umami', 'salado'],
+  texturas: ['tierna', 'jugosa', 'firme'],
+  temporada: ['todo_el_año'],
+  conservacion: 'refrigerado_consumir_en_2_dias_o_congelar',
+  recetasCompatibles: ['poc-chuc'],
+},
 
   // ====================================================
   // 🥩 LOMO DE CERDO
@@ -1580,8 +1652,6 @@ export const CERDO: IngredienteCatalogo[] = [
       'quesadillas_de_carnitas',
     ],
   },
-
-
 
   // ====================================================
   // 🌶️ CHORIZO DE CERDO
