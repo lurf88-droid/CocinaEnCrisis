@@ -18,7 +18,7 @@ export const TACOS_SALCHICHA_PAPAS: Receta = {
     { id: 'papa', cantidad: 2, unidad: 'pieza' },
     { id: 'tortilla_maiz', cantidad: 6, unidad: 'pieza' },
     { id: 'cebolla_blanca', cantidad: 0.25, unidad: 'pieza' },
-    { id: 'aceite', cantidad: 2, unidad: 'cda' },
+    { id: 'aceite_vegetal', cantidad: 2, unidad: 'cda' },
     { id: 'sal', cantidad: 0.005, unidad: 'kg' },
     { id: 'salsa_roja', cantidad: 0.5, unidad: 'taza' },
   ],

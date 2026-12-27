@@ -1,25 +1,32 @@
 import { ReactNode, Ref } from 'react';
 import { ScrollView, StyleSheet, ViewStyle, StyleProp } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/context/ThemeContext'; // 👈 Asegúrate de tener esta línea
+import { useTheme } from '@/context/ThemeContext';
 
 type ScreenProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
-  scrollRef?: Ref<any>; 
+  scrollRef?: Ref<any>;
 };
 
 export function Screen({ children, style, scrollRef }: ScreenProps) {
-  const { colors } = useTheme(); // 👈 Lee el tema
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
-    // 👇 Aplica el color dinámico al SafeAreaView
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.safe, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.container, style]}
+        contentContainerStyle={[
+          styles.container,
+          { paddingBottom: insets.bottom + 110 },
+          style,
+        ]}
       >
         {children}
       </ScrollView>
@@ -28,11 +35,10 @@ export function Screen({ children, style, scrollRef }: ScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 }, // 👈 NO TIENE COLOR FIJO AQUÍ
+  safe: { flex: 1 },
   container: {
     flexGrow: 1,
     paddingHorizontal: Spacing.xl,
     paddingTop: 0,
-    paddingBottom: 80,
   },
 });

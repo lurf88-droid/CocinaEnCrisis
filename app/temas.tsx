@@ -7,63 +7,43 @@ import {
   Alert,
 } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Check, Lock, ShoppingBag, FlaskConical } from 'lucide-react-native';
+import { ArrowLeft, Check, Lock, Crown, FlaskConical } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
 import { useTheme, THEMES, ThemeId } from '@/context/ThemeContext';
+import { usePremium } from '@/context/PremiumContext';
 import { useLogros } from '@/context/LogrosContext';
 import { LOGROS } from '@/services/logros';
 
-const PRECIO_TEMA: Partial<Record<ThemeId, number>> = {
-  brasa: 29,
-  neon: 39,
-  jade: 39,
-  vitral: 39,
-  cyber: 49,
-  aurora: 49,
-};
-
 export default function TemasScreen() {
-  const {
-    mode,
-    colors: theme,
-    unlockedThemes,
-    setTheme,
-    purchaseTheme,
-    allThemes,
-  } = useTheme();
+const {
+  mode,
+  colors: theme,
+  unlockedThemes,
+  setTheme,
+  unlockTheme,
+  allThemes,
+} = useTheme();
   const { progreso } = useLogros();
+  const { isPremium, esBeta } = usePremium();
+  const efectivoPremium = isPremium || esBeta;
 
-  const handleComprar = (tema: ThemeId, label: string) => {
-    const precio = PRECIO_TEMA[tema] ?? 39;
-
-    Alert.alert(
-      `Comprar ${label}`,
-      `Se desbloqueará el tema por $${precio} MXN (pago único).`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: `Pagar $${precio}`,
-          onPress: async () => {
-            await purchaseTheme(tema);
-            Alert.alert('¡Listo!', `El tema ${label} ya es tuyo.`);
-          },
-        },
-      ],
-    );
+  // ¿Está desbloqueado? Premium desbloquea todo automáticamente
+  const estaDesbloqueado = (temaId: ThemeId): boolean => {
+    if (efectivoPremium) return true;
+    return unlockedThemes.includes(temaId);
   };
 
   // 🧪 Solo en desarrollo: desbloquea los 8 temas en 1 toque
-  const desbloquearTodoDev = async () => {
-    for (const t of allThemes) {
-      if (!unlockedThemes.includes(t.id as ThemeId)) {
-        await purchaseTheme(t.id as ThemeId);
-      }
+ const desbloquearTodoDev = async () => {
+  for (const t of allThemes) {
+    if (!unlockedThemes.includes(t.id as ThemeId)) {
+      await unlockTheme(t.id as ThemeId);
     }
-    Alert.alert('Modo prueba', 'Todos los temas han sido desbloqueados.');
-  };
-
+  }
+  Alert.alert('Modo prueba', 'Todos los temas han sido desbloqueados.');
+};
   return (
     <Screen style={styles.container}>
       {/* HEADER */}
@@ -85,7 +65,9 @@ export default function TemasScreen() {
       </View>
 
       <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
-        Cocina recetas para desbloquear temas o cómpralos cuando quieras.
+        {efectivoPremium
+          ? 'Tienes todos los temas desbloqueados con Premium. Elige el que más te guste.'
+          : 'Cocina recetas para desbloquear temas, o desbloquéalos todos con Premium.'}
       </AppText>
 
       {/* 🧪 BOTÓN SOLO DEV */}
@@ -117,14 +99,13 @@ export default function TemasScreen() {
       <View style={{ gap: 16 }}>
         {allThemes.map((t) => {
           const tColors = THEMES[t.id];
-          const unlocked = unlockedThemes.includes(t.id);
+          const unlocked = estaDesbloqueado(t.id as ThemeId);
           const active = mode === t.id;
 
           const logro = LOGROS.find((l) => l.desbloqueaTema === t.id);
           const prog = logro ? Math.min(logro.meta, logro.progreso(progreso)) : 0;
           const porcentaje = logro && logro.meta > 0 ? prog / logro.meta : 0;
           const logroCumplido = logro ? prog >= logro.meta : false;
-          const precio = PRECIO_TEMA[t.id];
 
           return (
             <View
@@ -231,7 +212,7 @@ export default function TemasScreen() {
                   )}
                   {!active && unlocked && (
                     <AppText style={{ color: tColors.textMuted, fontSize: 11, marginTop: 2, fontWeight: '600' }}>
-                      Disponible para ti
+                      {efectivoPremium ? 'Desbloqueado con Premium' : 'Disponible para ti'}
                     </AppText>
                   )}
                   {!unlocked && (
@@ -242,7 +223,7 @@ export default function TemasScreen() {
                 </View>
               </View>
 
-              {/* Progreso si hay logro */}
+              {/* Progreso si hay logro (solo free y no desbloqueado) */}
               {!unlocked && logro && (
                 <View style={{ marginBottom: 12 }}>
                   <View
@@ -323,19 +304,19 @@ export default function TemasScreen() {
                 </View>
               ) : (
                 <View style={{ gap: 8 }}>
-                  {precio && (
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      style={[styles.button, { backgroundColor: tColors.accent }]}
-                      onPress={() => handleComprar(t.id as ThemeId, t.label)}
-                    >
-                      <ShoppingBag size={15} color={tColors.primaryText} strokeWidth={2.5} />
-                      <AppText style={{ color: tColors.primaryText, fontWeight: '900', fontSize: 13 }}>
-                        Comprar por ${precio} MXN
-                      </AppText>
-                    </TouchableOpacity>
-                  )}
+                  {/* CTA a Premium */}
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={[styles.button, { backgroundColor: tColors.accent }]}
+                    onPress={() => router.push('/premium')}
+                  >
+                    <Crown size={15} color={tColors.primaryText} strokeWidth={2.5} />
+                    <AppText style={{ color: tColors.primaryText, fontWeight: '900', fontSize: 13 }}>
+                      Desbloquear con Premium
+                    </AppText>
+                  </TouchableOpacity>
 
+                  {/* Hint de logro */}
                   <View
                     style={[
                       styles.button,
@@ -348,7 +329,7 @@ export default function TemasScreen() {
                   >
                     <Lock size={14} color={tColors.textMuted} strokeWidth={2.5} />
                     <AppText style={{ color: tColors.textMuted, fontWeight: '800', fontSize: 12 }}>
-                      {logro ? 'O desbloquéalo con logro' : 'Disponible por compra'}
+                      {logro ? 'O desbloquéalo con logro' : 'Desbloquéalo con Premium'}
                     </AppText>
                   </View>
                 </View>

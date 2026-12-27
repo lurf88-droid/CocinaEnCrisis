@@ -1,6 +1,7 @@
-import { useMemo, useState, useEffect, useDeferredValue } from 'react';
+// app/(tabs)/despensa.tsx
+import { useMemo, useState, useEffect, useDeferredValue, useCallback } from 'react';
 import {
-  Alert, StyleSheet, TouchableOpacity, View, ScrollView, Pressable,
+  Alert, StyleSheet, TouchableOpacity, View, ScrollView, Pressable, TextInput,
 } from 'react-native';
 import { router } from 'expo-router';
 import {
@@ -8,10 +9,13 @@ import {
   BadgeCheck, Banknote, Refrigerator, Lightbulb, Package, Drumstick,
   Beef, Milk, Carrot, Apple, FlaskConical, BottleWine, Flame, Croissant,
   CakeSlice, GlassWater, Popcorn, Sprout, CookingPot, Soup, X, Pencil,
+  Search, Undo2, ChevronDown, ChevronUp, SearchX,
 } from 'lucide-react-native';
 import { SkeletonLoader } from '@/components/ui/SkeletonLoader';
 import { ChefShoppingOpportunityCard } from '@/components/chef/ChefShoppingOpportunityCard';
-import PantrySection from '@/components/home/PantrySection';
+import { AgregarIngredientesPanel } from '@/components/despensa/AgregarIngredientesPanel';
+import { NuevaCompraButton } from '@/components/sesion/NuevaCompraButton';
+import { HistorialComprasButton } from '@/components/sesion/HistorialComprasButton';
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
 import { IngredientIcon } from '@/components/ingredients/IngredientIcon';
@@ -55,6 +59,7 @@ export default function DespensaScreen() {
   const {
     ingredientes,
     agregarIngrediente,
+    agregarIngredientesMuchos,
     eliminarIngrediente,
     presupuesto: presupuestoNum,
     setPresupuesto,
@@ -67,6 +72,17 @@ export default function DespensaScreen() {
   const [editandoPresupuesto, setEditandoPresupuesto] = useState(false);
   const ingredientesDeferred = useDeferredValue(ingredientes);
   const presupuestoDeferred = useDeferredValue(presupuestoNum);
+
+  // 🆕 Search + collapse + undo
+  const [busqueda, setBusqueda] = useState('');
+  const [colapsadas, setColapsadas] = useState<Record<string, boolean>>({});
+  const [lastRemoved, setLastRemoved] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!lastRemoved) return;
+    const timer = setTimeout(() => setLastRemoved(null), 5000);
+    return () => clearTimeout(timer);
+  }, [lastRemoved]);
 
   const [isReady, setIsReady] = useState(false);
   useEffect(() => {
@@ -95,7 +111,37 @@ export default function DespensaScreen() {
 
   const { mejorReceta, recetasListas, recetasParciales, desbloqueo, estadisticas } = dashboard;
 
-  const despensaAgrupada = useMemo(() => agruparDespensa(ingredientes), [ingredientes]);
+  // 🆕 Cuántas recetas usan cada ingrediente
+  const recetasPorIngrediente = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of RECETAS) {
+      const ings = (r as any).ingredientes ?? [];
+      for (const ing of ings) {
+        const id = typeof ing === 'string' ? ing : ing?.id;
+        if (!id) continue;
+        map.set(id, (map.get(id) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, []);
+
+  // 🆕 Filtro por búsqueda
+  const ingredientesFiltrados = useMemo(() => {
+    const q = busqueda.toLowerCase().trim();
+    if (!q) return ingredientesDeferred;
+    return ingredientesDeferred.filter((id) => {
+      const cat = obtenerIngrediente(id);
+      return (
+        (cat?.nombre ?? '').toLowerCase().includes(q) ||
+        id.toLowerCase().includes(q)
+      );
+    });
+  }, [ingredientesDeferred, busqueda]);
+
+  const despensaAgrupada = useMemo(
+    () => agruparDespensa(ingredientesFiltrados),
+    [ingredientesFiltrados],
+  );
 
   const sections = useMemo(() => {
     return CATEGORIAS.map(cat => ({
@@ -113,10 +159,8 @@ export default function DespensaScreen() {
   const recetaOportunidad = useMemo(() => {
     const idObjetivo = desbloqueo?.recetasNuevas?.[0];
     if (!idObjetivo) return null;
-
     const porId = RECETAS_POR_ID.get(idObjetivo);
     if (porId) return porId;
-
     const norm = normalizarIngrediente(idObjetivo);
     return RECETAS.find(r => normalizarIngrediente(r.titulo) === norm) ?? null;
   }, [desbloqueo]);
@@ -147,6 +191,29 @@ export default function DespensaScreen() {
       : estadisticas.casiListas > 0
         ? `Estás muy cerca: ${estadisticas.casiListas} ${estadisticas.casiListas === 1 ? 'receta está' : 'recetas están'} a solo un ingrediente.`
         : 'Chef Luna está buscando la mejor combinación con lo que tienes.';
+
+  // 🆕 Handlers
+  const handleRemove = useCallback((id: string) => {
+    eliminarIngrediente(id);
+    setLastRemoved(id);
+  }, [eliminarIngrediente]);
+
+  const handleUndo = useCallback(() => {
+    if (!lastRemoved) return;
+    agregarIngrediente(lastRemoved);
+    setLastRemoved(null);
+  }, [lastRemoved, agregarIngrediente]);
+
+  const toggleCategoria = useCallback((key: string) => {
+    setColapsadas((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const limpiarBusqueda = useCallback(() => setBusqueda(''), []);
+
+  const nombreLastRemoved = useMemo(() => {
+    if (!lastRemoved) return '';
+    return obtenerIngrediente(lastRemoved)?.nombre ?? lastRemoved;
+  }, [lastRemoved]);
 
   const renderHeader = () => (
     <>
@@ -209,6 +276,13 @@ export default function DespensaScreen() {
         </View>
       </View>
 
+      <View style={{ marginTop: 16 }}>
+        <NuevaCompraButton />
+      </View>
+      <View style={{ marginTop: 10 }}>
+        <HistorialComprasButton />
+      </View>
+
       {ingredientes.length > 0 && (
         <View style={[styles.potentialCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.potentialHeader}>
@@ -244,12 +318,39 @@ export default function DespensaScreen() {
         </View>
       )}
 
+      {/* 🆕 BUSCADOR */}
+      {ingredientes.length > 0 && (
+        <View
+          style={[
+            styles.searchBox,
+            { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
+          ]}
+        >
+          <Search size={18} color={theme.textMuted} strokeWidth={2.5} />
+          <TextInput
+            value={busqueda}
+            onChangeText={setBusqueda}
+            placeholder="Buscar en tu despensa..."
+            placeholderTextColor={theme.textMuted}
+            style={[styles.searchInput, { color: theme.text }]}
+            autoCorrect={false}
+          />
+          {busqueda.length > 0 && (
+            <TouchableOpacity onPress={limpiarBusqueda} hitSlop={8}>
+              <X size={18} color={theme.textMuted} strokeWidth={2.5} />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       <View style={styles.section}>
         <View style={[styles.pantryPanel, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
-          <PantrySection
-            ingredientesRapidos={INGREDIENTES_RAPIDOS}
+          <AgregarIngredientesPanel
             ingredientes={ingredientes}
-            agregarIngrediente={agregarIngrediente}
+            onAgregar={agregarIngrediente}
+            onEliminar={eliminarIngrediente}
+            onAgregarMuchos={agregarIngredientesMuchos}
+            ingredientesRapidos={INGREDIENTES_RAPIDOS}
           />
         </View>
       </View>
@@ -257,7 +358,11 @@ export default function DespensaScreen() {
       {sections.length > 0 && (
         <View style={styles.inventoryDivider}>
           <View style={[styles.inventoryDividerLine, { backgroundColor: theme.divider }]} />
-          <AppText style={[styles.inventoryDividerText, { color: theme.textMuted }]}>TU INVENTARIO</AppText>
+          <AppText style={[styles.inventoryDividerText, { color: theme.textMuted }]}>
+            {busqueda.trim().length > 0
+              ? `RESULTADOS (${ingredientesFiltrados.length})`
+              : 'TU INVENTARIO'}
+          </AppText>
           <View style={[styles.inventoryDividerLine, { backgroundColor: theme.divider }]} />
         </View>
       )}
@@ -338,10 +443,8 @@ export default function DespensaScreen() {
             }}
             onPress={() => {
               if (!desbloqueo.ingrediente) return;
-
               const idReceta = recetaOportunidad?.id;
               agregarIngrediente(desbloqueo.ingrediente);
-
               if (idReceta) {
                 router.push({
                   pathname: '/receta/[id]',
@@ -406,11 +509,34 @@ export default function DespensaScreen() {
       >
         {renderHeader()}
 
+        {/* 🆕 Sin resultados de búsqueda */}
+        {busqueda.trim().length > 0 && sections.length === 0 && (
+          <View style={styles.emptySearch}>
+            <SearchX size={32} color={theme.textMuted} strokeWidth={2} />
+            <AppText style={[styles.emptySearchTitle, { color: theme.text }]}>
+              No encontramos "{busqueda}"
+            </AppText>
+            <AppText style={[styles.emptySearchText, { color: theme.textMuted }]}>
+              Intenta con otro nombre o agrega este ingrediente a tu despensa.
+            </AppText>
+            <TouchableOpacity onPress={limpiarBusqueda} activeOpacity={0.8}>
+              <AppText style={[styles.emptySearchLink, { color: theme.accent }]}>
+                Limpiar búsqueda
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {sections.map(section => {
           const Icon = section.icon;
+          const colapsada = !!colapsadas[section.key];
           return (
             <View key={section.key}>
-              <View style={[styles.categoryHeader, { marginTop: 20 }]}>
+              <TouchableOpacity
+                style={[styles.categoryHeader, { marginTop: 20 }]}
+                onPress={() => toggleCategoria(section.key)}
+                activeOpacity={0.7}
+              >
                 <View style={[styles.categoryIcon, { backgroundColor: theme.iconBg, borderColor: theme.cardBorder }]}>
                   <Icon size={18} color={theme.accent} strokeWidth={2.5} />
                 </View>
@@ -421,14 +547,21 @@ export default function DespensaScreen() {
                 <View style={[styles.categoryCount, { backgroundColor: theme.iconBg }]}>
                   <AppText style={[styles.categoryCountText, { color: theme.accent }]}>{section.data.length}</AppText>
                 </View>
-              </View>
+                <View style={[styles.chevron, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+                  {colapsada
+                    ? <ChevronDown size={14} color={theme.accent} strokeWidth={2.5} />
+                    : <ChevronUp size={14} color={theme.accent} strokeWidth={2.5} />
+                  }
+                </View>
+              </TouchableOpacity>
 
-              {section.data.map(id => {
+              {!colapsada && section.data.map(id => {
                 const datos = obtenerIngrediente(id);
+                const recetaCount = recetasPorIngrediente.get(id) ?? 0;
                 return (
                   <Pressable
                     key={id}
-                    onPress={() => eliminarIngrediente(id)}
+                    onPress={() => handleRemove(id)}
                     style={({ pressed }) => [
                       styles.ingredientCard,
                       { backgroundColor: theme.card, borderColor: theme.cardBorder },
@@ -444,7 +577,11 @@ export default function DespensaScreen() {
                       </AppText>
                       <View style={styles.ingredientStatusRow}>
                         <View style={[styles.availableDot, { backgroundColor: theme.success }]} />
-                        <AppText style={[styles.availableText, { color: theme.success }]}>Disponible</AppText>
+                        <AppText style={[styles.availableText, { color: theme.textMuted }]}>
+                          {recetaCount > 0
+                            ? `${recetaCount} ${recetaCount === 1 ? 'receta' : 'recetas'}`
+                            : 'Disponible'}
+                        </AppText>
                       </View>
                     </View>
                     <View style={[styles.removeButton, { backgroundColor: theme.iconBg }]}>
@@ -459,6 +596,35 @@ export default function DespensaScreen() {
 
         {renderFooter()}
       </ScrollView>
+
+      {/* 🆕 UNDO BANNER */}
+      {lastRemoved && (
+        <View
+          style={[
+            styles.undoBanner,
+            {
+              backgroundColor: theme.accent,
+              shadowColor: '#000',
+            },
+          ]}
+        >
+          <Undo2 size={18} color={theme.primaryText} strokeWidth={2.5} />
+          <View style={styles.undoTextWrap}>
+            <AppText style={[styles.undoText, { color: theme.primaryText }]} numberOfLines={1}>
+              {nombreLastRemoved} eliminado
+            </AppText>
+          </View>
+          <TouchableOpacity
+            onPress={handleUndo}
+            style={[styles.undoButton, { backgroundColor: theme.primaryText + '22' }]}
+            activeOpacity={0.8}
+          >
+            <AppText style={[styles.undoButtonText, { color: theme.primaryText }]}>
+              DESHACER
+            </AppText>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <PresupuestoModal
         visible={editandoPresupuesto}
@@ -498,6 +664,49 @@ const createStyles = (theme: ThemeColors) =>
     potentialPercent: { fontWeight: '900', fontSize: 15 },
     progressTrack: { height: 8, borderRadius: 999, marginTop: 18, overflow: 'hidden' },
     progressFill: { height: '100%', borderRadius: 999 },
+
+    // 🆕 SEARCH
+    searchBox: {
+      marginTop: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      borderWidth: 1,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+    },
+    searchInput: {
+      flex: 1,
+      paddingVertical: 11,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+
+    // 🆕 EMPTY SEARCH
+    emptySearch: {
+      marginTop: 24,
+      alignItems: 'center',
+      paddingVertical: 40,
+      gap: 12,
+      paddingHorizontal: 20,
+    },
+    emptySearchTitle: {
+      fontSize: 16,
+      fontWeight: '900',
+      textAlign: 'center',
+    },
+    emptySearchText: {
+      fontSize: 12,
+      fontWeight: '700',
+      textAlign: 'center',
+      lineHeight: 18,
+    },
+    emptySearchLink: {
+      fontSize: 13,
+      fontWeight: '900',
+      marginTop: 4,
+    },
+
     section: { marginTop: 30 },
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 14 },
     sectionEyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.6 },
@@ -535,7 +744,19 @@ const createStyles = (theme: ThemeColors) =>
     categoryTitle: { fontSize: 14, fontWeight: '900' },
     categoryDescription: { fontSize: 9, marginTop: 1 },
     categoryCount: { minWidth: 28, height: 28, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
-    categoryCountText: { fontSize: 10, fontWeight: '900' },
+    categoryCountText: { fontSize: 12, fontWeight: '900' },
+
+    // 🆕 CHEVRON
+    chevron: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      borderWidth: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 8,
+    },
+
     ingredientCard: { width: '100%', minHeight: 64, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, padding: 10, marginBottom: 8 },
     ingredientCardPressed: { opacity: 0.72, transform: [{ scale: 0.98 }] },
     ingredientIconWrap: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
@@ -545,4 +766,41 @@ const createStyles = (theme: ThemeColors) =>
     availableDot: { width: 6, height: 6, borderRadius: 99, marginRight: 5 },
     availableText: { fontSize: 9, fontWeight: '800' },
     removeButton: { width: 28, height: 28, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
+
+    // 🆕 UNDO BANNER
+    undoBanner: {
+      position: 'absolute',
+      left: 16,
+      right: 16,
+      bottom: 100,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      borderRadius: 16,
+      elevation: 12,
+      shadowOpacity: 0.35,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 6 },
+    },
+    undoTextWrap: {
+      flex: 1,
+      paddingRight: 8,
+    },
+    undoText: {
+      fontSize: 12,
+      fontWeight: '900',
+      letterSpacing: 0.2,
+    },
+    undoButton: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 10,
+    },
+    undoButtonText: {
+      fontSize: 11,
+      fontWeight: '900',
+      letterSpacing: 0.8,
+    },
   });

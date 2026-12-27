@@ -30,6 +30,8 @@ import {
   AlertTriangle,
   Trash2,
   GlassWater,
+  Sparkles,
+  ShoppingBasket,
 } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { AppText } from '@/components/ui/AppText';
@@ -44,6 +46,18 @@ import { useWeeklyMenu } from '@/context/WeeklyMenuContext';
 import { PresupuestoModal } from '@/components/PresupuestoModal';
 import { aplicarPreferenciasAlimenticias } from '@/utils/preferenciasAlimenticias';
 import { useUserPreferences } from '@/context/UserPreferencesContext';
+import { usePremium } from '@/context/PremiumContext';
+import { useSemanaPro } from '@/context/SemanaProContext';
+import { generarSemana } from '@/services/semana.service';
+import { WowSemanaCard } from '@/components/menu/WowSemanaCard';
+import { PREMIUM_COPY } from '@/constants/premium';
+// 🥗 Nutrición
+import {
+  calcularNutricionSemana,
+  formatearMacro,
+} from '@/services/nutricion.service';
+import { analizarSemana } from '@/utils/objetivo-nutricional';
+import { usePerfilNutricional } from '@/context/PerfilNutricionalContext';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
 type DiaSemana = typeof DIAS[number];
@@ -87,6 +101,43 @@ function esComida(categoria: string | undefined): boolean {
 function esBebida(categoria: string | undefined): boolean {
   return categoria === 'bebida';
 }
+
+// ======================================================
+// COMPONENTE AUXILIAR: STAT DE NUTRICIÓN
+// ======================================================
+
+function NutricionStat({
+  label,
+  value,
+  theme,
+}: {
+  label: string;
+  value: string;
+  theme: Theme;
+}) {
+  return (
+    <View style={[nutricionStyles.stat, { backgroundColor: theme.iconBg }]}>
+      <AppText style={[nutricionStyles.statValue, { color: theme.text }]}>{value}</AppText>
+      <AppText style={[nutricionStyles.statLabel, { color: theme.textMuted }]}>{label}</AppText>
+    </View>
+  );
+}
+
+const nutricionStyles = StyleSheet.create({
+  stat: {
+    flex: 1,
+    minWidth: '45%',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  statValue: { fontSize: 16, fontWeight: '900' },
+  statLabel: { fontSize: 10, fontWeight: '700', marginTop: 2 },
+});
+
+// ======================================================
+// DAY CARD
+// ======================================================
 
 interface DayCardProps {
   dia: DiaSemana;
@@ -257,6 +308,10 @@ const DayCard = React.memo(function DayCard({
   );
 });
 
+// ======================================================
+// RECIPE ROW (modal)
+// ======================================================
+
 interface RecipeRowProps {
   item: RecetaConCosto;
   isSelected: boolean;
@@ -306,6 +361,10 @@ const RecipeRow = React.memo(function RecipeRow({
   );
 });
 
+// ======================================================
+// SCREEN
+// ======================================================
+
 export default function MenuSemanalScreen() {
   const {
     menu,
@@ -319,17 +378,29 @@ export default function MenuSemanalScreen() {
     reiniciarDia,
   } = useWeeklyMenu();
 
-  const { presupuesto, setPresupuesto, agregarAlCarrito } = useIngredientes();
-  const { recetasConCosto: recetasConCostoRaw } = useCiudad();
+  const { presupuesto, setPresupuesto, agregarAlCarrito, ingredientes } = useIngredientes();
+  const { recetasConCosto: recetasConCostoRaw, buscarRecetas } = useCiudad();
+  const { isPremium } = usePremium();
+  const {
+    ultimaSemana,
+    ahorroAcumulado,
+    puedeGenerar,
+    guardarGeneracion,
+    registrarConfirmacion,
+  } = useSemanaPro();
   const { colors: theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { preferences } = useUserPreferences();
+
+  // 🥗 Perfil nutricional
+  const { perfil } = usePerfilNutricional();
 
   const [tipoMenu, setTipoMenu] = useState<TipoMenu>('todos');
   const [diaSeleccionado, setDiaSeleccionado] = useState<DiaSemana | null>(null);
   const [tipoSlot, setTipoSlot] = useState<TipoSlot>('comida');
   const [busqueda, setBusqueda] = useState('');
   const [editandoPresupuesto, setEditandoPresupuesto] = useState(false);
+  const [mostrarWow, setMostrarWow] = useState(false);
 
   const recetasConCosto = useMemo(() => {
     const prefsEfectivas =
@@ -414,6 +485,39 @@ export default function MenuSemanalScreen() {
   } = stats;
 
   const indiceHoyVal = useMemo(() => indiceHoy(), []);
+
+  // ======================================================
+  // 🥗 NUTRICIÓN DE LA SEMANA
+  // ======================================================
+
+  const nutricionSemana = useMemo(() => {
+    const dias: Record<string, RecetaConCosto[]> = {};
+    for (const dia of DIAS) {
+      const arr: RecetaConCosto[] = [];
+      const idC = menu[dia];
+      const idB = bebidas[dia];
+      if (idC) {
+        const r = recetasConCostoRaw.find((x) => x?.id === idC);
+        if (r) arr.push(r);
+      }
+      if (idB) {
+        const rb = recetasConCostoRaw.find((x) => x?.id === idB);
+        if (rb) arr.push(rb);
+      }
+      dias[dia] = arr;
+    }
+    return calcularNutricionSemana(dias as any);
+  }, [menu, bebidas, recetasConCostoRaw]);
+
+  const analisis = useMemo(() => {
+    if (!perfil || !isPremium) return null;
+    if (nutricionSemana.promedioDiario.kcal === 0) return null;
+    return analizarSemana(nutricionSemana.promedioDiario, perfil);
+  }, [perfil, isPremium, nutricionSemana.promedioDiario]);
+
+  // ======================================================
+  // FILTROS Y MODAL
+  // ======================================================
 
   const recetasFiltradas = useMemo(() => {
     const q = normalizarTexto(busqueda);
@@ -630,6 +734,144 @@ export default function MenuSemanalScreen() {
     ]);
   }, [semanaConfirmada, presupuesto, diasPlanificados, diasLibres, generarMenuAutomatico]);
 
+  const handleGenerarSemanaPro = useCallback(async () => {
+    if (semanaConfirmada) return;
+
+    const { ok, restantes } = puedeGenerar(isPremium);
+    if (!ok) {
+    Alert.alert(
+  '✨ Semana con Chef Luna es Premium',
+  PREMIUM_COPY.alertaSemanaPro(),
+  [
+    { text: 'Después', style: 'cancel' },
+    {
+      text: 'Usar combinación al azar',
+      onPress: () => handleAutoGenerar(),
+    },
+  ],
+);
+      return;
+    }
+
+    if (presupuesto <= 0) {
+      Alert.alert('Sin presupuesto', 'Ajusta tu presupuesto tocando la tarjeta superior.');
+      return;
+    }
+
+    if (ingredientes.length === 0) {
+      Alert.alert(
+        'Agrega ingredientes primero',
+        'Chef Luna necesita saber qué tienes en tu despensa para optimizar tu semana.',
+      );
+      return;
+    }
+
+    const resultadosRaw = buscarRecetas(ingredientes, presupuesto);
+    const resultados = aplicarPreferenciasAlimenticias(resultadosRaw, preferences);
+    const diasOcupados = DIAS.filter(d => menu[d] || bebidas[d]) as DiaSemana[];
+
+    const propuesta = generarSemana({
+      resultados,
+      presupuesto,
+      diasOcupados,
+    });
+
+    if (!propuesta) {
+      Alert.alert(
+        'Sin combinaciones',
+        'No pude armar una semana con las recetas disponibles. Prueba ampliar tu despensa o subir presupuesto.',
+      );
+      return;
+    }
+
+    propuesta.dias.forEach(d => {
+      asignarReceta(d.dia, d.recetaId);
+    });
+
+    const bebidasPool = resultados.filter(
+      (r) =>
+        r?.id &&
+        Number.isFinite(r.costoTotal) &&
+        r.costoTotal > 0 &&
+        esBebida(r.categoria),
+    );
+
+    if (bebidasPool.length > 0) {
+      const costoComidasExistentes = DIAS.reduce((sum, dia) => {
+        const id = menu[dia];
+        if (!id) return sum;
+        const r = recetasConCostoRaw.find(x => x.id === id);
+        return sum + (r && Number.isFinite(r.costoTotal) ? r.costoTotal : 0);
+      }, 0);
+
+      const costoComidasNuevas = propuesta.dias.reduce((sum, d) => {
+        const rec = resultados.find(r => r.id === d.recetaId);
+        return sum + (rec && Number.isFinite(rec.costoTotal) ? rec.costoTotal : 0);
+      }, 0);
+
+      let disponibleBebidas = Math.max(
+        0,
+        presupuesto - costoComidasExistentes - costoComidasNuevas,
+      );
+
+      const bebidasOrdenadas = [...bebidasPool].sort(
+        (a, b) => a.costoTotal - b.costoTotal,
+      );
+      const bebidasUsadas = new Set<string>();
+
+      propuesta.dias.forEach(d => {
+        if (bebidas[d.dia]) return;
+
+        const distinta = bebidasOrdenadas.find(
+          b => !bebidasUsadas.has(b.id) && b.costoTotal <= disponibleBebidas,
+        );
+
+        if (distinta) {
+          bebidasUsadas.add(distinta.id);
+          disponibleBebidas -= distinta.costoTotal;
+          asignarBebida(d.dia, distinta.id);
+          return;
+        }
+
+        const cualquier = bebidasOrdenadas.find(
+          b => b.costoTotal <= disponibleBebidas,
+        );
+
+        if (cualquier) {
+          disponibleBebidas -= cualquier.costoTotal;
+          asignarBebida(d.dia, cualquier.id);
+        }
+      });
+    }
+
+    await guardarGeneracion({
+      generadaEn: propuesta.generadaEn,
+      ahorroEstimado: propuesta.ahorroEstimado,
+      costoTotal: propuesta.costoTotal,
+      costoCompra: propuesta.costoCompra,
+      valorDespensa: propuesta.valorDespensa,
+      diasCount: propuesta.dias.length,
+      recetasUsadas: propuesta.dias.map(d => d.recetaId),
+    });
+
+    setMostrarWow(true);
+  }, [
+    semanaConfirmada,
+    puedeGenerar,
+    isPremium,
+    presupuesto,
+    ingredientes,
+    buscarRecetas,
+    preferences,
+    menu,
+    bebidas,
+    asignarReceta,
+    asignarBebida,
+    recetasConCostoRaw,
+    guardarGeneracion,
+    handleAutoGenerar,
+  ]);
+
   const procesarConfirmacion = useCallback(() => {
     if (recetasSeleccionadas.length === 0) {
       Alert.alert('Sin recetas válidas', 'No hay recetas con precio disponible para confirmar.');
@@ -638,6 +880,12 @@ export default function MenuSemanalScreen() {
     setPresupuesto(Math.max(0, presupuesto - totalSemanal));
     recetasSeleccionadas.forEach((r) => agregarAlCarrito(r.id));
     confirmarMenu();
+    setMostrarWow(false);
+
+    if (ultimaSemana && ultimaSemana.ahorroEstimado > 0) {
+      registrarConfirmacion(ultimaSemana.ahorroEstimado);
+    }
+
     Alert.alert(
       '¡Menú confirmado!',
       `Se descontaron ${formatearPrecio(totalSemanal)} de tu presupuesto.`,
@@ -646,7 +894,16 @@ export default function MenuSemanalScreen() {
         { text: 'Entendido' },
       ],
     );
-  }, [presupuesto, totalSemanal, recetasSeleccionadas, setPresupuesto, agregarAlCarrito, confirmarMenu]);
+  }, [
+    presupuesto,
+    totalSemanal,
+    recetasSeleccionadas,
+    setPresupuesto,
+    agregarAlCarrito,
+    confirmarMenu,
+    ultimaSemana,
+    registrarConfirmacion,
+  ]);
 
   const handleConfirmarMenu = useCallback(() => {
     if (diasPlanificados === 0) {
@@ -809,6 +1066,10 @@ export default function MenuSemanalScreen() {
 
   const restanteColor = restante < 0 ? theme.danger : restante === 0 ? theme.accent : theme.success;
 
+  // ======================================================
+  // RENDER
+  // ======================================================
+
   return (
     <Screen style={styles.container}>
       <View style={styles.header}>
@@ -907,6 +1168,87 @@ export default function MenuSemanalScreen() {
         )}
       </TouchableOpacity>
 
+      {/* ====================================================== */}
+      {/* 🥗 TARJETA DE NUTRICIÓN — GANCHO PREMIUM               */}
+      {/* ====================================================== */}
+      <TouchableOpacity
+        style={[styles.nutritionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+        activeOpacity={0.85}
+        onPress={() => {
+          if (!isPremium) {
+           Alert.alert(
+  '🥗 Nutrición real es Premium',
+  PREMIUM_COPY.alertaNutricion(perfil?.objetivo),
+              [
+                { text: 'Después', style: 'cancel' },
+                { text: 'Ver Premium', onPress: () => router.push('/premium') },
+              ],
+            );
+          }
+        }}
+      >
+        <View style={styles.nutritionHeader}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Sparkles size={18} color={theme.accent} strokeWidth={2.5} />
+            <AppText style={[styles.nutritionTitle, { color: theme.text }]}>
+              Nutrición de la semana
+            </AppText>
+          </View>
+          {!isPremium && (
+            <View style={[styles.premiumBadge, { backgroundColor: theme.accent }]}>
+              <AppText style={[styles.premiumBadgeText, { color: theme.primaryText }]}>PREMIUM</AppText>
+            </View>
+          )}
+        </View>
+
+        {isPremium ? (
+          <>
+            <View style={styles.nutritionGrid}>
+              <NutricionStat
+                label="kcal/día"
+                value={formatearMacro(nutricionSemana.promedioDiario.kcal, 'kcal')}
+                theme={theme}
+              />
+              <NutricionStat
+                label="Proteína"
+                value={formatearMacro(nutricionSemana.promedioDiario.prot)}
+                theme={theme}
+              />
+              <NutricionStat
+                label="Carbos"
+                value={formatearMacro(nutricionSemana.promedioDiario.carb)}
+                theme={theme}
+              />
+              <NutricionStat
+                label="Grasa"
+                value={formatearMacro(nutricionSemana.promedioDiario.grasa)}
+                theme={theme}
+              />
+            </View>
+
+            {analisis && (
+              <View style={[styles.analisisBox, { borderColor: theme.cardBorder }]}>
+                <AppText style={[styles.analisisLabel, { color: theme.textMuted }]}>
+                  Contra tu objetivo: {perfil?.objetivo}
+                </AppText>
+                <AppText style={[styles.analisisText, { color: theme.text }]}>
+                  {analisis.recomendacion}
+                </AppText>
+              </View>
+            )}
+          </>
+        ) : (
+          <View style={styles.nutritionLocked}>
+            <AppText style={[styles.nutritionLockedText, { color: theme.textMuted }]}>
+              Desbloquea calorías, macros y análisis contra tu objetivo.
+            </AppText>
+            <AppText style={[styles.nutritionLockedCta, { color: theme.accent }]}>
+              Ver Premium →
+            </AppText>
+          </View>
+        )}
+      </TouchableOpacity>
+
       {recetasNoCumplenFiltro > 0 && tipoMenu !== 'todos' && (
         <View style={styles.warnBox}>
           <AlertTriangle size={16} color={theme.accent} strokeWidth={2.5} />
@@ -928,26 +1270,64 @@ export default function MenuSemanalScreen() {
       {!semanaConfirmada && (
         <>
           <TouchableOpacity
-            style={[styles.autoButton, { backgroundColor: theme.iconBg, borderColor: theme.accent }]}
+            style={[
+              styles.smartButton,
+              { backgroundColor: theme.accent, borderColor: theme.accent },
+            ]}
+            onPress={handleGenerarSemanaPro}
+            activeOpacity={0.86}
+          >
+            <Sparkles size={22} color={theme.primaryText} strokeWidth={2.5} />
+            <View style={{ flex: 1 }}>
+              <AppText style={[styles.smartButtonText, { color: theme.primaryText }]}>
+                Generar semana con Chef Luna
+              </AppText>
+              <AppText style={[styles.smartButtonHint, { color: theme.primaryText }]}>
+                {isPremium
+                  ? 'Optimiza con tu despensa · sin límite'
+                  : `${puedeGenerar(isPremium).restantes}/${puedeGenerar(isPremium).limite} gratis este mes · Premium ilimitado`}
+              </AppText>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.autoButton, { backgroundColor: theme.iconBg, borderColor: theme.cardBorder }]}
             onPress={handleAutoGenerar}
           >
-            <Wand2 size={20} color={theme.accent} strokeWidth={2.5} />
-            <AppText style={[styles.autoButtonText, { color: theme.accent }]}>
-              {diasPlanificados === 0
-                ? tipoMenu === 'todos'
-                  ? 'Generar menú automático'
-                  : `Generar menú ${TIPOS_MENU.find((t) => t.key === tipoMenu)?.label.toLowerCase()}`
-                : diasPlanificados === 7
-                  ? 'Regenerar menú'
-                  : 'Completar días vacíos'}
+            <Wand2 size={18} color={theme.textMuted} strokeWidth={2.5} />
+            <AppText style={[styles.autoButtonText, { color: theme.textMuted }]}>
+              {diasPlanificados === 0 ? 'Combinación aleatoria' : 'Regenerar al azar'}
             </AppText>
           </TouchableOpacity>
-          <AppText style={[styles.autoHint, { color: theme.textMuted }]}>
-            {diasPlanificados === 7
-              ? 'Reemplaza todo por una nueva combinación (1 comida + 1 bebida por día)'
-              : `Faltan ${diasLibres} días por planificar`}
-          </AppText>
         </>
+      )}
+
+      {/* 🛒 LISTA DE COMPRAS */}
+      <TouchableOpacity
+        style={[styles.listaBtn, { backgroundColor: theme.iconBg, borderColor: theme.cardBorder }]}
+        onPress={() => router.push('/lista-compras')}
+        activeOpacity={0.86}
+      >
+        <ShoppingBasket size={20} color={theme.accent} strokeWidth={2.5} />
+        <View style={{ flex: 1 }}>
+          <AppText style={[styles.listaBtnText, { color: theme.text }]}>
+            Lista de compras
+          </AppText>
+          <AppText style={[styles.listaBtnHint, { color: theme.textMuted }]}>
+            {diasPlanificados > 0
+              ? 'Generada automáticamente de tu menú'
+              : 'Agrega recetas al menú para generarla'}
+          </AppText>
+        </View>
+        <ChevronRight size={20} color={theme.textMuted} />
+      </TouchableOpacity>
+
+      {mostrarWow && ultimaSemana && (
+        <WowSemanaCard
+          semana={ultimaSemana}
+          ahorroAcumulado={ahorroAcumulado}
+          confirmada={semanaConfirmada}
+        />
       )}
 
       <View style={styles.diasContainer}>{DIAS.map((dia, i) => renderDia(dia, i))}</View>
@@ -1066,6 +1446,10 @@ export default function MenuSemanalScreen() {
   );
 }
 
+// ======================================================
+// ESTILOS
+// ======================================================
+
 const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     container: { padding: Spacing.xl, paddingTop: 60, paddingBottom: 120 },
@@ -1101,6 +1485,35 @@ const createStyles = (theme: ThemeColors) =>
     remainingLabel: { fontSize: 12, fontWeight: '800' },
     remainingAmount: { fontSize: 16, fontWeight: '900' },
 
+    // 🥗 Nutrición
+    nutritionCard: { padding: 16, borderRadius: 18, borderWidth: 1, marginBottom: 16 },
+    nutritionHeader: {
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12,
+    },
+    nutritionTitle: { fontSize: 14, fontWeight: '900' },
+    premiumBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+    premiumBadgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+    nutritionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    analisisBox: { marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1 },
+    analisisLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginBottom: 4 },
+    analisisText: { fontSize: 12, fontWeight: '700', lineHeight: 17 },
+    nutritionLocked: { paddingVertical: 8, gap: 6 },
+    nutritionLockedText: { fontSize: 12, fontWeight: '600', lineHeight: 17 },
+    nutritionLockedCta: { fontSize: 13, fontWeight: '900' },
+
+    listaBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderRadius: 16,
+      borderWidth: 1,
+      marginBottom: 10,
+    },
+    listaBtnText: { fontSize: 14, fontWeight: '900' },
+    listaBtnHint: { fontSize: 10, fontWeight: '700', marginTop: 2 },
+
     warnBox: {
       flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1,
       borderColor: theme.accent, backgroundColor: theme.accent + '14', marginBottom: 16,
@@ -1113,6 +1526,19 @@ const createStyles = (theme: ThemeColors) =>
     },
     autoButtonText: { fontSize: 14, fontWeight: '900', letterSpacing: 0.3 },
     autoHint: { fontSize: 11, fontWeight: '600', textAlign: 'center', marginBottom: 20 },
+
+    smartButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 16,
+      paddingHorizontal: 18,
+      borderRadius: 18,
+      borderWidth: 1,
+      marginBottom: 10,
+    },
+    smartButtonText: { fontSize: 15, fontWeight: '900', letterSpacing: 0.2 },
+    smartButtonHint: { fontSize: 10, fontWeight: '700', marginTop: 3, opacity: 0.8 },
 
     diasContainer: { gap: 10 },
     diaCard: { borderRadius: 16, padding: 15, borderWidth: 1 },

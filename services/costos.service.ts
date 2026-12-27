@@ -1,3 +1,5 @@
+// costos.service.ts
+
 import {
   RECETAS,
 } from '@/data/recetas';
@@ -28,6 +30,10 @@ import {
   PESO_POR_MEDIDA,
 } from '@/utils/conversionIngredientes';
 
+import {
+  DENSIDADES_G_POR_ML,
+} from '@/data/conversiones-unidades';
+
 
 // ======================================================
 // ⚠️ WARNINGS YA MOSTRADOS
@@ -42,7 +48,6 @@ function advertirConversionPendiente(
   cantidad: number,
   unidadReceta: string,
   unidadCatalogo: string,
-  ingredienteOriginal?: string,
   recetaId?: string,
   recetaTitulo?: string
 ) {
@@ -269,6 +274,63 @@ function obtenerPesoPieza(
 
 
 // ======================================================
+// 🥄 MEDIDAS CASERAS (cda, cdta, taza) → ML
+// ======================================================
+
+const MEDIDA_A_ML: Record<string, number> = {
+  cda: 15,
+  cucharada: 15,
+  cdta: 5,
+  cucharadita: 5,
+  taza: 240,
+};
+
+
+// ======================================================
+// 🧪 OBTENER DENSIDAD (catálogo → tabla → original)
+// ======================================================
+
+function obtenerDensidad(
+  ingrediente: IngredienteCatalogo,
+  ingredienteOriginal?: string
+): number | null {
+
+  if (
+    typeof ingrediente.densidadGPorMl === 'number' &&
+    Number.isFinite(ingrediente.densidadGPorMl) &&
+    ingrediente.densidadGPorMl > 0
+  ) {
+    return ingrediente.densidadGPorMl;
+  }
+
+  if (ingredienteOriginal) {
+    const porOriginal = DENSIDADES_G_POR_ML[ingredienteOriginal];
+
+    if (
+      typeof porOriginal === 'number' &&
+      Number.isFinite(porOriginal) &&
+      porOriginal > 0
+    ) {
+      return porOriginal;
+    }
+  }
+
+  const porId = DENSIDADES_G_POR_ML[ingrediente.id];
+
+  if (
+    typeof porId === 'number' &&
+    Number.isFinite(porId) &&
+    porId > 0
+  ) {
+    return porId;
+  }
+
+  return null;
+
+}
+
+
+// ======================================================
 // 🔄 CONVERTIR CANTIDAD
 // ======================================================
 
@@ -351,7 +413,7 @@ export function convertirCantidad(
   }
 
   // ====================================================
-  // 🥛 VOLUMEN → PESO CON DENSIDAD EXPLÍCITA
+  // 🥛 VOLUMEN → PESO CON DENSIDAD (catálogo o tabla)
   // ====================================================
 
   if (
@@ -359,26 +421,24 @@ export function convertirCantidad(
     (unidadCatalogo === 'g' || unidadCatalogo === 'kg')
   ) {
 
-    const densidad = ingrediente.densidadGPorMl;
+    const densidad =
+      obtenerDensidad(
+        ingrediente,
+        ingredienteOriginal
+      );
 
-    if (
-      typeof densidad === 'number' &&
-      Number.isFinite(densidad) &&
-      densidad > 0
-    ) {
+    if (densidad !== null) {
 
       const mililitros =
         unidadReceta === 'litro'
           ? cantidad * 1000
           : cantidad;
 
-      const gramos =
-        mililitros * densidad;
-
       return convertirGramosAUnidadCatalogo(
-        gramos,
+        mililitros * densidad,
         unidadCatalogo
       );
+
     }
   }
 
@@ -431,7 +491,7 @@ export function convertirCantidad(
   }
 
   // ====================================================
-  // 🥄 MEDIDAS CULINARIAS → PESO
+  // 🥄 MEDIDAS CULINARIAS → PESO (tabla específica)
   // ====================================================
 
   const tablaMedida = PESO_POR_MEDIDA[unidadReceta];
@@ -452,6 +512,51 @@ export function convertirCantidad(
         cantidad * pesoGramos,
         unidadCatalogo
       );
+    }
+
+  }
+
+  // ====================================================
+  // 🥄 MEDIDAS CASERAS → VOLUMEN (cda/cdta/taza → ml/litro)
+  // ====================================================
+
+  if (
+    MEDIDA_A_ML[unidadReceta] &&
+    (unidadCatalogo === 'ml' || unidadCatalogo === 'litro')
+  ) {
+
+    const ml = cantidad * MEDIDA_A_ML[unidadReceta];
+
+    return unidadCatalogo === 'ml'
+      ? ml
+      : ml / 1000;
+
+  }
+
+  // ====================================================
+  // 🥄 MEDIDAS CASERAS → PESO (fallback vía densidad)
+  // ====================================================
+
+  if (
+    MEDIDA_A_ML[unidadReceta] &&
+    (unidadCatalogo === 'g' || unidadCatalogo === 'kg')
+  ) {
+
+    const densidad =
+      obtenerDensidad(
+        ingrediente,
+        ingredienteOriginal
+      );
+
+    if (densidad !== null) {
+
+      const ml = cantidad * MEDIDA_A_ML[unidadReceta];
+
+      return convertirGramosAUnidadCatalogo(
+        ml * densidad,
+        unidadCatalogo
+      );
+
     }
 
   }
@@ -506,7 +611,9 @@ export function convertirCantidad(
     ingrediente.id,
     cantidad,
     unidadReceta,
-    unidadCatalogo
+    unidadCatalogo,
+    recetaId,
+    recetaTitulo
   );
 
   return null;
@@ -591,58 +698,59 @@ export function calcularCostoReceta(
   receta: Receta,
   regionId: RegionId = REGION_NACIONAL_ID
 ): RecetaConCosto {
-// ======================================================
-// 🔎 VALIDACIÓN DE COSTOS DE RECETA
-// ======================================================
+  // ======================================================
+  // 🔎 VALIDACIÓN DE COSTOS DE RECETA
+  // ======================================================
 
-if (__DEV__) {
-  const ingredientesSinCosto = receta.ingredientes.filter(item => {
-    const catalogo = resolverIngrediente(item.id);
+  if (__DEV__) {
+    const ingredientesSinCosto = receta.ingredientes.filter(item => {
+      const catalogo = resolverIngrediente(item.id);
 
-    if (!catalogo) {
-      return true;
-    }
+      if (!catalogo) {
+        return true;
+      }
 
-    const precioRegional = ajustarPrecioRegional(
-      catalogo.precioUnitario,
-      catalogo.id,
-      regionId
-    );
+      const precioRegional = ajustarPrecioRegional(
+        catalogo.precioUnitario,
+        catalogo.id,
+        regionId
+      );
 
-    if (
-      !Number.isFinite(precioRegional) ||
-      precioRegional < 0
-    ) {
-      return true;
-    }
+      if (
+        !Number.isFinite(precioRegional) ||
+        precioRegional < 0
+      ) {
+        return true;
+      }
 
-    const cantidadConvertida = convertirCantidad(
-      item.cantidad,
-      item.unidad,
-      catalogo,
-      item.id,
-      receta.id,
-      receta.titulo
-    );
+      const cantidadConvertida = convertirCantidad(
+        item.cantidad,
+        item.unidad,
+        catalogo,
+        item.id,
+        receta.id,
+        receta.titulo
+      );
 
-    return (
-  cantidadConvertida === null ||
-  (cantidadConvertida > 0 && precioRegional === 0)
-);
-  });
-
-  if (ingredientesSinCosto.length > 0) {
-    console.warn('⚠️ CHEF LUNA: costo incompleto', {
-      receta: receta.titulo,
-      recetaId: receta.id,
-      ingredientes: ingredientesSinCosto.map(item => ({
-        id: item.id,
-        cantidad: item.cantidad,
-        unidad: item.unidad,
-      })),
+      return (
+        cantidadConvertida === null ||
+        (cantidadConvertida > 0 && precioRegional === 0)
+      );
     });
+
+    if (ingredientesSinCosto.length > 0) {
+      console.warn('⚠️ CHEF LUNA: costo incompleto', {
+        receta: receta.titulo,
+        recetaId: receta.id,
+        ingredientes: ingredientesSinCosto.map(item => ({
+          id: item.id,
+          cantidad: item.cantidad,
+          unidad: item.unidad,
+        })),
+      });
+    }
   }
-}
+
   const desglose = receta.ingredientes.map(item => {
 
     const catalogo = resolverIngrediente(item.id);
@@ -674,15 +782,15 @@ if (__DEV__) {
       ? Math.round((costoTotal / receta.porciones) * 100) / 100
       : 0;
 
-const ingredientesClave = [
-  ...new Set(
-    receta.ingredientes.map(ingrediente => {
-      const resuelto = resolverIngrediente(ingrediente.id);
+  const ingredientesClave = [
+    ...new Set(
+      receta.ingredientes.map(ingrediente => {
+        const resuelto = resolverIngrediente(ingrediente.id);
 
-      return resuelto?.id ?? ingrediente.id;
-    })
-  ),
-];
+        return resuelto?.id ?? ingrediente.id;
+      })
+    ),
+  ];
 
   return {
     ...receta,

@@ -1,3 +1,4 @@
+// context/ThemeContext.tsx
 import React, {
   createContext,
   useContext,
@@ -7,6 +8,8 @@ import React, {
   useCallback,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { usePremium } from '@/context/PremiumContext';
 
 // ======================================================
 // 🎨 TIPOS DE TEMA
@@ -22,8 +25,8 @@ export type ThemeId =
   | 'cyber'
   | 'aurora'
   | 'obsidiana'
-    | 'kintsugi'
-     | 'eclipse';
+  | 'kintsugi'
+  | 'eclipse';
 
 export type ThemeColors = {
   label: string;
@@ -58,37 +61,37 @@ export const OBSIDIANA_TINTS = {
     bg: '#261C33',
     border: '#3E2E54',
     iconBg: '#382952',
-    accent: '#A78BFA', // lavanda
+    accent: '#A78BFA',
   },
   pastelesMedianos: {
     bg: '#331C27',
     border: '#4D2B3B',
     iconBg: '#462638',
-    accent: '#E86A97', // rosa vino
+    accent: '#E86A97',
   },
   panDulce: {
     bg: '#2D2317',
     border: '#473723',
     iconBg: '#42311C',
-    accent: '#DFA046', // ámbar dorado
+    accent: '#DFA046',
   },
   ceroAzucar: {
     bg: '#172D24',
     border: '#23473A',
     iconBg: '#1F3F32',
-    accent: '#4DC98B', // verde menta
+    accent: '#4DC98B',
   },
   postresIndividuales: {
     bg: '#162A38',
     border: '#254155',
     iconBg: '#1E3749',
-    accent: '#52A9E6', // azul pizarra
+    accent: '#52A9E6',
   },
   otrosPostres: {
     bg: '#2B1D35',
     border: '#432B52',
     iconBg: '#3A2648',
-    accent: '#A96BE2', // ciruela
+    accent: '#A96BE2',
   },
 } as const;
 
@@ -155,7 +158,7 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     danger: '#C0563A',
   },
 
-  // 🔥 Brasa (logro 10 recetas o compra $29)
+  // 🔥 Brasa (logro 10 recetas)
   brasa: {
     label: 'Brasa',
     emoji: '🔥',
@@ -178,7 +181,7 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     danger: '#F87171',
   },
 
-  // 🌌 Medianoche Neón (logro 25 recetas o compra $39)
+  // 🌌 Medianoche Neón (logro 25 recetas)
   neon: {
     label: 'Medianoche Neón',
     emoji: '🌌',
@@ -201,7 +204,7 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     danger: '#F87171',
   },
 
-  // 🌿 Cenote Jade (logro 50 recetas o compra $39)
+  // 🌿 Cenote Jade (logro 50 recetas)
   jade: {
     label: 'Cenote Jade',
     emoji: '🌿',
@@ -224,7 +227,7 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     danger: '#F87171',
   },
 
-  // 🔮 Vitral Nocturno (compra $39)
+  // 🔮 Vitral Nocturno (logro)
   vitral: {
     label: 'Vitral Nocturno',
     emoji: '🔮',
@@ -247,7 +250,7 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     danger: '#FB7185',
   },
 
-  // ⚡ Neón Futurista Cyber (compra $49)
+  // ⚡ Neón Futurista Cyber (logro)
   cyber: {
     label: 'Neón Futurista',
     emoji: '⚡',
@@ -270,7 +273,7 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     danger: '#FF3B5C',
   },
 
-  // ✨ Aurora Boreal (compra $49)
+  // ✨ Aurora Boreal (logro)
   aurora: {
     label: 'Aurora Boreal',
     emoji: '✨',
@@ -293,90 +296,73 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     danger: '#FB7185',
   },
 
-  // 🧁 Obsidiana Boutique (colores exactos de la captura)
+  // 🧁 Obsidiana Boutique
   obsidiana: {
     label: 'Obsidiana Boutique',
     emoji: '🧁',
     isDark: true,
-
-    // Base de la pantalla
     background: '#110C0D',
     card: '#1B1316',
     cardBorder: '#332428',
     divider: '#2B1F22',
-
-    // Textos
     text: '#F6F1ED',
     textMuted: '#918286',
-
-    // Acentos principales
-    accent: '#DDA95A',   // dorado viejo ("Ver todo", lupa)
-    accent2: '#A78BFA',  // lavanda / Pasteles grandes
-    accent3: '#E56B96',  // rosa / Pasteles medianos
-
-    // Superficies e inputs
+    accent: '#DDA95A',
+    accent2: '#A78BFA',
+    accent3: '#E56B96',
     iconBg: '#281C2D',
     inputBg: '#1A1214',
     primary: '#DDA95A',
     primaryText: '#120D0E',
-
-    // Estados
-    success: '#4DC98B',  // verde menta / Cero azúcar / Entrada
+    success: '#4DC98B',
     successBg: '#162C23',
-    danger: '#E56B62',   // coral rojizo / Merma
+    danger: '#E56B62',
   },
-    // 🏮 Kintsugi Imperial (laca, oro líquido, carmesí y jade)
+
+  // 🏮 Kintsugi Imperial
   kintsugi: {
     label: 'Kintsugi Imperial',
     emoji: '🏮',
     isDark: true,
-
-    background: '#0F0708',   // laca negra cálida
-    card: '#1C0E11',         // laca profunda
-    cardBorder: '#3A1D24',   // borde lacado carmesí
+    background: '#0F0708',
+    card: '#1C0E11',
+    cardBorder: '#3A1D24',
     divider: '#30161C',
-
-    text: '#FFF5EB',         // marfil cálido
-    textMuted: '#A98A8E',    // rosa ceniza
-
-    accent: '#F6C358',       // oro líquido (kintsugi)
-    accent2: '#E83D5B',      // carmesí imperial
-    accent3: '#45C99E',      // jade celadón
-
+    text: '#FFF5EB',
+    textMuted: '#A98A8E',
+    accent: '#F6C358',
+    accent2: '#E83D5B',
+    accent3: '#45C99E',
     iconBg: '#2B1419',
     inputBg: '#150A0C',
     primary: '#F6C358',
     primaryText: '#160809',
-
     success: '#45C99E',
     successBg: '#0E2A21',
     danger: '#FF5E75',
   },
-    // ☄️ Eclipse Fénix (vacío real, oro solar, plasma y cian cuántico)
+
+  // ☄️ Eclipse Fénix
   eclipse: {
     label: 'Eclipse Fénix',
     emoji: '☄️',
     isDark: true,
-
-    background: '#060409',   // vacío negro con subtono ametista
-    card: '#130C1A',         // obsidiana real profunda
-    cardBorder: '#352047',   // borde ametista eléctrico
+    background: '#060409',
+    card: '#130C1A',
+    cardBorder: '#352047',
     divider: '#261634',
-
-    text: '#FFFDF9',         // marfil puro
-    textMuted: '#A393B5',    // ceniza lavanda
-
-    accent: '#FFB703',       // oro solar incandescente
-    accent2: '#FF2A6D',      // magenta plasma / rubí neón
-    accent3: '#00F0FF',      // cian cuántico / llamarada
+    text: '#FFFDF9',
+    textMuted: '#A393B5',
+    accent: '#FFB703',
+    accent2: '#FF2A6D',
+    accent3: '#00F0FF',
     iconBg: '#20132E',
     inputBg: '#0C0712',
     primary: '#FFB703',
     primaryText: '#0A050F',
-
-    success: '#00E6A8',      // esmeralda radiactivo
+    success: '#00E6A8',
     successBg: '#082E27',
-    danger: '#FF3B5C',       // rojo eclipse
+    danger: '#FF3B5C',
   },
 };
 
@@ -418,7 +404,6 @@ interface ThemeContextType {
 
   setTheme: (id: ThemeId) => void;
   unlockTheme: (id: ThemeId) => Promise<void>;
-  purchaseTheme: (id: ThemeId) => Promise<void>;
 
   toggleTheme: (isCream: boolean) => void;
 
@@ -432,7 +417,6 @@ const ThemeContext = createContext<ThemeContextType>({
   unlockedThemes: TEMAS_BASE,
   setTheme: () => {},
   unlockTheme: async () => {},
-  purchaseTheme: async () => {},
   toggleTheme: () => {},
   allThemes: [],
 });
@@ -440,6 +424,10 @@ const ThemeContext = createContext<ThemeContextType>({
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const [mode, setMode] = useState<ThemeId>('dark');
   const [unlockedThemes, setUnlockedThemes] = useState<ThemeId[]>(TEMAS_BASE);
+
+  // 🎯 Premium desbloquea todos los temas automáticamente
+  const { isPremium, esBeta } = usePremium();
+  const efectivoPremium = isPremium || esBeta;
 
   useEffect(() => {
     const cargar = async () => {
@@ -456,7 +444,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
             const parsed = JSON.parse(savedUnlocked);
             if (Array.isArray(parsed)) {
               unlocked = Array.from(
-                new Set([...TEMAS_BASE, ...(parsed as ThemeId[])])
+                new Set([...TEMAS_BASE, ...(parsed as ThemeId[])]),
               );
             }
           } catch {
@@ -476,25 +464,28 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     cargar();
   }, []);
 
+  // 🎯 ¿Está desbloqueado este tema?
+  // - Premium/beta: todos los temas
+  // - Free: solo los que están en unlockedThemes (logros + base)
+  const estaDesbloqueado = useCallback(
+    (id: ThemeId): boolean => {
+      if (efectivoPremium) return true;
+      return unlockedThemes.includes(id);
+    },
+    [efectivoPremium, unlockedThemes],
+  );
+
   const setTheme = useCallback(
     (id: ThemeId) => {
-      if (!unlockedThemes.includes(id)) return;
+      if (!estaDesbloqueado(id)) return;
       setMode(id);
       AsyncStorage.setItem(KEY_THEME, id).catch(() => {});
     },
-    [unlockedThemes]
+    [estaDesbloqueado],
   );
 
+  // Solo para logros (free). No se usa para compra.
   const unlockTheme = useCallback(async (id: ThemeId) => {
-    setUnlockedThemes((prev) => {
-      if (prev.includes(id)) return prev;
-      const next: ThemeId[] = [...prev, id];
-      AsyncStorage.setItem(KEY_UNLOCKED, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
-  }, []);
-
-  const purchaseTheme = useCallback(async (id: ThemeId) => {
     setUnlockedThemes((prev) => {
       if (prev.includes(id)) return prev;
       const next: ThemeId[] = [...prev, id];
@@ -506,11 +497,11 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const toggleTheme = useCallback(
     (isCream: boolean) => {
       const target: ThemeId = isCream ? 'cream' : 'dark';
-      if (!unlockedThemes.includes(target)) return;
+      if (!estaDesbloqueado(target)) return;
       setMode(target);
       AsyncStorage.setItem(KEY_THEME, target).catch(() => {});
     },
-    [unlockedThemes]
+    [estaDesbloqueado],
   );
 
   const allThemes = useMemo(
@@ -520,7 +511,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
         label: THEMES[id].label,
         emoji: THEMES[id].emoji,
       })),
-    []
+    [],
   );
 
   const value = useMemo(
@@ -531,7 +522,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       unlockedThemes,
       setTheme,
       unlockTheme,
-      purchaseTheme,
       toggleTheme,
       allThemes,
     }),
@@ -540,10 +530,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       unlockedThemes,
       setTheme,
       unlockTheme,
-      purchaseTheme,
       toggleTheme,
       allThemes,
-    ]
+    ],
   );
 
   return (

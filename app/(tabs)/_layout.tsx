@@ -1,10 +1,13 @@
+// app/(tabs)/_layout.tsx
 import React from 'react';
+import { View } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { House, ShoppingBasket, BookOpen, CalendarDays, User } from 'lucide-react-native';
+
 import { HapticTab } from '@/components/haptic-tab';
 import { ChefButton } from '@/components/navigation/ChefButton';
 import { useTheme } from '@/context/ThemeContext';
-import { View } from 'react-native';
+
 export default function TabLayout() {
   const { colors } = useTheme();
 
@@ -20,7 +23,7 @@ export default function TabLayout() {
           position: 'absolute',
           left: 8,
           right: 8,
-          bottom: 10,
+          bottom: 10, 
           height: 76,
           paddingTop: 8,
           paddingBottom: 10,
@@ -30,7 +33,7 @@ export default function TabLayout() {
           borderWidth: 1,
           borderColor: colors.cardBorder,
           borderRadius: 24,
-         overflow: 'visible',
+          overflow: 'visible',
           shadowColor: '#000',
           shadowOpacity: 0.4,
           shadowRadius: 18,
@@ -46,7 +49,7 @@ export default function TabLayout() {
         tabBarItemStyle: {
           borderRadius: 18,
           marginHorizontal: 1,
-            backgroundColor: 'transparent',
+          backgroundColor: 'transparent',
         },
         tabBarIconStyle: {
           marginBottom: 1,
@@ -74,6 +77,7 @@ export default function TabLayout() {
           ),
         }}
       />
+
       <Tabs.Screen
         name="chef"
         options={{
@@ -82,15 +86,12 @@ export default function TabLayout() {
           tabBarIcon: () => null,
           tabBarButton: () => (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-             <View style={{ position: 'absolute', top: 0, zIndex: 100 }}>
+              <View style={{ position: 'absolute', top: 0, zIndex: 100 }}>
                 <ChefButton onPress={() => router.navigate('/chef')} />
               </View>
             </View>
           ),
-          tabBarItemStyle: {
-            backgroundColor: 'transparent',
-          },
-          
+          tabBarItemStyle: { backgroundColor: 'transparent' },
           tabBarActiveBackgroundColor: 'transparent',
           tabBarInactiveBackgroundColor: 'transparent',
         }}
@@ -128,9 +129,6 @@ export default function TabLayout() {
           ),
         }}
       />
-
-      
-     
     </Tabs>
   );
 }

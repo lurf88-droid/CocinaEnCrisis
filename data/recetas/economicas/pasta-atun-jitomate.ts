@@ -19,7 +19,7 @@ export const PASTA_ATUN_JITOMATE: Receta = {
     { id: 'jitomate', cantidad: 2, unidad: 'pieza' },
     { id: 'cebolla_blanca', cantidad: 0.25, unidad: 'pieza' },
     { id: 'ajo', cantidad: 2, unidad: 'pieza' },
-    { id: 'aceite', cantidad: 2, unidad: 'cda' },
+    { id: 'aceite_vegetal', cantidad: 2, unidad: 'cda' },
     { id: 'sal', cantidad: 0.005, unidad: 'kg' },
   ],
   aprendizajes: [

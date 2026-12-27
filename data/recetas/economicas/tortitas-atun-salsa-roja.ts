@@ -20,7 +20,7 @@ export const TORTITAS_ATUN_SALSA_ROJA: Receta = {
     { id: 'jitomate', cantidad: 3, unidad: 'pieza' },
     { id: 'cebolla_blanca', cantidad: 0.25, unidad: 'pieza' },
     { id: 'ajo', cantidad: 1, unidad: 'pieza' },
-    { id: 'aceite', cantidad: 3, unidad: 'cda' },
+    { id: 'aceite_vegetal', cantidad: 3, unidad: 'cda' },
     { id: 'sal', cantidad: 0.005, unidad: 'kg' },
   ],
   aprendizajes: [

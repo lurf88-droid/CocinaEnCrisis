@@ -2,7 +2,147 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const CEREALES_PREPARADOS: IngredienteCatalogo[] = [
+// ====================================================
+// 🫘 FRIJOL REFRITO
+// ====================================================
 
+{
+  id: 'frijol_refrito',
+
+  nombre: 'Frijol refrito',
+
+  aliases: [
+    'frijoles refritos',
+    'frijol machacado',
+    'frijoles machacados',
+    'frijol frito',
+    'frijol guisado',
+    'refrito',
+    'frijoles guisados',
+  ],
+
+  precioUnitario: 50,
+
+  unidad: 'kg',
+
+  precio: {
+    minimo: 30,
+    promedio: 50,
+    maximo: 90,
+    moneda: 'MXN',
+    actualizado: '2026-12',
+  },
+
+  categoria: 'despensa',
+
+  subcategoria: 'refritos',
+
+  basico: true,
+
+  tags: [
+    'economico',
+    'proteico',
+    'tradicional',
+    'mexicano',
+    'versatil',
+  ],
+
+  cocinas: [
+    'mexicana',
+  ],
+
+  tecnicas: [
+    'freir',
+    'machacar',
+    'guisar',
+  ],
+
+  nivel: 'basico',
+
+  familias: [
+    'frijol',
+    'leguminosas',
+    'legumbres',
+  ],
+
+  usos: [
+    'antojitos',
+    'tacos',
+    'tostadas',
+    'quesadillas',
+    'desayunos',
+    'guarniciones',
+    'untables',
+  ],
+
+  roles: [
+    'proteina',
+    'base',
+    'untable',
+  ],
+
+  combinaCon: [
+    'queso',
+    'tortilla',
+    'chile',
+    'cebolla',
+    'salsa_roja',
+    'crema',
+    'aguacate',
+  ],
+
+  sustitutos: [
+    'frijol negro entero',
+    'frijol pinto entero',
+    'frijol bayo entero',
+  ],
+
+  sustitutosEconomicos: [
+    'frijol cocido machacado en casa',
+  ],
+
+  perfilSabor: {
+    ...SABOR_BASE,
+
+    dulce: 1,
+    acido: 1,
+    salado: 6,
+    amargo: 2,
+    umami: 7,
+    picante: 0,
+
+    ahumado: 2,
+    graso: 5,
+    fresco: 1,
+    aromatico: 3,
+  },
+
+  sabores: [
+    'frijol',
+    'salado',
+    'umami',
+    'tierra',
+  ],
+
+  texturas: [
+    'cremosa',
+    'pastosa',
+    'suave',
+  ],
+
+  temporada: [
+    'todo_el_ano',
+  ],
+
+  conservacion:
+    'refrigerado_o_congelado',
+
+  recetasCompatibles: [
+    'quesadillas de frijol con salsa roja',
+    'tacos dorados de frijol',
+    'tostadas de frijol con queso',
+  ],
+},
   // ====================================================
   // 🥞 MEZCLA PARA HOT CAKES
   // ====================================================

@@ -13,11 +13,11 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-
+import { useSesionCompra } from '@/context/SesionCompraContext';
 import { useIngredientes } from '@/context/IngredientesContext';
 import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 import { CATALOGO_INGREDIENTES } from '@/data/catalogo-ingredientes';
@@ -33,9 +33,14 @@ type Producto = { id: string; nombre: string; noCatalogado?: boolean };
 
 export default function ScannerScreen() {
   const { agregarIngrediente } = useIngredientes();
+  const { agregarProductoBarcode } = useSesionCompra();
   const { colors: theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [permission, requestPermission] = useCameraPermissions();
+
+  // Modo dual: normal (agrega a despensa) o sesión (agrega a la sesión activa)
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const isSessionMode = mode === 'session';
 
   const [scanned, setScanned] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -160,6 +165,31 @@ export default function ScannerScreen() {
 
   const agregarYVolver = () => {
     if (!producto) return;
+
+    if (isSessionMode) {
+      const ok = agregarProductoBarcode(producto);
+      if (!ok) {
+        Alert.alert(
+          'No hay sesión activa',
+          'Vuelve a "Nueva compra" para iniciar una sesión antes de escanear.',
+          [{ text: 'OK', onPress: () => router.back() }],
+        );
+        return;
+      }
+
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert(
+        'Agregado ✓',
+        `${producto.nombre} se sumó a tu compra.`,
+        [
+          { text: 'Escanear otro', onPress: () => resetear() },
+          { text: 'Listo', onPress: () => router.back(), style: 'cancel' },
+        ]
+      );
+      return;
+    }
+
+    // Modo normal (despensa directa) — sin cambios
     agregarIngrediente(producto.id);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
@@ -225,8 +255,12 @@ export default function ScannerScreen() {
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.eyebrow}>CHEF LUNA</Text>
-            <Text style={styles.headerTitle}>Escáner de productos</Text>
+        <Text style={styles.eyebrow}>
+  {isSessionMode ? 'MODO COMPRA' : 'CHEF LUNA'}
+</Text>
+<Text style={styles.headerTitle}>
+  {isSessionMode ? 'Escanear productos' : 'Escáner de productos'}
+</Text>
           </View>
           <View style={styles.aiBadge}>
             <MaterialCommunityIcons name="barcode-scan" size={22} color={theme.accent} />
@@ -317,10 +351,16 @@ export default function ScannerScreen() {
               </View>
             </View>
 
-            <TouchableOpacity style={styles.primaryButton} onPress={agregarYVolver}>
-              <MaterialCommunityIcons name="basket-plus" size={20} color={theme.primaryText} />
-              <Text style={styles.primaryButtonText}>Agregar a mi despensa</Text>
-            </TouchableOpacity>
+           <TouchableOpacity style={styles.primaryButton} onPress={agregarYVolver}>
+  <MaterialCommunityIcons
+    name={isSessionMode ? 'cart-plus' : 'basket-plus'}
+    size={20}
+    color={theme.primaryText}
+  />
+  <Text style={styles.primaryButtonText}>
+    {isSessionMode ? 'Agregar a la sesión' : 'Agregar a mi despensa'}
+  </Text>
+</TouchableOpacity>
 
             <TouchableOpacity style={styles.secondaryButton} onPress={resetear}>
               <Text style={styles.secondaryButtonText}>Escanear otro producto</Text>

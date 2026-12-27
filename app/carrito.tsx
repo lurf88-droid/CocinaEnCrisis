@@ -1,11 +1,15 @@
-import React, { useMemo } from 'react';
+// app/carrito.tsx
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   ScrollView,
+  Share,
   StyleSheet,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatearTiempo } from '@/data/recetas';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -14,20 +18,23 @@ import { RECETAS, formatearPrecio } from '@/data/recetas';
 import {
   calcularResumenCompra,
   crearListaCompra,
-  obtenerCompradosCompletos,
 } from '@/services/compra.service';
 import { useCiudad } from '@/hooks/use-ciudad';
 import { CATALOGO_INGREDIENTES } from '@/data/catalogo-ingredientes';
 
 import { useIngredientes } from '@/context/IngredientesContext';
-import { useTheme } from '@/context/ThemeContext';
-import { useLogros } from '@/context/LogrosContext'; // 🔴 FIX
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
+import { useLogros } from '@/context/LogrosContext';
 
 import { AppText } from '@/components/ui/AppText';
 import { AppButton } from '@/components/ui/AppButton';
 import { IngredientIcon } from '@/components/ingredients/IngredientIcon';
 
 import { Spacing } from '@/constants/theme';
+
+// ======================================================
+// CONFIGURACIÓN
+// ======================================================
 
 const CATEGORIAS_CONFIG: Record<string, { titulo: string; icon: any }> = {
   frutas: { titulo: 'Frutas', icon: 'food-apple' },
@@ -44,17 +51,40 @@ const CATEGORIAS_CONFIG: Record<string, { titulo: string; icon: any }> = {
   otros: { titulo: 'Otros', icon: 'basket' },
 };
 
+// 🛒 ORDEN DE SUPERMERCADO: frutas → verduras → carnes → lácteos → ...
+// Los que no estén aquí van al final (999)
+const ORDEN_CATEGORIAS = [
+  'frutas',
+  'verduras',
+  'proteinas',
+  'carnes',
+  'lacteos',
+  'panaderia',
+  'despensa',
+  'chiles',
+  'chiles_secos',
+  'condimentos',
+  'bebidas',
+  'otros',
+];
+
 function formatearUnidad(unidad: string, cantidad: number): string {
   if (cantidad === 1) return unidad;
   switch (unidad) {
-    case 'pieza': return 'piezas';
-    case 'porcion': return 'porciones';
-    case 'unidad': return 'unidades';
-    default: return unidad;
+    case 'pieza':
+      return 'piezas';
+    case 'porcion':
+      return 'porciones';
+    case 'unidad':
+      return 'unidades';
+    default:
+      return unidad;
   }
 }
 
 export default function CarritoScreen() {
+  const insets = useSafeAreaInsets();
+
   const {
     ingredientes: despensa,
     carrito,
@@ -70,12 +100,14 @@ export default function CarritoScreen() {
 
   const { regionId } = useCiudad();
   const { colors: theme } = useTheme();
-  const { registrarUsoCarrito } = useLogros(); // 🔴 FIX
+  const { registrarUsoCarrito } = useLogros();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  // ====================================================
-  // 🧭 VOLVER
-  // ====================================================
+  // 🆕 Búsqueda
+  const [busqueda, setBusqueda] = useState('');
+  // 🆕 Categorías colapsadas
+  const [colapsadas, setColapsadas] = useState<Record<string, boolean>>({});
+
   const handleVolver = () => {
     if (router.canGoBack()) {
       router.back();
@@ -84,9 +116,6 @@ export default function CarritoScreen() {
     }
   };
 
-  // ====================================================
-  // 🗑 ELIMINAR RECETA DEL CARRITO
-  // ====================================================
   const handleQuitarReceta = (id: string) => {
     quitarDelCarrito(id);
     if (carrito.length <= 1) {
@@ -97,7 +126,9 @@ export default function CarritoScreen() {
   const handleVaciarCarrito = () => {
     Alert.alert(
       '¿Vaciar carrito?',
-      `Se quitarán ${carrito.length} ${carrito.length === 1 ? 'receta' : 'recetas'} del carrito.`,
+      `Se quitarán ${carrito.length} ${
+        carrito.length === 1 ? 'receta' : 'recetas'
+      } del carrito.`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -111,24 +142,31 @@ export default function CarritoScreen() {
     );
   };
 
-  // 🔴 FIX: wrapper para confirmar compra y registrar uso del carrito
   const handleConfirmarCompra = async () => {
     confirmarCompra();
     await registrarUsoCarrito();
   };
 
-  // ====================================================
-  // 🍳 RECETAS DEL CARRITO
-  // ====================================================
   const recetasCarrito = useMemo(() => {
     const idsUnicos = new Set(carrito);
-    return RECETAS.filter(receta => idsUnicos.has(receta.id));
+    return RECETAS.filter((receta) => idsUnicos.has(receta.id));
   }, [carrito]);
 
   const ingredientes = useMemo(
     () => crearListaCompra(recetasCarrito, despensa, regionId),
     [recetasCarrito, despensa, regionId],
   );
+
+  // 🆕 Filtro de búsqueda
+  const ingredientesFiltrados = useMemo(() => {
+    const q = busqueda.toLowerCase().trim();
+    if (!q) return ingredientes;
+    return ingredientes.filter(
+      (ing) =>
+        ing.nombre.toLowerCase().includes(q) ||
+        ing.id.toLowerCase().includes(q),
+    );
+  }, [ingredientes, busqueda]);
 
   const resumenCompra = useMemo(
     () => calcularResumenCompra(ingredientes, regionId),
@@ -153,23 +191,40 @@ export default function CarritoScreen() {
 
   const totalIngredientes = ingredientes.length;
 
-  const ingredientesComprados = ingredientes.filter(ingrediente => {
-    const clave = `${ingrediente.id}::${ingrediente.unidad.trim().toLowerCase()}`;
+  const ingredientesComprados = ingredientes.filter((ingrediente) => {
+    const clave = `${ingrediente.id}::${ingrediente.unidad
+      .trim()
+      .toLowerCase()}`;
     return comprados.includes(clave);
   }).length;
 
-  const progreso = totalIngredientes === 0
-    ? 0
-    : Math.round((ingredientesComprados / totalIngredientes) * 100);
+  const progreso =
+    totalIngredientes === 0
+      ? 0
+      : Math.round((ingredientesComprados / totalIngredientes) * 100);
 
-  const compraCompleta = totalIngredientes > 0 && ingredientesComprados === totalIngredientes;
+  const compraCompleta =
+    totalIngredientes > 0 && ingredientesComprados === totalIngredientes;
   const yaTienesTodo = recetasCarrito.length > 0 && totalIngredientes === 0;
+
+  // 🆕 Mapa de ingrediente → recetas que lo necesitan
+  const recetasPorIngrediente = useMemo(() => {
+    const mapa = new Map<string, string[]>();
+    recetasCarrito.forEach((r) => {
+      r.ingredientes.forEach((ri) => {
+        const lista = mapa.get(ri.id) ?? [];
+        if (!lista.includes(r.titulo)) lista.push(r.titulo);
+        mapa.set(ri.id, lista);
+      });
+    });
+    return mapa;
+  }, [recetasCarrito]);
 
   const ingredientesAgrupados = useMemo(() => {
     const grupos: Record<string, typeof ingredientes> = {};
 
-    ingredientes.forEach(ing => {
-      const info = CATALOGO_INGREDIENTES.find(i => i.id === ing.id);
+    ingredientesFiltrados.forEach((ing) => {
+      const info = CATALOGO_INGREDIENTES.find((i) => i.id === ing.id);
       const categoriaKey = info?.categoria || 'otros';
 
       if (!grupos[categoriaKey]) {
@@ -178,7 +233,7 @@ export default function CarritoScreen() {
       grupos[categoriaKey].push(ing);
     });
 
-    Object.keys(grupos).forEach(key => {
+    Object.keys(grupos).forEach((key) => {
       grupos[key].sort((a, b) => {
         const claveA = `${a.id}::${a.unidad.trim().toLowerCase()}`;
         const claveB = `${b.id}::${b.unidad.trim().toLowerCase()}`;
@@ -191,13 +246,67 @@ export default function CarritoScreen() {
     });
 
     return grupos;
-  }, [ingredientes, comprados]);
+  }, [ingredientesFiltrados, comprados]);
 
-  // 🔴 FIX: ahora async y registra uso del carrito
+  // 🆕 Categorías ordenadas por ruta de supermercado
+  const categoriasOrdenadas = useMemo(() => {
+    return Object.entries(ingredientesAgrupados).sort(([a], [b]) => {
+      const ia = ORDEN_CATEGORIAS.indexOf(a);
+      const ib = ORDEN_CATEGORIAS.indexOf(b);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+  }, [ingredientesAgrupados]);
+
+  const toggleCategoria = (key: string) => {
+    setColapsadas((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  // 🆕 Compartir lista
+  const compartirLista = async () => {
+    const lineas: string[] = [
+      '🛒 Lista de compras · Chef Luna',
+      `Para ${recetasCarrito.length} ${
+        recetasCarrito.length === 1 ? 'receta' : 'recetas'
+      }`,
+      '',
+    ];
+
+    categoriasOrdenadas.forEach(([catKey, items]) => {
+      const config = CATEGORIAS_CONFIG[catKey] || CATEGORIAS_CONFIG.otros;
+      lineas.push(`*${config.titulo}*`);
+      items.forEach((ing) => {
+        const clave = `${ing.id}::${ing.unidad.trim().toLowerCase()}`;
+        const comprado = comprados.includes(clave);
+        const check = comprado ? '✅' : '⬜';
+        lineas.push(
+          `${check} ${ing.nombre} — ${ing.cantidad} ${formatearUnidad(
+            ing.unidad,
+            ing.cantidad,
+          )}`,
+        );
+      });
+      lineas.push('');
+    });
+
+    if (totalCompraMostrar !== null) {
+      lineas.push(`💰 Total estimado: ${formatearPrecio(totalCompraMostrar)}`);
+    }
+    lineas.push(`💵 Presupuesto: ${formatearPrecio(presupuesto)}`);
+
+    try {
+      await Share.share({
+        message: lineas.join('\n'),
+        title: 'Lista de compras Chef Luna',
+      });
+    } catch {
+      Alert.alert('No se pudo compartir', 'Intenta de nuevo.');
+    }
+  };
+
   const agregarTodoADespensa = async () => {
     if (ingredientes.length === 0) return;
 
-    ingredientes.forEach(ing => {
+    ingredientes.forEach((ing) => {
       agregarIngrediente(ing.id);
     });
 
@@ -209,12 +318,29 @@ export default function CarritoScreen() {
     );
   };
 
+  const recetaUnica = recetasCarrito.length === 1;
+
+  // 🆕 Color del presupuesto
+  const presupuestoColor = useMemo(() => {
+    if (totalCompraMostrar === null) return theme.textMuted;
+    const ratio = totalCompraMostrar / Math.max(1, presupuesto);
+    if (ratio <= 0.9) return theme.success;
+    if (ratio <= 1) return theme.accent;
+    return theme.danger;
+  }, [totalCompraMostrar, presupuesto, theme]);
+
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        {
+          paddingTop: insets.top + 10,
+          paddingBottom: insets.bottom + 120,
+        },
+      ]}
     >
-      {/* ✅ HEADER CON BACK */}
+      {/* HEADER CON BACK */}
       <View style={styles.headerBar}>
         <TouchableOpacity
           onPress={handleVolver}
@@ -223,21 +349,45 @@ export default function CarritoScreen() {
           accessibilityRole="button"
           accessibilityLabel="Volver"
         >
-          <MaterialCommunityIcons name="arrow-left" size={22} color={theme.accent} />
+          <MaterialCommunityIcons
+            name="arrow-left"
+            size={22}
+            color={theme.accent}
+          />
           <AppText style={styles.backText}>Volver</AppText>
         </TouchableOpacity>
 
         {recetasCarrito.length > 0 && (
-          <TouchableOpacity
-            onPress={handleVaciarCarrito}
-            style={styles.clearCartButton}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Vaciar carrito"
-          >
-            <MaterialCommunityIcons name="basket-off-outline" size={16} color={theme.textMuted} />
-            <AppText style={styles.clearCartText}>Vaciar</AppText>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              onPress={compartirLista}
+              style={styles.headerActionBtn}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Compartir lista"
+            >
+              <MaterialCommunityIcons
+                name="share-variant"
+                size={16}
+                color={theme.accent}
+              />
+              <AppText style={styles.headerActionText}>Compartir</AppText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleVaciarCarrito}
+              style={styles.clearCartButton}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Vaciar carrito"
+            >
+              <MaterialCommunityIcons
+                name="basket-off-outline"
+                size={16}
+                color={theme.textMuted}
+              />
+              <AppText style={styles.clearCartText}>Vaciar</AppText>
+            </TouchableOpacity>
+          </View>
         )}
       </View>
 
@@ -245,15 +395,23 @@ export default function CarritoScreen() {
       <View style={styles.hero}>
         <View style={styles.heroTop}>
           <View style={styles.heroIcon}>
-            <MaterialCommunityIcons name="cart-outline" size={28} color={theme.accent} />
+            <MaterialCommunityIcons
+              name="cart-outline"
+              size={28}
+              color={theme.accent}
+            />
           </View>
           <View style={styles.heroContent}>
             <AppText style={styles.eyebrow}>PLAN DE COCINA</AppText>
             <AppText style={styles.heroTitle}>Mi carrito</AppText>
           </View>
           <View style={styles.totalBadge}>
-            <AppText style={styles.totalBadgeValue}>{recetasCarrito.length}</AppText>
-            <AppText style={styles.totalBadgeLabel}>RECETAS</AppText>
+            <AppText style={styles.totalBadgeValue}>
+              {recetasCarrito.length}
+            </AppText>
+            <AppText style={styles.totalBadgeLabel}>
+              {recetasCarrito.length === 1 ? 'RECETA' : 'RECETAS'}
+            </AppText>
           </View>
         </View>
 
@@ -269,13 +427,22 @@ export default function CarritoScreen() {
             </View>
             <View style={styles.heroDivider} />
             <View style={styles.heroStat}>
-              <AppText style={styles.heroStatValue}>{ingredientesComprados}</AppText>
+              <AppText style={styles.heroStatValue}>
+                {ingredientesComprados}
+              </AppText>
               <AppText style={styles.heroStatLabel}>comprados</AppText>
             </View>
             <View style={styles.heroDivider} />
             <View style={styles.heroStat}>
-              <AppText style={styles.heroStatValue}>
-                {totalCompraMostrar === null ? '—' : formatearPrecio(totalCompraMostrar)}
+              <AppText
+                style={[
+                  styles.heroStatValue,
+                  totalCompraMostrar !== null && { color: presupuestoColor },
+                ]}
+              >
+                {totalCompraMostrar === null
+                  ? '—'
+                  : formatearPrecio(totalCompraMostrar)}
               </AppText>
               <AppText style={styles.heroStatLabel}>
                 {esParcial ? 'estimado parcial' : 'estimado'}
@@ -289,12 +456,19 @@ export default function CarritoScreen() {
       {recetasCarrito.length === 0 && (
         <View style={styles.emptyState}>
           <View style={styles.emptyIcon}>
-            <MaterialCommunityIcons name="cart-outline" size={40} color={theme.accent} />
+            <MaterialCommunityIcons
+              name="cart-outline"
+              size={40}
+              color={theme.accent}
+            />
           </View>
           <AppText style={styles.emptyEyebrow}>TU CARRITO ESTÁ VACÍO</AppText>
-          <AppText style={styles.emptyTitle}>Agrega recetas que quieras preparar</AppText>
+          <AppText style={styles.emptyTitle}>
+            Agrega recetas que quieras preparar
+          </AppText>
           <AppText style={styles.emptyText}>
-            Chef Luna revisará tu despensa y te mostrará solamente lo que te falta.
+            Chef Luna revisará tu despensa y te mostrará solamente lo que te
+            falta.
           </AppText>
           <TouchableOpacity
             activeOpacity={0.86}
@@ -318,7 +492,9 @@ export default function CarritoScreen() {
             <View style={styles.sectionHeader}>
               <View>
                 <AppText style={styles.sectionEyebrow}>TU PLAN</AppText>
-                <AppText style={styles.sectionTitle}>Recetas seleccionadas</AppText>
+                <AppText style={styles.sectionTitle}>
+                  Recetas seleccionadas
+                </AppText>
               </View>
             </View>
 
@@ -327,17 +503,33 @@ export default function CarritoScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.recipesRow}
             >
-              {recetasCarrito.map(receta => (
-                <View key={receta.id} style={styles.recipeCardWrap}>
+              {recetasCarrito.map((receta) => (
+                <View
+                  key={receta.id}
+                  style={[
+                    styles.recipeCardWrap,
+                    recetaUnica && styles.recipeCardWrapSingle,
+                  ]}
+                >
                   <TouchableOpacity
                     activeOpacity={0.84}
-                    style={styles.recipeCard}
+                    style={[
+                      styles.recipeCard,
+                      recetaUnica && styles.recipeCardSingle,
+                    ]}
                     onPress={() =>
-                      router.push({ pathname: '/receta/[id]', params: { id: receta.id } })
+                      router.push({
+                        pathname: '/receta/[id]',
+                        params: { id: receta.id },
+                      })
                     }
                   >
                     <View style={styles.recipeIcon}>
-                      <MaterialCommunityIcons name="chef-hat" size={20} color={theme.accent} />
+                      <MaterialCommunityIcons
+                        name="chef-hat"
+                        size={20}
+                        color={theme.accent}
+                      />
                     </View>
                     <AppText numberOfLines={2} style={styles.recipeTitle}>
                       {receta.titulo}
@@ -348,7 +540,9 @@ export default function CarritoScreen() {
                         size={14}
                         color={theme.textMuted}
                       />
-                      <AppText style={styles.recipeMeta}>{formatearTiempo(receta.tiempoMinutos)}</AppText>
+                      <AppText style={styles.recipeMeta}>
+                        {formatearTiempo(receta.tiempoMinutos)}
+                      </AppText>
                     </View>
                   </TouchableOpacity>
 
@@ -359,7 +553,11 @@ export default function CarritoScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Quitar ${receta.titulo} del carrito`}
                   >
-                    <MaterialCommunityIcons name="close" size={14} color={theme.textMuted} />
+                    <MaterialCommunityIcons
+                      name="close"
+                      size={14}
+                      color={theme.textMuted}
+                    />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -370,7 +568,11 @@ export default function CarritoScreen() {
           {yaTienesTodo && (
             <View style={styles.readyCard}>
               <View style={styles.readyIcon}>
-               <MaterialCommunityIcons name="check-circle" size={28} color={theme.success} />
+                <MaterialCommunityIcons
+                  name="check-circle"
+                  size={28}
+                  color={theme.success}
+                />
               </View>
               <View style={styles.readyContent}>
                 <AppText style={styles.readyEyebrow}>DESPENSA COMPLETA</AppText>
@@ -387,7 +589,9 @@ export default function CarritoScreen() {
             <View style={styles.progressCard}>
               <View style={styles.progressHeader}>
                 <View>
-                  <AppText style={styles.sectionEyebrow}>PROGRESO DE COMPRA</AppText>
+                  <AppText style={styles.sectionEyebrow}>
+                    PROGRESO DE COMPRA
+                  </AppText>
                   <AppText style={styles.progressTitle}>
                     {compraCompleta ? 'Lista completa' : 'Vamos avanzando'}
                   </AppText>
@@ -409,11 +613,16 @@ export default function CarritoScreen() {
                     color={compraCompleta ? theme.success : theme.accent}
                   />
                   <AppText style={styles.progressStatusText}>
-                    {compraCompleta ? 'Todo listo para cocinar' : 'Marca lo que ya compraste'}
+                    {compraCompleta
+                      ? 'Todo listo para cocinar'
+                      : 'Marca lo que ya compraste'}
                   </AppText>
                 </View>
                 {ingredientesComprados > 0 && (
-                  <TouchableOpacity onPress={limpiarComprados} style={styles.clearButton}>
+                  <TouchableOpacity
+                    onPress={limpiarComprados}
+                    style={styles.clearButton}
+                  >
                     <MaterialCommunityIcons
                       name="restore"
                       size={15}
@@ -426,83 +635,185 @@ export default function CarritoScreen() {
             </View>
           )}
 
-          {/* LISTA AGRUPADA POR PASILLOS */}
+          {/* 🆕 BUSCADOR */}
+          {totalIngredientes > 0 && (
+            <View
+              style={[
+                styles.searchBox,
+                {
+                  backgroundColor: theme.inputBg,
+                  borderColor: theme.cardBorder,
+                },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="magnify"
+                size={18}
+                color={theme.textMuted}
+              />
+              <TextInput
+                placeholder="Buscar ingrediente..."
+                placeholderTextColor={theme.textMuted}
+                value={busqueda}
+                onChangeText={setBusqueda}
+                style={[styles.searchInput, { color: theme.text }]}
+                autoCorrect={false}
+              />
+              {busqueda.length > 0 && (
+                <TouchableOpacity onPress={() => setBusqueda('')} hitSlop={8}>
+                  <MaterialCommunityIcons
+                    name="close-circle"
+                    size={18}
+                    color={theme.textMuted}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          {/* LISTA AGRUPADA */}
           {totalIngredientes > 0 && (
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <View>
                   <AppText style={styles.sectionEyebrow}>LISTA DE SÚPER</AppText>
-                  <AppText style={styles.sectionTitle}>Qué necesitas comprar</AppText>
+                  <AppText style={styles.sectionTitle}>
+                    Qué necesitas comprar
+                  </AppText>
                 </View>
+                {busqueda.trim().length > 0 && (
+                  <AppText style={styles.searchResultsCount}>
+                    {ingredientesFiltrados.length} de {totalIngredientes}
+                  </AppText>
+                )}
               </View>
 
-              {Object.entries(ingredientesAgrupados).map(([catKey, items]) => {
-                const config = CATEGORIAS_CONFIG[catKey] || CATEGORIAS_CONFIG.otros;
+              {categoriasOrdenadas.length === 0 && (
+                <View style={styles.noSearchResults}>
+                  <MaterialCommunityIcons
+                    name="magnify-close"
+                    size={32}
+                    color={theme.textMuted}
+                  />
+                  <AppText style={styles.noSearchResultsText}>
+                    No encontramos "{busqueda}"
+                  </AppText>
+                </View>
+              )}
+
+              {categoriasOrdenadas.map(([catKey, items]) => {
+                const config =
+                  CATEGORIAS_CONFIG[catKey] || CATEGORIAS_CONFIG.otros;
+                const colapsada = !!colapsadas[catKey];
+                const compradosEnCat = items.filter((ing) => {
+                  const clave = `${ing.id}::${ing.unidad.trim().toLowerCase()}`;
+                  return comprados.includes(clave);
+                }).length;
 
                 return (
                   <View key={catKey} style={styles.categoryGroup}>
-                    <View style={styles.categoryHeader}>
+                    <TouchableOpacity
+                      style={styles.categoryHeader}
+                      onPress={() => toggleCategoria(catKey)}
+                      activeOpacity={0.7}
+                    >
                       <MaterialCommunityIcons
                         name={config.icon}
                         size={18}
                         color={theme.accent}
                       />
-                      <AppText style={styles.categoryTitle}>{config.titulo}</AppText>
+                      <AppText style={styles.categoryTitle}>
+                        {config.titulo}
+                      </AppText>
+                      <View style={styles.categoryCountBadge}>
+                        <AppText style={styles.categoryCountText}>
+                          {compradosEnCat}/{items.length}
+                        </AppText>
+                      </View>
                       <View style={styles.categoryLine} />
-                    </View>
+                      <MaterialCommunityIcons
+                        name={colapsada ? 'chevron-down' : 'chevron-up'}
+                        size={20}
+                        color={theme.textMuted}
+                      />
+                    </TouchableOpacity>
 
-                    <View style={styles.ingredientsList}>
-                      {items.map(ingrediente => {
-                        const claveCompra = `${ingrediente.id}::${ingrediente.unidad
-                          .trim()
-                          .toLowerCase()}`;
-                        const estaComprado = comprados.includes(claveCompra);
+                    {!colapsada && (
+                      <View style={styles.ingredientsList}>
+                        {items.map((ingrediente) => {
+                          const claveCompra = `${ingrediente.id}::${ingrediente.unidad
+                            .trim()
+                            .toLowerCase()}`;
+                          const estaComprado = comprados.includes(claveCompra);
+                          const recetasQueLoNecesitan =
+                            recetasPorIngrediente.get(ingrediente.id) ?? [];
 
-                        return (
-                          <TouchableOpacity
-                            key={claveCompra}
-                            activeOpacity={0.8}
-                            onPress={() => toggleComprado(claveCompra)}
-                            style={[
-                              styles.ingredientCard,
-                              estaComprado && styles.ingredientCardDone,
-                            ]}
-                          >
-                            <View style={styles.ingredientLeft}>
-                              <IngredientIcon id={ingrediente.id} size={42} />
-                              <View style={styles.ingredientContent}>
-                                <AppText
-                                  numberOfLines={1}
-                                  style={[
-                                    styles.ingredientName,
-                                    estaComprado && styles.ingredientNameDone,
-                                  ]}
-                                >
-                                  {ingrediente.nombre}
-                                </AppText>
-                                <AppText style={styles.ingredientAmount}>
-                                  {ingrediente.cantidad}{' '}
-                                  {formatearUnidad(ingrediente.unidad, ingrediente.cantidad)}
-                                </AppText>
-                              </View>
-                            </View>
-
-                            <View
+                          return (
+                            <TouchableOpacity
+                              key={claveCompra}
+                              activeOpacity={0.8}
+                              onPress={() => toggleComprado(claveCompra)}
                               style={[
-                                styles.checkButton,
-                                estaComprado && styles.checkButtonDone,
+                                styles.ingredientCard,
+                                estaComprado && styles.ingredientCardDone,
                               ]}
                             >
-                              <MaterialCommunityIcons
-                                name={estaComprado ? 'check' : 'plus'}
-                                size={20}
-                                color={estaComprado ? theme.primaryText : theme.accent}
-                              />
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
+                              <View style={styles.ingredientLeft}>
+                                <IngredientIcon
+                                  id={ingrediente.id}
+                                  size={42}
+                                />
+                                <View style={styles.ingredientContent}>
+                                  <AppText
+                                    numberOfLines={1}
+                                    style={[
+                                      styles.ingredientName,
+                                      estaComprado &&
+                                        styles.ingredientNameDone,
+                                    ]}
+                                  >
+                                    {ingrediente.nombre}
+                                  </AppText>
+                                  <AppText style={styles.ingredientAmount}>
+                                    {ingrediente.cantidad}{' '}
+                                    {formatearUnidad(
+                                      ingrediente.unidad,
+                                      ingrediente.cantidad,
+                                    )}
+                                    {recetasQueLoNecesitan.length > 0 && (
+                                      <AppText style={styles.ingredientRecipes}>
+                                        {' '}
+                                        ·{' '}
+                                        {recetasQueLoNecesitan.length === 1
+                                          ? recetasQueLoNecesitan[0]
+                                          : `${recetasQueLoNecesitan.length} recetas`}
+                                      </AppText>
+                                    )}
+                                  </AppText>
+                                </View>
+                              </View>
+
+                              <View
+                                style={[
+                                  styles.checkButton,
+                                  estaComprado && styles.checkButtonDone,
+                                ]}
+                              >
+                                <MaterialCommunityIcons
+                                  name={estaComprado ? 'check' : 'plus'}
+                                  size={20}
+                                  color={
+                                    estaComprado
+                                      ? theme.primaryText
+                                      : theme.accent
+                                  }
+                                />
+                              </View>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
                   </View>
                 );
               })}
@@ -532,14 +843,19 @@ export default function CarritoScreen() {
             </View>
 
             <AppText
-              style={styles.totalAmount}
+              style={[
+                styles.totalAmount,
+                totalCompraMostrar !== null && { color: presupuestoColor },
+              ]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
             >
               {totalCompraMostrar === null
                 ? '—'
-                : `${formatearPrecio(totalCompraMostrar)}${esParcial ? ' aprox.' : ''}`}
+                : `${formatearPrecio(totalCompraMostrar)}${
+                    esParcial ? ' aprox.' : ''
+                  }`}
             </AppText>
 
             <AppText style={styles.totalSubtext}>
@@ -549,6 +865,44 @@ export default function CarritoScreen() {
                     recetasCarrito.length === 1 ? 'receta' : 'recetas'
                   }`}
             </AppText>
+
+            {/* 🆕 Barra visual de presupuesto */}
+            {totalCompraMostrar !== null && presupuesto > 0 && (
+              <View style={styles.budgetBarWrap}>
+                <View style={styles.budgetBarTrack}>
+                  <View
+                    style={[
+                      styles.budgetBarFill,
+                      {
+                        width: `${Math.min(
+                          100,
+                          (totalCompraMostrar / presupuesto) * 100,
+                        )}%`,
+                        backgroundColor: presupuestoColor,
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={styles.budgetBarLabels}>
+                  <AppText style={styles.budgetBarLabel}>
+                    $0
+                  </AppText>
+                  <AppText
+                    style={[
+                      styles.budgetBarLabel,
+                      { color: presupuestoColor, fontWeight: '900' },
+                    ]}
+                  >
+                    {totalCompraMostrar > presupuesto
+                      ? `+${formatearPrecio(totalCompraMostrar - presupuesto)}`
+                      : `-${formatearPrecio(presupuesto - totalCompraMostrar)}`}
+                  </AppText>
+                  <AppText style={styles.budgetBarLabel}>
+                    {formatearPrecio(presupuesto)}
+                  </AppText>
+                </View>
+              </View>
+            )}
 
             {!compraCalculable && ingredientesSinCalculo.length > 0 && (
               <AppText style={styles.totalSubtext}>
@@ -569,7 +923,8 @@ export default function CarritoScreen() {
                   color={theme.accent}
                 />
                 <AppText style={styles.totalInfoText}>
-                  {Math.max(0, totalIngredientes - ingredientesComprados)} pendientes
+                  {Math.max(0, totalIngredientes - ingredientesComprados)}{' '}
+                  pendientes
                 </AppText>
               </View>
               <View style={styles.totalInfoItem}>
@@ -605,7 +960,6 @@ export default function CarritoScreen() {
                       : 'La compra está dentro de tu presupuesto.'}
             </AppText>
 
-            {/* BOTONES INTELIGENTES */}
             {yaTienesTodo ? (
               <>
                 <AppButton
@@ -641,7 +995,7 @@ export default function CarritoScreen() {
               <>
                 <AppButton
                   style={styles.prepareButton}
-                  onPress={handleConfirmarCompra} // 🔴 FIX
+                  onPress={handleConfirmarCompra}
                 >
                   {`Agregar ${ingredientesComprados} ${
                     ingredientesComprados === 1 ? 'marcado' : 'marcados'
@@ -678,13 +1032,11 @@ export default function CarritoScreen() {
   );
 }
 
-const createStyles = (theme: any) =>
+const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     container: {
       flexGrow: 1,
       paddingHorizontal: Spacing.xl,
-      paddingTop: 28,
-      paddingBottom: 150,
       backgroundColor: theme.background,
     },
 
@@ -704,6 +1056,27 @@ const createStyles = (theme: any) =>
     backText: {
       color: theme.accent,
       fontSize: 13,
+      fontWeight: '900',
+    },
+    headerActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    headerActionBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingVertical: 7,
+      paddingHorizontal: 10,
+      borderRadius: 999,
+      backgroundColor: theme.accent + '15',
+      borderWidth: 1,
+      borderColor: theme.accent,
+    },
+    headerActionText: {
+      color: theme.accent,
+      fontSize: 10,
       fontWeight: '900',
     },
     clearCartButton: {
@@ -754,7 +1127,12 @@ const createStyles = (theme: any) =>
       fontWeight: '900',
       letterSpacing: 1.8,
     },
-    heroTitle: { color: theme.text, fontSize: 28, fontWeight: '900', marginTop: 3 },
+    heroTitle: {
+      color: theme.text,
+      fontSize: 28,
+      fontWeight: '900',
+      marginTop: 3,
+    },
     heroDescription: {
       color: theme.textMuted,
       fontSize: 15,
@@ -811,10 +1189,21 @@ const createStyles = (theme: any) =>
       fontWeight: '900',
       letterSpacing: 1.6,
     },
-    sectionTitle: { color: theme.text, fontSize: 22, fontWeight: '900', marginTop: 3 },
+    sectionTitle: {
+      color: theme.text,
+      fontSize: 22,
+      fontWeight: '900',
+      marginTop: 3,
+    },
+    searchResultsCount: {
+      color: theme.textMuted,
+      fontSize: 11,
+      fontWeight: '800',
+    },
 
     recipesRow: { gap: 10, paddingRight: 10 },
     recipeCardWrap: { position: 'relative' },
+    recipeCardWrapSingle: { width: 260 },
     recipeCard: {
       width: 165,
       minHeight: 120,
@@ -823,6 +1212,10 @@ const createStyles = (theme: any) =>
       borderWidth: 1,
       borderColor: theme.cardBorder,
       padding: 14,
+    },
+    recipeCardSingle: {
+      width: 260,
+      minHeight: 135,
     },
     recipeIcon: {
       width: 38,
@@ -839,7 +1232,12 @@ const createStyles = (theme: any) =>
       fontWeight: '900',
       marginTop: 11,
     },
-    recipeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8 },
+    recipeMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      marginTop: 8,
+    },
     recipeMeta: { color: theme.textMuted, fontSize: 10, fontWeight: '700' },
 
     removeRecipeBtn: {
@@ -883,8 +1281,18 @@ const createStyles = (theme: any) =>
       fontWeight: '900',
       letterSpacing: 1.4,
     },
-    readyTitle: { color: theme.text, fontSize: 18, fontWeight: '900', marginTop: 3 },
-    readyText: { color: theme.textMuted, fontSize: 11, lineHeight: 17, marginTop: 4 },
+    readyTitle: {
+      color: theme.text,
+      fontSize: 18,
+      fontWeight: '900',
+      marginTop: 3,
+    },
+    readyText: {
+      color: theme.textMuted,
+      fontSize: 11,
+      lineHeight: 17,
+      marginTop: 4,
+    },
 
     progressCard: {
       marginTop: 26,
@@ -899,7 +1307,12 @@ const createStyles = (theme: any) =>
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    progressTitle: { color: theme.text, fontSize: 18, fontWeight: '900', marginTop: 3 },
+    progressTitle: {
+      color: theme.text,
+      fontSize: 18,
+      fontWeight: '900',
+      marginTop: 3,
+    },
     progressPercentBadge: {
       minWidth: 55,
       height: 42,
@@ -918,15 +1331,28 @@ const createStyles = (theme: any) =>
       overflow: 'hidden',
       marginTop: 13,
     },
-    progressFill: { height: '100%', backgroundColor: theme.success, borderRadius: 999 },
+    progressFill: {
+      height: '100%',
+      backgroundColor: theme.success,
+      borderRadius: 999,
+    },
     progressFooter: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: 13,
     },
-    progressStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
-    progressStatusText: { color: theme.textMuted, fontSize: 10, fontWeight: '700' },
+    progressStatus: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      flex: 1,
+    },
+    progressStatusText: {
+      color: theme.textMuted,
+      fontSize: 10,
+      fontWeight: '700',
+    },
     clearButton: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -936,8 +1362,41 @@ const createStyles = (theme: any) =>
       borderRadius: 999,
       backgroundColor: theme.inputBg,
     },
-    clearButtonText: { color: theme.textMuted, fontSize: 9, fontWeight: '800' },
+    clearButtonText: {
+      color: theme.textMuted,
+      fontSize: 9,
+      fontWeight: '800',
+    },
 
+    // 🆕 BUSCADOR
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      borderWidth: 1,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      marginTop: 14,
+    },
+    searchInput: {
+      flex: 1,
+      paddingVertical: 11,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    noSearchResults: {
+      alignItems: 'center',
+      paddingVertical: 40,
+      gap: 12,
+    },
+    noSearchResultsText: {
+      color: theme.textMuted,
+      fontSize: 14,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+
+    // 🆕 CATEGORÍAS
     categoryGroup: { marginBottom: 20 },
     categoryHeader: {
       flexDirection: 'row',
@@ -952,7 +1411,24 @@ const createStyles = (theme: any) =>
       textTransform: 'uppercase',
       letterSpacing: 1,
     },
-    categoryLine: { flex: 1, height: 1, backgroundColor: theme.cardBorder },
+    categoryCountBadge: {
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 6,
+      backgroundColor: theme.inputBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    categoryCountText: {
+      color: theme.textMuted,
+      fontSize: 9,
+      fontWeight: '900',
+    },
+    categoryLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: theme.cardBorder,
+    },
 
     ingredientsList: { gap: 9 },
     ingredientCard: {
@@ -970,11 +1446,29 @@ const createStyles = (theme: any) =>
       borderColor: theme.cardBorder,
       opacity: 0.7,
     },
-    ingredientLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    ingredientLeft: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
     ingredientContent: { flex: 1 },
     ingredientName: { color: theme.text, fontSize: 14, fontWeight: '900' },
-    ingredientNameDone: { color: theme.textMuted, textDecorationLine: 'line-through' },
-    ingredientAmount: { color: theme.textMuted, fontSize: 11, marginTop: 3, fontWeight: '700' },
+    ingredientNameDone: {
+      color: theme.textMuted,
+      textDecorationLine: 'line-through',
+    },
+    ingredientAmount: {
+      color: theme.textMuted,
+      fontSize: 11,
+      marginTop: 3,
+      fontWeight: '700',
+    },
+    ingredientRecipes: {
+      color: theme.accent,
+      fontSize: 10,
+      fontWeight: '800',
+    },
     checkButton: {
       width: 36,
       height: 36,
@@ -985,7 +1479,10 @@ const createStyles = (theme: any) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    checkButtonDone: { backgroundColor: theme.success, borderColor: theme.success },
+    checkButtonDone: {
+      backgroundColor: theme.success,
+      borderColor: theme.success,
+    },
 
     totalCard: {
       marginTop: 10,
@@ -995,17 +1492,65 @@ const createStyles = (theme: any) =>
       borderColor: theme.cardBorder,
       padding: 21,
     },
-    totalTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    totalTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
     totalEyebrow: {
       color: theme.accent,
       fontSize: 9,
       fontWeight: '900',
       letterSpacing: 1.6,
     },
-    totalTitle: { color: theme.text, fontSize: 18, fontWeight: '900', marginTop: 3 },
-    totalAmount: { color: theme.accent, fontSize: 28, fontWeight: '900', marginTop: 14 },
-    totalSubtext: { color: theme.textMuted, fontSize: 12, lineHeight: 18, marginTop: 6 },
-    totalInfoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 16 },
+    totalTitle: {
+      color: theme.text,
+      fontSize: 18,
+      fontWeight: '900',
+      marginTop: 3,
+    },
+    totalAmount: {
+      color: theme.accent,
+      fontSize: 28,
+      fontWeight: '900',
+      marginTop: 14,
+    },
+    totalSubtext: {
+      color: theme.textMuted,
+      fontSize: 12,
+      lineHeight: 18,
+      marginTop: 6,
+    },
+
+    // 🆕 BARRA DE PRESUPUESTO
+    budgetBarWrap: { marginTop: 14 },
+    budgetBarTrack: {
+      height: 8,
+      borderRadius: 999,
+      backgroundColor: theme.divider,
+      overflow: 'hidden',
+    },
+    budgetBarFill: {
+      height: '100%',
+      borderRadius: 999,
+    },
+    budgetBarLabels: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 5,
+    },
+    budgetBarLabel: {
+      color: theme.textMuted,
+      fontSize: 10,
+      fontWeight: '800',
+    },
+
+    totalInfoRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 14,
+      marginTop: 16,
+    },
     totalInfoItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     totalInfoText: { color: theme.textMuted, fontSize: 10, fontWeight: '700' },
     prepareButton: { marginTop: 20 },
@@ -1083,5 +1628,9 @@ const createStyles = (theme: any) =>
       gap: 8,
       backgroundColor: theme.accent,
     },
-    emptyButtonText: { color: theme.primaryText, fontSize: 12, fontWeight: '900' },
+    emptyButtonText: {
+      color: theme.primaryText,
+      fontSize: 12,
+      fontWeight: '900',
+    },
   });

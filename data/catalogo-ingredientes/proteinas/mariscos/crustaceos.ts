@@ -164,6 +164,37 @@ recetasCompatibles:[
 
 },
 {
+  id: 'callo_hacha',
+  nombre: 'Callo de hacha',
+  aliases: ['callo de hacha', 'callo hacha', 'callo de hacha sonorense', 'hacha'],
+  precioUnitario: 450,
+  unidad: 'kg',
+  precio: { minimo: 380, promedio: 450, maximo: 600, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'proteinas',
+  subcategoria: 'moluscos_bivalvos',
+  basico: false,
+  tags: ['marino', 'mexicano', 'gourmet', 'sonorense'],
+  cocinas: ['mexicana', 'mediterranea'],
+  tecnicas: ['saltear', 'asar', 'hervir breve', 'al vapor'],
+  nivel: 'avanzado',
+  familias: ['mariscos', 'moluscos', 'bivalvos', 'siete_mares'],
+  usos: ['sopa de mariscos', 'ceviche', 'tostadas', 'pastas'],
+  roles: ['proteina', 'sabor_marino', 'lujo'],
+  combinaCon: ['limon', 'chile', 'ajo', 'mantequilla', 'vino_blanco', 'cilantro'],
+  sustitutos: ['callo_res', 'almeja', 'mejillón'],
+  sustitutosEconomicos: ['almeja', 'callo_res'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 4, acido: 0, salado: 4, amargo: 0, umami: 9,
+    picante: 0, ahumado: 0, graso: 1, fresco: 3, aromatico: 1
+  },
+  sabores: ['marino', 'dulce', 'umami'],
+  texturas: ['firme', 'crujiente al exterior', 'tierna al centro'],
+  temporada: ['todo el año', 'pico: invierno'],
+  conservacion: 'refrigerado 1-2 días; congelado hasta 2 meses',
+  recetasCompatibles: ['sopa de mariscos', 'ceviche', 'callo en su concha', 'pasta con mariscos']
+},
+{
 id:'camaron_mediano',
 
 nombre:'Camarón mediano',

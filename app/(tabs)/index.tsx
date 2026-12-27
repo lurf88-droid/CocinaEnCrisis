@@ -1,3 +1,4 @@
+// app/(tabs)/index.tsx
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
@@ -38,9 +39,9 @@ import { Radius, Spacing } from "@/constants/theme";
 import { obtenerIngrediente } from "@/data/catalogo-ingredientes";
 import { useWeeklyMenu } from "@/context/WeeklyMenuContext";
 import { useTheme } from "@/context/ThemeContext";
-import { RECETAS, RECETAS_POR_ID, normalizarIngrediente } from "@/data/recetas";
+import { RECETAS_POR_ID } from "@/data/recetas";
 import { PresupuestoModal } from "@/components/PresupuestoModal";
-import type { RecetaConCosto } from '@/types/receta';
+import type { RecetaConCosto } from "@/types/receta";
 
 type ModeOption = {
   id: ChefMode;
@@ -59,9 +60,7 @@ const MODOS: ModeOption[] = [
 function nombreBonitoIngrediente(id: string): string {
   const delCatalogo = obtenerIngrediente(id)?.nombre;
   if (delCatalogo) return delCatalogo;
-  return id
-    .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return id.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export default function HomeScreen() {
@@ -109,13 +108,13 @@ export default function HomeScreen() {
   const estadoDespensa = calcularEstadoDespensa(
     ingredientes.length,
     recetasListas.length,
-    presupuestoNum,
+    presupuestoNum
   );
   const confianzaChef = mejorReceta
     ? Math.max(0, Math.min(100, mejorReceta.compatibilidad))
     : 0;
   const mensajeChef = mejorReceta
-    ? (personalidad ?? "Chef Luna encontró una buena opción para hoy.")
+    ? personalidad ?? "Chef Luna encontró una buena opción para hoy."
     : ingredientes.length === 0
       ? "Dime qué tienes en tu cocina y yo me encargo del resto."
       : "Estoy analizando tu despensa para encontrar la mejor salida.";
@@ -131,11 +130,9 @@ export default function HomeScreen() {
   ];
   const hoyStr = diasSemana[new Date().getDay()];
   const recetaHoyId = menu[hoyStr as keyof typeof menu];
-  const recetaHoy = recetaHoyId
-    ? RECETAS_POR_ID.get(recetaHoyId) || null
-    : null;
+  const recetaHoy = recetaHoyId ? RECETAS_POR_ID.get(recetaHoyId) || null : null;
   const hoyCompletada = Boolean(
-    recetaHoyId && diasCompletados?.[hoyStr as keyof typeof diasCompletados],
+    recetaHoyId && diasCompletados?.[hoyStr as keyof typeof diasCompletados]
   );
 
   const recetaOportunidad: RecetaConCosto | null = useMemo(() => {
@@ -153,7 +150,10 @@ export default function HomeScreen() {
 
   const cantidadDesbloqueada = useMemo(() => {
     if (!desbloqueo) return 0;
-    const d = desbloqueo as { recetasDesbloqueadas?: number; cantidad?: number };
+    const d = desbloqueo as {
+      recetasDesbloqueadas?: number;
+      cantidad?: number;
+    };
     return d.recetasDesbloqueadas ?? d.cantidad ?? 0;
   }, [desbloqueo]);
 
@@ -171,7 +171,7 @@ export default function HomeScreen() {
     if (!desbloqueo?.ingrediente) {
       Alert.alert(
         "Sin oportunidad",
-        "No hay una compra sugerida en este momento.",
+        "No hay una compra sugerida en este momento."
       );
       return;
     }
@@ -184,9 +184,19 @@ export default function HomeScreen() {
         params: { id: recetaOportunidad.id },
       });
     } else {
+      // ✅ FIX 3: mensaje menos técnico + CTA útil
       Alert.alert(
         "Ingrediente agregado",
-        `Se agregó ${nombreBonitoIngrediente(desbloqueo.ingrediente)} a tu despensa, pero no encontré la receta desbloqueada en el catálogo.`,
+        `Se agregó ${nombreBonitoIngrediente(
+          desbloqueo.ingrediente
+        )} a tu despensa. Busca la receta en "Recetas" para cocinarla.`,
+        [
+          { text: "OK" },
+          {
+            text: "Ver recetas",
+            onPress: () => router.push("/(tabs)/explore"),
+          },
+        ]
       );
     }
   }, [desbloqueo, recetaOportunidad, agregarIngrediente]);
@@ -208,7 +218,7 @@ export default function HomeScreen() {
     if (!receta) {
       Alert.alert(
         "Chef Luna necesita un poco más",
-        "Todavía no encuentro una receta suficientemente buena con tu despensa y presupuesto.",
+        "Todavía no encuentro una receta suficientemente buena con tu despensa y presupuesto."
       );
       return;
     }
@@ -255,7 +265,11 @@ export default function HomeScreen() {
             { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
           ]}
         >
-          <View style={styles.heroStat}>
+          <View
+            style={styles.heroStat}
+            accessible
+            accessibilityLabel={`${ingredientes.length} ingredientes en tu despensa`}
+          >
             <AppText style={styles.heroStatValue}>
               {ingredientes.length}
             </AppText>
@@ -264,17 +278,26 @@ export default function HomeScreen() {
           <View
             style={[styles.heroDivider, { backgroundColor: theme.divider }]}
           />
-          <View style={styles.heroStat}>
+          <View
+            style={styles.heroStat}
+            accessible
+            accessibilityLabel={`${estadisticas.total} recetas posibles`}
+          >
             <AppText style={styles.heroStatValue}>{estadisticas.total}</AppText>
             <AppText style={styles.heroStatLabel}>posibles</AppText>
           </View>
           <View
             style={[styles.heroDivider, { backgroundColor: theme.divider }]}
           />
+          {/* ✅ FIX 2: accessibility en botón presupuesto */}
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => setEditandoPresupuesto(true)}
             style={styles.heroStat}
+            accessibilityRole="button"
+            accessibilityLabel={`Presupuesto actual ${Math.round(
+              presupuestoNum
+            )} pesos. Toca para editar`}
           >
             <AppText style={styles.heroStatValue}>
               ${Math.round(presupuestoNum)}
@@ -291,6 +314,7 @@ export default function HomeScreen() {
 
       {/* BANNER HOY */}
       {recetaHoy && (
+        // ✅ FIX 2: accessibility en banner HOY
         <TouchableOpacity
           activeOpacity={0.85}
           style={[styles.todayBanner, hoyCompletada && { opacity: 0.65 }]}
@@ -300,13 +324,23 @@ export default function HomeScreen() {
               params: { id: recetaHoy.id },
             })
           }
+          accessibilityRole="button"
+          accessibilityLabel={
+            hoyCompletada
+              ? `Receta de hoy ya cocinada: ${recetaHoy.titulo}`
+              : `Receta de hoy: ${recetaHoy.titulo}. Toca para ver`
+          }
         >
           <View style={styles.todayBannerLeft}>
             <View style={styles.todayIconWrap}>
               {hoyCompletada ? (
                 <Check size={22} color={theme.primaryText} strokeWidth={3} />
               ) : (
-                <ShoppingBasket size={22} color={theme.primaryText} strokeWidth={2.5} />
+                <ShoppingBasket
+                  size={22}
+                  color={theme.primaryText}
+                  strokeWidth={2.5}
+                />
               )}
             </View>
             <View style={{ flex: 1, paddingRight: 10 }}>
@@ -352,6 +386,10 @@ export default function HomeScreen() {
                   },
                 ]}
                 onPress={() => setModo(opcion.id)}
+                // ✅ FIX 2: accessibility en cada modo
+                accessibilityRole="button"
+                accessibilityLabel={`Modo ${opcion.titulo}: ${opcion.descripcion}`}
+                accessibilityState={{ selected: activo }}
               >
                 <View
                   style={[
@@ -384,10 +422,7 @@ export default function HomeScreen() {
                 </View>
                 {activo && (
                   <View
-                    style={[
-                      styles.activeDot,
-                      { backgroundColor: theme.accent },
-                    ]}
+                    style={[styles.activeDot, { backgroundColor: theme.accent }]}
                   />
                 )}
               </TouchableOpacity>
@@ -397,10 +432,17 @@ export default function HomeScreen() {
       </View>
 
       {/* CTA PRINCIPAL */}
+      {/* ✅ FIX 2: accessibility en CTA principal */}
       <TouchableOpacity
         activeOpacity={0.88}
         style={[styles.crisisButton, { backgroundColor: theme.card }]}
         onPress={salvarComida}
+        accessibilityRole="button"
+        accessibilityLabel={
+          ingredientes.length > 0
+            ? `${botonActual.eyebrow}: ${botonActual.title}`
+            : "Llenar mi despensa"
+        }
       >
         <View
           style={[styles.crisisButtonIcon, { backgroundColor: theme.accent }]}
@@ -408,6 +450,7 @@ export default function HomeScreen() {
           <IconoBoton size={22} color={theme.primaryText} strokeWidth={2.5} />
         </View>
         <View style={styles.crisisButtonContent}>
+          {/* ✅ FIX 1: fontSize 8 → 10 */}
           <AppText
             style={[styles.crisisButtonEyebrow, { color: theme.accent }]}
           >
@@ -433,29 +476,24 @@ export default function HomeScreen() {
               Despensa
             </AppText>
           </View>
+
           <View style={styles.sectionActions}>
+            {/* ✅ FIX 2: accessibility en botón Escanear */}
             <TouchableOpacity
               activeOpacity={0.84}
               onPress={() => router.navigate("/scanner")}
               style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel="Escanear productos con la cámara"
             >
               <Camera size={16} color={theme.textMuted} strokeWidth={2.5} />
               <AppText style={[styles.scanAction, { color: theme.textMuted }]}>
                 Escanear
               </AppText>
             </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.84}
-              onPress={() => router.push("/(tabs)/despensa")}
-              style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-            >
-              <AppText style={[styles.sectionAction, { color: theme.accent }]}>
-                Administrar
-              </AppText>
-              <ArrowRight size={14} color={theme.accent} strokeWidth={2.5} />
-            </TouchableOpacity>
           </View>
         </View>
+
         <PantryPreview
           ingredientes={ingredientes}
           onAgregar={() => router.push("/(tabs)/despensa")}
@@ -474,10 +512,15 @@ export default function HomeScreen() {
             { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
           ]}
         >
-          <View style={styles.intelligenceItem}>
+          <View
+            style={styles.intelligenceItem}
+            accessible
+            accessibilityLabel={`${estadisticas.total} coincidencias`}
+          >
             <AppText style={styles.intelligenceNumber}>
               {estadisticas.total}
             </AppText>
+            {/* ✅ FIX 1: fontSize 9 → 10 */}
             <AppText style={styles.intelligenceLabel}>coincidencias</AppText>
           </View>
           <View
@@ -486,7 +529,11 @@ export default function HomeScreen() {
               { backgroundColor: theme.divider },
             ]}
           />
-          <View style={styles.intelligenceItem}>
+          <View
+            style={styles.intelligenceItem}
+            accessible
+            accessibilityLabel={`${estadisticas.listas} recetas listas para cocinar`}
+          >
             <AppText style={styles.intelligenceNumber}>
               {estadisticas.listas}
             </AppText>
@@ -498,7 +545,11 @@ export default function HomeScreen() {
               { backgroundColor: theme.divider },
             ]}
           />
-          <View style={styles.intelligenceItem}>
+          <View
+            style={styles.intelligenceItem}
+            accessible
+            accessibilityLabel={`${estadisticas.casiListas} recetas a un ingrediente de estar listas`}
+          >
             <AppText style={styles.intelligenceNumber}>
               {estadisticas.casiListas}
             </AppText>
@@ -517,6 +568,7 @@ export default function HomeScreen() {
                 { backgroundColor: theme.iconBg, borderColor: theme.accent },
               ]}
             >
+              {/* ✅ FIX 1: fontSize 9 → 10 */}
               <AppText
                 style={[
                   styles.recommendationBadgeText,
@@ -534,10 +586,7 @@ export default function HomeScreen() {
               {recomendacionPrincipal.titulo}
             </AppText>
             <AppText
-              style={[
-                styles.recommendationSubtitle,
-                { color: theme.textMuted },
-              ]}
+              style={[styles.recommendationSubtitle, { color: theme.textMuted }]}
             >
               {recomendacionPrincipal.subtitulo}
             </AppText>
@@ -648,10 +697,13 @@ export default function HomeScreen() {
             Agrega lo que tienes en casa y Chef Luna comenzará a encontrar
             recetas para ti.
           </AppText>
+          {/* ✅ FIX 2: accessibility en botón Agregar ingredientes */}
           <TouchableOpacity
             activeOpacity={0.86}
             style={[styles.emptyButton, { backgroundColor: theme.accent }]}
             onPress={() => router.push("/(tabs)/despensa")}
+            accessibilityRole="button"
+            accessibilityLabel="Agregar ingredientes a mi despensa"
           >
             <AppText
               style={[styles.emptyButtonText, { color: theme.primaryText }]}
@@ -676,8 +728,7 @@ const createStyles = (theme: any) =>
   StyleSheet.create({
     container: {
       paddingHorizontal: Spacing.xl,
-      paddingTop: 28,
-      paddingBottom: 180,
+      paddingTop: 16,
     },
     carouselContainer: { paddingRight: 20, paddingBottom: 10 },
     hero: {
@@ -783,7 +834,6 @@ const createStyles = (theme: any) =>
       letterSpacing: 1.7,
     },
     sectionTitle: { fontSize: 23, fontWeight: "900", marginTop: 3 },
-    sectionAction: { fontSize: 13, fontWeight: "900" },
     sectionActions: { flexDirection: "row", alignItems: "center", gap: 14 },
     scanAction: { fontSize: 13, fontWeight: "900" },
     modeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
@@ -839,7 +889,8 @@ const createStyles = (theme: any) =>
       marginRight: 14,
     },
     crisisButtonContent: { flex: 1 },
-    crisisButtonEyebrow: { fontSize: 8, fontWeight: "900", letterSpacing: 1.5 },
+    // ✅ FIX 1: fontSize 8 → 10
+    crisisButtonEyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1.5 },
     crisisButtonTitle: { fontSize: 18, fontWeight: "900", marginTop: 2 },
     crisisArrow: {
       width: 32,
@@ -858,10 +909,11 @@ const createStyles = (theme: any) =>
     },
     intelligenceItem: { flex: 1, alignItems: "center" },
     intelligenceNumber: { color: theme.accent, fontWeight: "900", fontSize: 18 },
+    // ✅ FIX 1: fontSize 9 → 10
     intelligenceLabel: {
       marginTop: 3,
       color: theme.textMuted,
-      fontSize: 9,
+      fontSize: 10,
       fontWeight: "800",
       textTransform: "uppercase",
       textAlign: "center",
@@ -875,8 +927,9 @@ const createStyles = (theme: any) =>
       paddingHorizontal: 11,
       paddingVertical: 6,
     },
+    // ✅ FIX 1: fontSize 9 → 10
     recommendationBadgeText: {
-      fontSize: 9,
+      fontSize: 10,
       fontWeight: "900",
       letterSpacing: 1.4,
     },

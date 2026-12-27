@@ -18,6 +18,14 @@ import { evaluarReceta } from '@/services/recetas.service';
 import { calcularCostoReceta } from '@/services/costos.service';
 import { ChefEngine } from '@/services/chef-engine';
 
+// 🥗 Nutrición
+import { calcularNutricionReceta } from '@/services/nutricion.service';
+import {
+  recetaCumpleObjetivo,
+  puntuarReceta,
+} from '@/utils/objetivo-nutricional';
+import { usePerfilNutricional } from '@/context/PerfilNutricionalContext';
+
 import { RECETAS_POR_ID, formatearPrecio, formatearTiempo } from '@/data/recetas';
 import { obtenerIngrediente } from '@/data/catalogo-ingredientes';
 
@@ -27,6 +35,8 @@ import {
 } from '@/context/IngredientesContext';
 import { useCiudad } from '@/hooks/use-ciudad';
 import { useTheme, type ThemeColors } from '@/context/ThemeContext';
+import { usePremium, puedeEscalar, puedeUsarModoProfesional } from '@/context/PremiumContext';
+import { LIMITE_GRATIS_PORCIONES, PRICING } from '@/constants/premium';
 
 import {
   calcularCosteoProfesional,
@@ -39,7 +49,10 @@ const PORCIONES_MAX = 500;
 
 type Styles = ReturnType<typeof createStyles>;
 
-// Sub-componentes memoizados (sin cambios de lógica)
+// ======================================================
+// SUBCOMPONENTES
+// ======================================================
+
 const CostBreakdown = React.memo(function CostBreakdown({
   desglose,
   costoTotal,
@@ -198,6 +211,51 @@ const ProRow = React.memo(function ProRow({
   );
 });
 
+// 🥗 Nutrición — stat individual
+function NutricionStat({
+  label,
+  value,
+  bloqueado,
+  theme,
+}: {
+  label: string;
+  value: string;
+  bloqueado: boolean;
+  theme: ThemeColors;
+}) {
+  return (
+    <View style={[nutricionStyles.stat, { backgroundColor: theme.inputBg }]}>
+      <AppText
+        style={[
+          nutricionStyles.statValue,
+          { color: bloqueado ? theme.textMuted : theme.text },
+        ]}
+      >
+        {value}
+      </AppText>
+      <AppText style={[nutricionStyles.statLabel, { color: theme.textMuted }]}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+const nutricionStyles = StyleSheet.create({
+  stat: {
+    flex: 1,
+    minWidth: '22%',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  statValue: { fontSize: 15, fontWeight: '900' },
+  statLabel: { fontSize: 9, fontWeight: '700', marginTop: 2 },
+});
+
+// ======================================================
+// SCREEN
+// ======================================================
+
 export default function RecetaDetalleScreen() {
   const { id, modo, ingrediente } = useLocalSearchParams();
 
@@ -210,6 +268,13 @@ export default function RecetaDetalleScreen() {
   const { recetasConCosto, regionId, region } = useCiudad();
   const { colors: theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+
+  const { isPremium, esBeta } = usePremium();
+  const efectivoPremium = isPremium || esBeta;
+  const modoProDesbloqueado = puedeUsarModoProfesional(isPremium);
+
+  // 🥗 Perfil nutricional
+  const { perfil, objetivo } = usePerfilNutricional();
 
   const recetaId = Array.isArray(id) ? id[0] : id;
   const receta = useMemo(
@@ -232,6 +297,45 @@ export default function RecetaDetalleScreen() {
   useEffect(() => {
     setPorcionesSeleccionadas(receta?.porciones ?? 2);
   }, [receta?.id]);
+
+  // ============ PREMIUM GATING ============
+  const limiteEfectivo = useMemo(
+    () => Math.max(porcionesBase, LIMITE_GRATIS_PORCIONES),
+    [porcionesBase],
+  );
+
+  const puedeEscalarLocal = useCallback(
+    (n: number): boolean => {
+      if (isPremium) return true;
+      if (n <= porcionesBase) return true;
+      return puedeEscalar(n, isPremium);
+    },
+    [isPremium, porcionesBase],
+  );
+
+  const mostrarPaywall = useCallback(
+    (titulo: string, mensaje: string) => {
+      Alert.alert(titulo, mensaje, [
+        { text: 'Después', style: 'cancel' },
+        { text: 'Ver Premium', onPress: () => router.push('/premium') },
+      ]);
+    },
+    [],
+  );
+
+  const seleccionarPorcion = useCallback(
+    (nueva: number) => {
+      if (!puedeEscalarLocal(nueva)) {
+        mostrarPaywall(
+          '👑 Porciones grandes son Premium',
+          `La versión gratis permite hasta ${limiteEfectivo} porciones.\n\nDesbloquea porciones ilimitadas, modo profesional (merma + precio de venta) y más con Premium.`,
+        );
+        return;
+      }
+      setPorcionesSeleccionadas(nueva);
+    },
+    [puedeEscalarLocal, limiteEfectivo, mostrarPaywall],
+  );
 
   const opcionesPorciones = useMemo(
     () => porcionesParaSelector(receta?.porciones ?? 2),
@@ -270,6 +374,12 @@ export default function RecetaDetalleScreen() {
   const [modoProfesional, setModoProfesional] = useState(false);
   const [mermaPorcentaje, setMermaPorcentaje] = useState(15);
   const [multiplicadorPrecio, setMultiplicadorPrecio] = useState(3);
+
+  useEffect(() => {
+    if (!modoProDesbloqueado && modoProfesional) {
+      setModoProfesional(false);
+    }
+  }, [modoProDesbloqueado, modoProfesional]);
 
   const costeoProfesional = useMemo(
     () =>
@@ -364,11 +474,30 @@ export default function RecetaDetalleScreen() {
     );
   }, [receta, costoTotalEscalado, porcionesSeleccionadas, listaParaCocinar, faltantes]);
 
-  const bajarPorcion = () =>
+  const bajarPorcion = useCallback(() => {
     setPorcionesSeleccionadas((prev) => Math.max(PORCIONES_MIN, prev - 1));
+  }, []);
 
-  const subirPorcion = () =>
-    setPorcionesSeleccionadas((prev) => Math.min(PORCIONES_MAX, prev + 1));
+  const subirPorcion = useCallback(() => {
+    if (porcionesSeleccionadas >= PORCIONES_MAX) return;
+    seleccionarPorcion(porcionesSeleccionadas + 1);
+  }, [porcionesSeleccionadas, seleccionarPorcion]);
+
+  // ============ 🥗 NUTRICIÓN ============
+  const nutricion = useMemo(() => {
+    if (!receta) return null;
+    return calcularNutricionReceta(receta);
+  }, [receta]);
+
+  const cumpleObjetivo = useMemo(() => {
+    if (!nutricion || !perfil || !efectivoPremium) return null;
+    return recetaCumpleObjetivo(nutricion, perfil);
+  }, [nutricion, perfil, efectivoPremium]);
+
+  const scoreObjetivo = useMemo(() => {
+    if (!nutricion || !perfil || !efectivoPremium) return null;
+    return puntuarReceta(nutricion, perfil);
+  }, [nutricion, perfil, efectivoPremium]);
 
   if (!receta) {
     return (
@@ -394,6 +523,8 @@ export default function RecetaDetalleScreen() {
       </Screen>
     );
   }
+
+  const porcionActualBloqueada = !puedeEscalarLocal(porcionesSeleccionadas);
 
   return (
     <Screen style={styles.container}>
@@ -426,6 +557,11 @@ export default function RecetaDetalleScreen() {
               Para {porcionesSeleccionadas}{' '}
               {porcionesSeleccionadas === 1 ? 'persona' : 'personas'}
             </AppText>
+            {!isPremium && porcionesSeleccionadas >= limiteEfectivo && (
+              <AppText style={styles.portionsLimitHint}>
+                Límite gratis · Premium = ilimitado
+              </AppText>
+            )}
           </View>
         </View>
 
@@ -442,7 +578,14 @@ export default function RecetaDetalleScreen() {
             <MaterialCommunityIcons name="minus" size={18} color={theme.accent} />
           </TouchableOpacity>
 
-          <AppText style={styles.portionsValue}>{porcionesSeleccionadas}</AppText>
+          <AppText
+            style={[
+              styles.portionsValue,
+              porcionActualBloqueada && { color: theme.accent },
+            ]}
+          >
+            {porcionesSeleccionadas}
+          </AppText>
 
           <TouchableOpacity
             activeOpacity={0.8}
@@ -463,28 +606,43 @@ export default function RecetaDetalleScreen() {
         {opcionesPorciones.map((p) => {
           const activo = porcionesSeleccionadas === p;
           const esBase = p === receta.porciones;
+          const bloqueada = !puedeEscalarLocal(p);
           return (
             <TouchableOpacity
               key={p}
               activeOpacity={0.8}
-              onPress={() => setPorcionesSeleccionadas(p)}
+              onPress={() => seleccionarPorcion(p)}
               style={[
                 styles.quickPortionPill,
                 {
                   backgroundColor: activo ? theme.accent : theme.inputBg,
-                  borderColor: activo ? theme.accent : theme.cardBorder,
+                  borderColor: bloqueada
+                    ? theme.accent
+                    : activo
+                      ? theme.accent
+                      : theme.cardBorder,
+                  opacity: bloqueada ? 0.9 : 1,
                 },
               ]}
             >
+              {bloqueada && (
+                <MaterialCommunityIcons name="lock" size={10} color={theme.accent} />
+              )}
               <AppText
                 style={[
                   styles.quickPortionText,
-                  { color: activo ? theme.primaryText : theme.text },
+                  {
+                    color: activo
+                      ? theme.primaryText
+                      : bloqueada
+                        ? theme.accent
+                        : theme.text,
+                  },
                 ]}
               >
                 {p}
               </AppText>
-              {esBase && (
+              {esBase && !bloqueada && (
                 <AppText
                   style={[
                     styles.quickPortionBase,
@@ -543,138 +701,270 @@ export default function RecetaDetalleScreen() {
         </View>
       </View>
 
-      {/* MODO PROFESIONAL */}
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={() => setModoProfesional(!modoProfesional)}
-        style={[
-          styles.proToggle,
-          modoProfesional && styles.proToggleActive,
-        ]}
-      >
-        <MaterialCommunityIcons
-          name="briefcase-outline"
-          size={16}
-          color={theme.accent}
-        />
-        <AppText style={styles.proToggleText}>
-          {modoProfesional ? 'Modo profesional activo' : 'Activar modo profesional'}
-        </AppText>
-        <MaterialCommunityIcons
-          name={modoProfesional ? 'chevron-up' : 'chevron-down'}
-          size={18}
-          color={theme.accent}
-        />
-      </TouchableOpacity>
-
-      {modoProfesional && (
-        <View style={styles.proContent}>
-          <View style={styles.proRow}>
-            <AppText style={styles.proLabel}>Merma (desperdicio)</AppText>
-            <View style={styles.proOptions}>
-              {[0, 10, 15, 20].map((m) => {
-                const activo = mermaPorcentaje === m;
-                return (
-                  <TouchableOpacity
-                    key={m}
-                    activeOpacity={0.8}
-                    onPress={() => setMermaPorcentaje(m)}
-                    style={[
-                      styles.proOption,
-                      activo && {
-                        backgroundColor: theme.accent,
-                        borderColor: theme.accent,
-                      },
-                    ]}
-                  >
-                    <AppText
-                      style={[
-                        styles.proOptionText,
-                        { color: activo ? theme.primaryText : theme.text },
-                      ]}
-                    >
-                      {m}%
-                    </AppText>
-                  </TouchableOpacity>
-                );
-              })}
+      {/* ====================================================== */}
+      {/* 🥗 NUTRICIÓN — GANCHO PREMIUM                         */}
+      {/* ====================================================== */}
+      {nutricion && (
+        <TouchableOpacity
+          activeOpacity={efectivoPremium ? 1 : 0.86}
+          style={[styles.nutritionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+          onPress={() => {
+            if (!efectivoPremium) {
+              // ✅ FIX: usar PRICING.mensual.precio en vez de hardcodear $149
+              // ✅ FIX: usar "todas las recetas" en vez de "100+ recetas"
+              Alert.alert(
+                '🥗 Nutrición real es Premium',
+                `Esta receta tiene ${nutricion.caloriasPorPorcion} kcal por porción.\n\nDesbloquea proteína, carbos, grasa y análisis contra tu objetivo en todas las recetas.\n\n💰 $${PRICING.mensual.precio} ${PRICING.mensual.moneda}/mes · cancela cuando quieras.`,
+                [
+                  { text: 'Después', style: 'cancel' },
+                  { text: 'Ver Premium', onPress: () => router.push('/premium') },
+                ],
+              );
+            }
+          }}
+        >
+          <View style={styles.nutritionHeader}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MaterialCommunityIcons name="food-apple-outline" size={18} color={theme.accent} />
+              <AppText style={[styles.nutritionTitle, { color: theme.text }]}>
+                Nutrición por porción
+              </AppText>
             </View>
+            {!efectivoPremium && (
+              <View style={[styles.nutritionBadge, { backgroundColor: theme.accent }]}>
+                <MaterialCommunityIcons name="lock" size={9} color={theme.primaryText} />
+                <AppText style={[styles.nutritionBadgeText, { color: theme.primaryText }]}>
+                  PREMIUM
+                </AppText>
+              </View>
+            )}
           </View>
 
-          <View style={styles.proRow}>
-            <AppText style={styles.proLabel}>Multiplicador de precio</AppText>
-            <View style={styles.proOptions}>
-              {[2, 3, 4].map((m) => {
-                const activo = multiplicadorPrecio === m;
-                return (
-                  <TouchableOpacity
-                    key={m}
-                    activeOpacity={0.8}
-                    onPress={() => setMultiplicadorPrecio(m)}
-                    style={[
-                      styles.proOption,
-                      activo && {
-                        backgroundColor: theme.accent,
-                        borderColor: theme.accent,
-                      },
-                    ]}
-                  >
-                    <AppText
-                      style={[
-                        styles.proOptionText,
-                        { color: activo ? theme.primaryText : theme.text },
-                      ]}
-                    >
-                      {m}x
-                    </AppText>
-                  </TouchableOpacity>
-                );
-              })}
+          <View style={styles.nutritionGrid}>
+            <NutricionStat
+              label="kcal"
+              value={String(nutricion.caloriasPorPorcion)}
+              bloqueado={false}
+              theme={theme}
+            />
+            <NutricionStat
+              label="proteína"
+              value={efectivoPremium ? `${nutricion.proteinaPorPorcion}g` : '•••'}
+              bloqueado={!efectivoPremium}
+              theme={theme}
+            />
+            <NutricionStat
+              label="carbos"
+              value={efectivoPremium ? `${nutricion.carbohidratosPorPorcion}g` : '•••'}
+              bloqueado={!efectivoPremium}
+              theme={theme}
+            />
+            <NutricionStat
+              label="grasa"
+              value={efectivoPremium ? `${nutricion.grasaPorPorcion}g` : '•••'}
+              bloqueado={!efectivoPremium}
+              theme={theme}
+            />
+          </View>
+
+          {efectivoPremium && cumpleObjetivo !== null && (
+            <View
+              style={[
+                styles.nutritionObjetivo,
+                {
+                  backgroundColor: cumpleObjetivo ? theme.success + '20' : theme.accent + '20',
+                  borderColor: cumpleObjetivo ? theme.success : theme.accent,
+                },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={cumpleObjetivo ? 'check-circle-outline' : 'information-outline'}
+                size={14}
+                color={cumpleObjetivo ? theme.success : theme.accent}
+              />
+              <AppText
+                style={[
+                  styles.nutritionObjetivoText,
+                  { color: cumpleObjetivo ? theme.success : theme.accent },
+                ]}
+              >
+                {cumpleObjetivo
+                  ? `Cumple tu objetivo "${objetivo}"`
+                  : `No cumple tu objetivo "${objetivo}"`}
+                {scoreObjetivo !== null ? ` · ${scoreObjetivo}/100` : ''}
+              </AppText>
             </View>
-          </View>
+          )}
 
-          <View style={styles.proResults}>
-            <ProRow
-              label="Costo total (sin merma)"
-              value={formatearPrecio(costeoProfesional.costoTotal)}
-              styles={styles}
+          {!efectivoPremium && (
+            <View style={styles.nutritionLocked}>
+              <AppText style={[styles.nutritionLockedText, { color: theme.textMuted }]}>
+                Desbloquea proteína, carbos, grasa y análisis contra tu objetivo.
+              </AppText>
+              <AppText style={[styles.nutritionLockedCta, { color: theme.accent }]}>
+                Ver Premium →
+              </AppText>
+            </View>
+          )}
+        </TouchableOpacity>
+      )}
+
+      {/* MODO PROFESIONAL — GATED */}
+      {modoProDesbloqueado ? (
+        <>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setModoProfesional(!modoProfesional)}
+            style={[
+              styles.proToggle,
+              modoProfesional && styles.proToggleActive,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name="briefcase-outline"
+              size={16}
+              color={theme.accent}
             />
-            <ProRow
-              label={`Costo con merma (${mermaPorcentaje}%)`}
-              value={formatearPrecio(costeoProfesional.costoConMerma)}
-              styles={styles}
+            <AppText style={styles.proToggleText}>
+              {modoProfesional ? 'Modo profesional activo' : 'Activar modo profesional'}
+            </AppText>
+            <MaterialCommunityIcons
+              name={modoProfesional ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={theme.accent}
             />
-            <ProRow
-              label="Costo por porción"
-              value={formatearPrecio(costeoProfesional.costoPorPorcionConMerma)}
-              styles={styles}
-            />
-            <ProRow
-              label={`Precio venta / porción (${multiplicadorPrecio}x)`}
-              value={formatearPrecio(costeoProfesional.precioVentaPorPorcion)}
-              highlight
-              styles={styles}
-            />
-            <ProRow
-              label="Precio venta total"
-              value={formatearPrecio(costeoProfesional.precioVentaTotal)}
-              highlight
-              styles={styles}
-            />
-            <ProRow
-              label="Margen total"
-              value={formatearPrecio(costeoProfesional.margenTotal)}
-              success
-              styles={styles}
-            />
-            <ProRow
-              label="Margen %"
-              value={`${costeoProfesional.margenPorcentaje.toFixed(1)}%`}
-              success
-              styles={styles}
-            />
+          </TouchableOpacity>
+
+          {modoProfesional && (
+            <View style={styles.proContent}>
+              <View style={styles.proRow}>
+                <AppText style={styles.proLabel}>Merma (desperdicio)</AppText>
+                <View style={styles.proOptions}>
+                  {[0, 10, 15, 20].map((m) => {
+                    const activo = mermaPorcentaje === m;
+                    return (
+                      <TouchableOpacity
+                        key={m}
+                        activeOpacity={0.8}
+                        onPress={() => setMermaPorcentaje(m)}
+                        style={[
+                          styles.proOption,
+                          activo && {
+                            backgroundColor: theme.accent,
+                            borderColor: theme.accent,
+                          },
+                        ]}
+                      >
+                        <AppText
+                          style={[
+                            styles.proOptionText,
+                            { color: activo ? theme.primaryText : theme.text },
+                          ]}
+                        >
+                          {m}%
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.proRow}>
+                <AppText style={styles.proLabel}>Multiplicador de precio</AppText>
+                <View style={styles.proOptions}>
+                  {[2, 3, 4].map((m) => {
+                    const activo = multiplicadorPrecio === m;
+                    return (
+                      <TouchableOpacity
+                        key={m}
+                        activeOpacity={0.8}
+                        onPress={() => setMultiplicadorPrecio(m)}
+                        style={[
+                          styles.proOption,
+                          activo && {
+                            backgroundColor: theme.accent,
+                            borderColor: theme.accent,
+                          },
+                        ]}
+                      >
+                        <AppText
+                          style={[
+                            styles.proOptionText,
+                            { color: activo ? theme.primaryText : theme.text },
+                          ]}
+                        >
+                          {m}x
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.proResults}>
+                <ProRow
+                  label="Costo total (sin merma)"
+                  value={formatearPrecio(costeoProfesional.costoTotal)}
+                  styles={styles}
+                />
+                <ProRow
+                  label={`Costo con merma (${mermaPorcentaje}%)`}
+                  value={formatearPrecio(costeoProfesional.costoConMerma)}
+                  styles={styles}
+                />
+                <ProRow
+                  label="Costo por porción"
+                  value={formatearPrecio(costeoProfesional.costoPorPorcionConMerma)}
+                  styles={styles}
+                />
+                <ProRow
+                  label={`Precio venta / porción (${multiplicadorPrecio}x)`}
+                  value={formatearPrecio(costeoProfesional.precioVentaPorPorcion)}
+                  highlight
+                  styles={styles}
+                />
+                <ProRow
+                  label="Precio venta total"
+                  value={formatearPrecio(costeoProfesional.precioVentaTotal)}
+                  highlight
+                  styles={styles}
+                />
+                <ProRow
+                  label="Margen total"
+                  value={formatearPrecio(costeoProfesional.margenTotal)}
+                  success
+                  styles={styles}
+                />
+                <ProRow
+                  label="Margen %"
+                  value={`${costeoProfesional.margenPorcentaje.toFixed(1)}%`}
+                  success
+                  styles={styles}
+                />
+              </View>
+            </View>
+          )}
+        </>
+      ) : (
+        <TouchableOpacity
+          activeOpacity={0.86}
+          style={styles.proLockedCard}
+          onPress={() => router.push('/premium')}
+        >
+          <View style={styles.proLockedIcon}>
+            <MaterialCommunityIcons name="lock" size={18} color={theme.accent} />
           </View>
-        </View>
+          <View style={{ flex: 1 }}>
+            <AppText style={styles.proLockedTitle}>Modo profesional</AppText>
+            <AppText style={styles.proLockedSub}>
+              Merma, multiplicador de precio y porciones para catering.
+            </AppText>
+          </View>
+          <View style={styles.proLockedBadge}>
+            <MaterialCommunityIcons name="crown" size={10} color={theme.primaryText} />
+            <AppText style={styles.proLockedBadgeText}>PREMIUM</AppText>
+          </View>
+        </TouchableOpacity>
       )}
 
       {/* Desglose */}
@@ -929,6 +1219,10 @@ export default function RecetaDetalleScreen() {
   );
 }
 
+// ======================================================
+// ESTILOS
+// ======================================================
+
 const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     container: { paddingBottom: 140, backgroundColor: theme.background },
@@ -938,6 +1232,7 @@ const createStyles = (theme: ThemeColors) =>
     portionsIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.inputBg, alignItems: 'center', justifyContent: 'center' },
     portionsEyebrow: { color: theme.accent, fontSize: 8, fontWeight: '900', letterSpacing: 1.4 },
     portionsTitle: { color: theme.text, fontSize: 15, fontWeight: '900', marginTop: 2 },
+    portionsLimitHint: { color: theme.accent, fontSize: 10, fontWeight: '800', marginTop: 3, letterSpacing: 0.3 },
     portionsControls: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     portionsButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, alignItems: 'center', justifyContent: 'center' },
     portionsButtonDisabled: { opacity: 0.4 },
@@ -947,6 +1242,69 @@ const createStyles = (theme: ThemeColors) =>
     quickPortionPill: { minWidth: 46, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 },
     quickPortionText: { fontSize: 13, fontWeight: '900' },
     quickPortionBase: { fontSize: 8, fontWeight: '800', letterSpacing: 0.5, marginLeft: 2 },
+
+    // 🥗 Nutrición
+    nutritionCard: {
+      marginTop: 14,
+      borderRadius: 18,
+      borderWidth: 1,
+      padding: 14,
+    },
+    nutritionHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    nutritionTitle: { fontSize: 14, fontWeight: '900' },
+    nutritionBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingHorizontal: 7,
+      paddingVertical: 4,
+      borderRadius: 7,
+    },
+    nutritionBadgeText: {
+      fontSize: 8,
+      fontWeight: '900',
+      letterSpacing: 0.5,
+    },
+    nutritionGrid: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    nutritionObjetivo: {
+      marginTop: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderRadius: 10,
+      borderWidth: 1,
+    },
+    nutritionObjetivoText: {
+      fontSize: 11,
+      fontWeight: '900',
+      flex: 1,
+    },
+    nutritionLocked: {
+      marginTop: 12,
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: theme.divider,
+      gap: 4,
+    },
+    nutritionLockedText: {
+      fontSize: 11,
+      fontWeight: '700',
+      lineHeight: 16,
+    },
+    nutritionLockedCta: {
+      fontSize: 12,
+      fontWeight: '900',
+    },
 
     proToggle: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: theme.cardBorder, backgroundColor: theme.card },
     proToggleActive: { borderColor: theme.accent, backgroundColor: theme.iconBg },
@@ -963,6 +1321,45 @@ const createStyles = (theme: ThemeColors) =>
     proResultValue: { color: theme.text, fontSize: 13, fontWeight: '900' },
     proResultValueHighlight: { color: theme.accent, fontSize: 14 },
     proResultValueSuccess: { color: theme.success, fontSize: 14 },
+
+    proLockedCard: {
+      marginTop: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 14,
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: theme.accent,
+      backgroundColor: theme.iconBg,
+    },
+    proLockedIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    proLockedTitle: { color: theme.text, fontSize: 14, fontWeight: '900' },
+    proLockedSub: { color: theme.textMuted, fontSize: 11, fontWeight: '700', marginTop: 2, lineHeight: 16 },
+    proLockedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingHorizontal: 7,
+      paddingVertical: 4,
+      borderRadius: 7,
+      backgroundColor: theme.accent,
+    },
+    proLockedBadgeText: {
+      color: theme.primaryText,
+      fontSize: 8,
+      fontWeight: '900',
+      letterSpacing: 0.5,
+    },
 
     recipeStats: { marginTop: 14, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.cardBorder, paddingVertical: 14 },
     recipeStat: { flex: 1, alignItems: 'center', gap: 4 },

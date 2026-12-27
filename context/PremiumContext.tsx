@@ -1,106 +1,204 @@
 // context/PremiumContext.tsx
-import React, { createContext, useContext, useMemo, type ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+} from 'react';
+import Purchases, {
+  type CustomerInfo,
+  type PurchasesPackage,
+} from 'react-native-purchases';
 import {
-  FORCE_PREMIUM_BETA,
-  TRACKS_GRATIS,
-  LECCIONES_GRATIS_EXTRA,
-  LIMITE_GRATIS_PORCIONES,
-} from '@/constants/premium';
+  initRevenueCat,
+  obtenerCustomerInfo,
+  obtenerPaquetes,
+  comprarPlan,
+  restaurarCompras,
+  tienePremiumActivo,
+  planActivo,
+  esRevenueCatDisponible,
+  type PlanId,
+  type MotivoFallo,
+} from '@/services/revenuecat';
+import { FORCE_PREMIUM_BETA, LIMITE_GRATIS_PORCIONES } from '@/constants/premium';
 
-type PremiumEstado = 'unknown' | 'free' | 'premium';
+// ======================================================
+// TIPOS
+// ======================================================
 
-type PremiumContextType = {
+export type ResultadoAccion = {
+  ok: boolean;
+  motivo?: MotivoFallo;
+  mensaje?: string;
+};
+
+type PremiumContextValue = {
   isPremium: boolean;
-  estado: PremiumEstado;
+  loading: boolean;
+  plan: PlanId | null;
   esBeta: boolean;
-  setPremiumManual: (premium: boolean) => void;
+  rcDisponible: boolean;
+  paquetes: Partial<Record<PlanId, PurchasesPackage>>;
+  comprar: (plan: PlanId) => Promise<ResultadoAccion>;
+  restaurar: () => Promise<ResultadoAccion>;
   refrescar: () => Promise<void>;
 };
 
-const PremiumContext = createContext<PremiumContextType | undefined>(undefined);
+// ======================================================
+// CONTEXT
+// ======================================================
 
-export function PremiumProvider({ children }: { children: ReactNode }) {
-  const [premiumManualState, setPremiumManualState] = React.useState<
-    boolean | null
-  >(null);
+const PremiumContext = createContext<PremiumContextValue | undefined>(undefined);
 
-  const isPremium = useMemo(() => {
-    if (FORCE_PREMIUM_BETA) return true;
-    if (premiumManualState !== null) return premiumManualState;
-    // TODO producción: leer de RevenueCat
-    return false;
-  }, [premiumManualState]);
+// ======================================================
+// PROVIDER
+// ======================================================
 
-  const estado: PremiumEstado = FORCE_PREMIUM_BETA
-    ? 'premium'
-    : isPremium
-      ? 'premium'
-      : 'free';
+export function PremiumProvider({ children }: { children: React.ReactNode }) {
+  const [isPremium, setIsPremium] = useState(FORCE_PREMIUM_BETA);
+  const [plan, setPlan] = useState<PlanId | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [paquetes, setPaquetes] = useState<
+    Partial<Record<PlanId, PurchasesPackage>>
+  >({});
+  const [rcDisponible, setRcDisponible] = useState(false);
 
-  const setPremiumManual = (premium: boolean) => {
-    if (FORCE_PREMIUM_BETA) {
-      if (__DEV__) {
-        console.warn(
-          '[Premium] setPremiumManual ignorado: FORCE_PREMIUM_BETA = true',
-        );
+  const esBeta = FORCE_PREMIUM_BETA;
+
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      try {
+        initRevenueCat();
+        const disponible = esRevenueCatDisponible();
+        if (mounted) setRcDisponible(disponible);
+
+        if (disponible && !FORCE_PREMIUM_BETA) {
+          const [info, pkgs] = await Promise.all([
+            obtenerCustomerInfo(),
+            obtenerPaquetes(),
+          ]);
+          if (mounted) {
+            if (info) {
+              setIsPremium(tienePremiumActivo(info));
+              setPlan(planActivo(info));
+            }
+            setPaquetes(pkgs);
+          }
+        }
+
+        if (FORCE_PREMIUM_BETA && mounted) {
+          setIsPremium(true);
+        }
+      } catch (e) {
+        console.warn('[PremiumContext] error inicial:', e);
+      } finally {
+        if (mounted) setLoading(false);
       }
-      return;
+    })();
+
+    const listener = (info: CustomerInfo) => {
+      setIsPremium(tienePremiumActivo(info));
+      setPlan(planActivo(info));
+    };
+    Purchases.addCustomerInfoUpdateListener(listener);
+
+    return () => {
+      mounted = false;
+      Purchases.removeCustomerInfoUpdateListener(listener);
+    };
+  }, []);
+
+  const comprar = useCallback(async (p: PlanId): Promise<ResultadoAccion> => {
+    const res = await comprarPlan(p);
+    if (res.ok) {
+      setIsPremium(res.esPremium);
+      setPlan(res.plan);
+      return { ok: true };
     }
-    setPremiumManualState(premium);
-  };
+    return { ok: false, motivo: res.motivo, mensaje: res.mensaje };
+  }, []);
 
-  const refrescar = async () => {
-    if (FORCE_PREMIUM_BETA) return;
-    // TODO producción: await Purchases.shared.getCustomerInfo()
-  };
+  const restaurar = useCallback(async (): Promise<ResultadoAccion> => {
+    const res = await restaurarCompras();
+    if (res.ok) {
+      setIsPremium(res.esPremium);
+      setPlan(res.plan);
+      return { ok: true };
+    }
+    return { ok: false, motivo: res.motivo, mensaje: res.mensaje };
+  }, []);
 
-  const value: PremiumContextType = {
-    isPremium,
-    estado,
-    esBeta: FORCE_PREMIUM_BETA,
-    setPremiumManual,
-    refrescar,
-  };
+  const refrescar = useCallback(async () => {
+    const info = await obtenerCustomerInfo();
+    if (info) {
+      setIsPremium(tienePremiumActivo(info));
+      setPlan(planActivo(info));
+    }
+    const pkgs = await obtenerPaquetes();
+    setPaquetes(pkgs);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      isPremium,
+      loading,
+      plan,
+      esBeta,
+      rcDisponible,
+      paquetes,
+      comprar,
+      restaurar,
+      refrescar,
+    }),
+    [
+      isPremium,
+      loading,
+      plan,
+      esBeta,
+      rcDisponible,
+      paquetes,
+      comprar,
+      restaurar,
+      refrescar,
+    ],
+  );
 
   return (
-    <PremiumContext.Provider value={value}>
-      {children}
-    </PremiumContext.Provider>
+    <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>
   );
 }
 
-export function usePremium(): PremiumContextType {
+// ======================================================
+// HOOK
+// ======================================================
+
+export function usePremium() {
   const ctx = useContext(PremiumContext);
   if (!ctx) {
-    throw new Error(
-      'usePremium debe usarse dentro de <PremiumProvider>. ' +
-        'Verifica que PremiumProvider esté en el layout raíz.',
-    );
+    throw new Error('usePremium debe usarse dentro de PremiumProvider');
   }
   return ctx;
 }
 
-export function puedeVerLeccion(
-  leccionId: string,
-  trackId: string,
-  isPremium: boolean,
-): boolean {
-  if (isPremium) return true;
-  if ((TRACKS_GRATIS as readonly string[]).includes(trackId)) return true;
-  if ((LECCIONES_GRATIS_EXTRA as readonly string[]).includes(leccionId)) {
-    return true;
-  }
-  return false;
-}
-
-export function puedeEscalar(
-  porciones: number,
-  isPremium: boolean,
-): boolean {
-  if (isPremium) return true;
-  return porciones <= LIMITE_GRATIS_PORCIONES;
-}
+// ======================================================
+// HELPERS DE GATING — funciones puras standalone
+// ======================================================
 
 export function puedeUsarModoProfesional(isPremium: boolean): boolean {
   return isPremium;
+}
+
+/**
+ * ¿El usuario puede escalar a N porciones?
+ * - Premium: ilimitado
+ * - Gratis: hasta LIMITE_GRATIS_PORCIONES (4)
+ */
+export function puedeEscalar(porciones: number, isPremium: boolean): boolean {
+  if (isPremium) return true;
+  return porciones <= LIMITE_GRATIS_PORCIONES;
 }

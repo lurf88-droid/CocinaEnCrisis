@@ -125,6 +125,10 @@ export default function ChefScreen() {
     router.push('/(tabs)/despensa');
   }, []);
 
+  const irAScanner = useCallback(() => {
+    router.push('/scanner');
+  }, []);
+
   const abrirReceta = useCallback((id: string) => {
     router.push({ pathname: '/receta/[id]', params: { id } });
   }, []);
@@ -260,6 +264,34 @@ export default function ChefScreen() {
           </View>
         </View>
 
+        {/* ⭐ ESCANEAR COMPRA */}
+        <TouchableOpacity
+          activeOpacity={0.86}
+          style={styles.scanButton}
+          onPress={irAScanner}
+          accessibilityRole="button"
+          accessibilityLabel="Escanear compra con la cámara"
+        >
+          <View style={styles.scanIconWrap}>
+            <MaterialCommunityIcons
+              name="barcode-scan"
+              size={20}
+              color={theme.accent}
+            />
+          </View>
+          <View style={styles.scanTextWrap}>
+            <AppText style={styles.scanTitle}>Escanear compra</AppText>
+            <AppText style={styles.scanSubtitle}>
+              Barcode o ticket · actualiza tu despensa
+            </AppText>
+          </View>
+          <MaterialCommunityIcons
+            name="chevron-right"
+            size={20}
+            color={theme.accent}
+          />
+        </TouchableOpacity>
+
         {/* SALUDO */}
         <View style={styles.sectionSpacing}>
           <ChefWelcomeCard nombre={nombreUsuario} mensaje={mensajeMemoria} />
@@ -299,6 +331,9 @@ export default function ChefScreen() {
                         borderColor: activo ? theme.accent : theme.cardBorder,
                       },
                     ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Modo ${m.label}`}
+                    accessibilityState={{ selected: activo }}
                   >
                     <MaterialCommunityIcons
                       name={m.icon}
@@ -344,6 +379,8 @@ export default function ChefScreen() {
               activeOpacity={0.86}
               style={styles.emptyButton}
               onPress={irADespensa}
+              accessibilityRole="button"
+              accessibilityLabel="Llenar mi despensa"
             >
               <MaterialCommunityIcons
                 name="basket-plus-outline"
@@ -375,7 +412,10 @@ export default function ChefScreen() {
                             : 'Mi mejor recomendación')}
                       </AppText>
                     </View>
-                    <View style={styles.confidenceBadge}>
+                    <View
+                      style={styles.confidenceBadge}
+                      accessibilityLabel={`Confianza ${Math.round(confianza)} por ciento`}
+                    >
                       <MaterialCommunityIcons
                         name="check-decagram-outline"
                         size={15}
@@ -408,6 +448,8 @@ export default function ChefScreen() {
                     activeOpacity={0.82}
                     style={styles.viewRecipeButton}
                     onPress={() => abrirReceta(recetaRecomendada.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ver receta completa de ${recetaRecomendada.titulo}`}
                   >
                     <MaterialCommunityIcons
                       name="book-open-page-variant-outline"
@@ -579,6 +621,8 @@ export default function ChefScreen() {
                       activeOpacity={0.82}
                       style={styles.viewRecipeButton}
                       onPress={() => router.push('/(tabs)/explore')}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ver todas las recetas, ${resultados.length} disponibles`}
                     >
                       <MaterialCommunityIcons
                         name="silverware-fork-knife"
@@ -618,6 +662,8 @@ export default function ChefScreen() {
                 <TouchableOpacity
                   style={styles.secondaryButton}
                   onPress={irADespensa}
+                  accessibilityRole="button"
+                  accessibilityLabel="Revisar mi despensa"
                 >
                   <MaterialCommunityIcons
                     name="basket-outline"
@@ -641,7 +687,10 @@ export default function ChefScreen() {
                     Lo que veo en tu cocina
                   </AppText>
                 </View>
-                <View style={styles.analysisBadge}>
+                <View
+                  style={styles.analysisBadge}
+                  accessibilityLabel={`${resultados.length} opciones encontradas`}
+                >
                   <AppText style={styles.analysisValue}>
                     {resultados.length}
                   </AppText>
@@ -689,7 +738,7 @@ function HeroStat({
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
-    <View style={styles.heroStat}>
+    <View style={styles.heroStat} accessible accessibilityLabel={`${label}: ${value}`}>
       <AppText style={styles.heroStatValue}>{value}</AppText>
       <AppText style={styles.heroStatLabel}>{label}</AppText>
     </View>
@@ -754,7 +803,7 @@ const createStyles = (theme: any) =>
     heroIdentity: { flex: 1 },
     heroEyebrow: {
       color: theme.accent,
-      fontSize: 8,
+      fontSize: 9,
       fontWeight: '900',
       letterSpacing: 1.5,
     },
@@ -781,7 +830,7 @@ const createStyles = (theme: any) =>
     },
     statusText: {
       color: theme.success,
-      fontSize: 6,
+      fontSize: 9,
       fontWeight: '900',
       letterSpacing: 1,
     },
@@ -804,12 +853,44 @@ const createStyles = (theme: any) =>
     heroStatValue: { color: theme.accent, fontSize: 15, fontWeight: '900' },
     heroStatLabel: {
       color: theme.textMuted,
-      fontSize: 6,
+      fontSize: 8,
       fontWeight: '900',
       letterSpacing: 0.8,
       marginTop: 2,
     },
     heroDivider: { width: 1, backgroundColor: theme.cardBorder },
+
+    scanButton: {
+      marginTop: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 14,
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: theme.accent,
+      backgroundColor: theme.card,
+    },
+    scanIconWrap: {
+      width: 42,
+      height: 42,
+      borderRadius: 13,
+      backgroundColor: theme.iconBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    scanTextWrap: { flex: 1 },
+    scanTitle: {
+      color: theme.text,
+      fontSize: 14,
+      fontWeight: '900',
+    },
+    scanSubtitle: {
+      color: theme.textMuted,
+      fontSize: 11,
+      fontWeight: '700',
+      marginTop: 2,
+    },
 
     sectionSpacing: { marginTop: 14 },
     modeSection: { marginTop: 18 },
@@ -821,7 +902,7 @@ const createStyles = (theme: any) =>
     },
     modeEyebrow: {
       color: theme.accent,
-      fontSize: 8,
+      fontSize: 9,
       fontWeight: '900',
       letterSpacing: 1.5,
     },
@@ -838,7 +919,7 @@ const createStyles = (theme: any) =>
     },
     modeBadgeText: {
       color: theme.accent,
-      fontSize: 7,
+      fontSize: 9,
       fontWeight: '900',
       letterSpacing: 0.8,
     },
@@ -863,7 +944,7 @@ const createStyles = (theme: any) =>
     },
     sectionEyebrow: {
       color: theme.accent,
-      fontSize: 8,
+      fontSize: 9,
       fontWeight: '900',
       letterSpacing: 1.5,
     },
@@ -887,7 +968,7 @@ const createStyles = (theme: any) =>
     analysisValue: { color: theme.accent, fontSize: 14, fontWeight: '900' },
     analysisLabel: {
       color: theme.textMuted,
-      fontSize: 6,
+      fontSize: 8,
       fontWeight: '900',
       letterSpacing: 0.8,
     },
@@ -922,7 +1003,7 @@ const createStyles = (theme: any) =>
       paddingHorizontal: 9,
       paddingVertical: 7,
     },
-    confidenceText: { color: theme.accent, fontSize: 10, fontWeight: '900' },
+    confidenceText: { color: theme.accent, fontSize: 11, fontWeight: '900' },
     viewRecipeButton: {
       marginTop: 10,
       minHeight: 46,
@@ -935,7 +1016,7 @@ const createStyles = (theme: any) =>
       justifyContent: 'center',
       gap: 7,
     },
-    viewRecipeText: { color: theme.accent, fontSize: 10, fontWeight: '900' },
+    viewRecipeText: { color: theme.accent, fontSize: 11, fontWeight: '900' },
 
     learningSection: { marginTop: 27 },
     levelPill: {
@@ -946,7 +1027,7 @@ const createStyles = (theme: any) =>
       paddingHorizontal: 10,
       paddingVertical: 6,
     },
-    levelPillText: { color: theme.accent, fontSize: 9, fontWeight: '900' },
+    levelPillText: { color: theme.accent, fontSize: 10, fontWeight: '900' },
     learningCard: {
       backgroundColor: theme.card,
       borderRadius: 20,

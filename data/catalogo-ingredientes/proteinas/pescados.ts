@@ -2,7 +2,37 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const PESCADOS: IngredienteCatalogo[] = [
-
+{
+  id: 'pescado',
+  nombre: 'Pescado (filete mixto)',
+  aliases: ['pescado', 'filete de pescado', 'pescado blanco', 'huachinango', 'tilapia', 'róbalo'],
+  precioUnitario: 160,
+  unidad: 'kg',
+  precio: { minimo: 120, promedio: 160, maximo: 220, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'proteinas',
+  subcategoria: 'pescados_blancos',
+  basico: true,
+  tags: ['marino', 'mexicano', 'costa', 'versatil'],
+  cocinas: ['mexicana', 'mediterranea', 'asiatica'],
+  tecnicas: ['asar', 'freir', 'hervir', 'al vapor', 'cocer en caldo'],
+  nivel: 'basico',
+  familias: ['mariscos', 'pescados', 'siete_mares'],
+  usos: ['sopa de mariscos', 'ceviche', 'pescado a la veracruzana', 'tacos', 'caldo'],
+  roles: ['proteina', 'sabor_marino'],
+  combinaCon: ['limon', 'tomate', 'cebolla', 'ajo', 'cilantro', 'chile', 'aceituna'],
+  sustitutos: ['huachinango', 'tilapia', 'róbalo', 'bacalao fresco'],
+  sustitutosEconomicos: ['tilapia', 'basura_blanca'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 2, acido: 0, salado: 3, amargo: 0, umami: 7,
+    picante: 0, ahumado: 0, graso: 2, fresco: 3, aromatico: 1
+  },
+  sabores: ['marino', 'suave'],
+  texturas: ['hojaldrada', 'jugosa', 'tierna'],
+  temporada: ['todo el año', 'pico: cuaresma'],
+  conservacion: 'refrigerado 1-2 días; congelado hasta 3 meses',
+  recetasCompatibles: ['sopa de mariscos', 'ceviche', 'pescado a la veracruzana', 'caldo de pescado']
+},
 {
   id: 'pescado_mero',
   nombre: 'Mero',

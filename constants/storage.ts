@@ -1,3 +1,5 @@
+// constants/storage.ts
+
 export const STORAGE_KEYS = {
   INGREDIENTES: '@cocina_ingredientes',
   CARRITO: '@cocina_carrito',
@@ -9,5 +11,10 @@ export const STORAGE_KEYS = {
   ULTIMA_COMPRA: '@cocina_ultima_compra',
 
   COMPRADOS: '@cocina_comprados',
-    TECNICAS_USUARIO: 'tecnicas_usuario',  
+  TECNICAS_USUARIO: 'tecnicas_usuario',
+
+ 
+  SESION_ACTIVA: '@cocina_sesion_activa',
+  HISTORIAL_COMPRAS: '@cocina_historial_compras_v1',
+  PRECIOS_OBSERVADOS: '@cocina_precios_observados_v1',
 } as const;

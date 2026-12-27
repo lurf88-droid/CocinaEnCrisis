@@ -17,7 +17,7 @@ export const QUESADILLAS_FRIJOL_SALSA_ROJA: Receta = {
     { id: 'tortilla_maiz', cantidad: 4, unidad: 'pieza' },
     { id: 'frijol_refrito', cantidad: 1, unidad: 'taza' },
     { id: 'salsa_roja', cantidad: 0.5, unidad: 'taza' },
-    { id: 'aceite', cantidad: 1, unidad: 'cda' },
+    { id: 'aceite_vegetal', cantidad: 1, unidad: 'cda' },
     { id: 'queso', cantidad: 50, unidad: 'g' },
   ],
   aprendizajes: [

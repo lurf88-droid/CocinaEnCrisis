@@ -269,6 +269,14 @@ import { FRIJOL_CON_PUERCO_YUCATECO } from './recetas/mexicana/frijol-con-puerco
 import { PANUCHOS } from './recetas/mexicana/panuchos';
 import { CHAMORRO_PIBIL_YUCATECO } from './recetas/mexicana/chamorro-pibil-yucateco';
 import { POLLO_TICULENO } from './recetas/mexicana/pollo-ticuleno';
+import { CARNITAS_MICHOACANAS } from './recetas/mexicana/carnitas-michoacanas';
+import { TINGA_POLLO_VERDE } from './recetas/mexicana/tinga-pollo-verde';
+import { MENUDO_ROJO } from './recetas/mexicana/menudo-rojo';
+import { BIRRIA_TIJUANA } from './recetas/mexicana/birria-tijuana';
+import { TAMAL_RAJAS_QUESO } from './recetas/mexicana/tamal-rajas-queso';import { ENCHILADAS_MINERAS } from './recetas/mexicana/enchiladas-mineras';
+
+import { SOPA_DE_MARISCOS } from './recetas/mexicana/sopa-de-mariscos';
+import { TAMAL_DE_DULCE } from './recetas/mexicana/tamal-de-dulce';
 // ======================================================
 // 🌶 DESAYUNOS MEXICANOS GENERALES
 // ======================================================
@@ -331,7 +339,10 @@ import {
 import {
   QUICHE_LORRAINE,
 } from './recetas/quiche-lorraine';
-
+import {
+  PASTEL_CARNE_MOLIDA,
+} from './recetas/pastel-carne-molida';
+// ECONOMICAS//
 import { QUESADILLAS_FRIJOL_SALSA_ROJA } from './recetas/economicas/quesadillas-frijol-salsa-roja';
 import { TACOS_DORADOS_FRIJOL } from './recetas/economicas/tacos-dorados-frijol';
 import { PASTA_ATUN_JITOMATE } from './recetas/economicas/pasta-atun-jitomate';
@@ -552,7 +563,16 @@ export const RECETAS: Receta[] = [
            PANUCHOS,
   CHAMORRO_PIBIL_YUCATECO,
  POLLO_TICULENO,
- 
+
+  ENCHILADAS_MINERAS,
+ BIRRIA_TIJUANA,
+  TAMAL_RAJAS_QUESO,
+  TINGA_POLLO_VERDE,
+  CARNITAS_MICHOACANAS,
+  MENUDO_ROJO,
+  SOPA_DE_MARISCOS,
+  TAMAL_DE_DULCE,
+
 
 
   // ====================================================
@@ -652,6 +672,7 @@ export const RECETAS: Receta[] = [
   LASAGNA_CASERA,
   CREMA_CHAMPINONES,
   QUICHE_LORRAINE,
+    PASTEL_CARNE_MOLIDA,
 
 
     // ====================================================

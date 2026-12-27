@@ -2,7 +2,37 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const RES: IngredienteCatalogo[] = [
-
+{
+  id: 'pancita_res',
+  nombre: 'Pancita de res',
+  aliases: ['pancita', 'pancita de res', 'estómago de res', 'mondongo', 'callo de res'],
+  precioUnitario: 180,
+  unidad: 'kg',
+  precio: { minimo: 140, promedio: 180, maximo: 240, moneda: 'MXN', actualizado: '2026-08' },
+  categoria: 'carnes',
+  subcategoria: 'vísceras_res',
+  basico: false,
+  tags: ['mexicano', 'casero', 'tradicional'],
+  cocinas: ['mexicana'],
+  tecnicas: ['hervir', 'guisar', 'estofar'],
+  nivel: 'intermedio',
+  familias: ['visceras', 'carnes_rojas', 'menudo'],
+  usos: ['menudo', 'caldos', 'guisados', 'tacos'],
+  roles: ['proteina', 'textura', 'identidad_mexicana'],
+  combinaCon: ['chile_guajillo', 'maiz', 'oregano_seco', 'ajo', 'cebolla', 'limon'],
+  sustitutos: ['callo_res', 'librillo_res'],
+  sustitutosEconomicos: ['librillo_res'],
+  perfilSabor: {
+    ...SABOR_BASE,
+    dulce: 0, acido: 0, salado: 1, amargo: 1, umami: 6,
+    picante: 0, ahumado: 0, graso: 4, fresco: 0, aromatico: 1
+  },
+  sabores: ['umami', 'graso'],
+  texturas: ['gomosa', 'tierna tras cocción larga'],
+  temporada: ['todo el año'],
+  conservacion: 'refrigerada 2-3 días; congelada hasta 3 meses',
+  recetasCompatibles: ['menudo rojo', 'caldo de pancita', 'guisados de vísceras']
+},
   // ====================================================
   // 🥩 CARNE DE RES
   // ====================================================

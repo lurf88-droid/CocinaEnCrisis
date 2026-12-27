@@ -1,3 +1,4 @@
+// context/IngredientesContext.tsx
 import React, {
   createContext,
   useCallback,
@@ -42,6 +43,7 @@ type IngredientesData = {
 
 type IngredientesActions = {
   agregarIngrediente: (ingrediente?: string) => void;
+  agregarIngredientesMuchos: (ids: string[]) => void;
   eliminarIngrediente: (ingrediente: string) => void;
   toggleFavorito: (id: string) => void;
   toggleComprado: (ingrediente: string) => void;
@@ -64,6 +66,10 @@ type IngredientesActions = {
   resetTecnicas: () => void;
   /** ✅ NUEVO: marca una lección de historia/teoría como leída */
   marcarLeccionLeida: (id: string) => void;
+  /** ✅ NUEVO: marca una técnica como dominada directamente (skip) */
+  marcarTecnicaDominada: (id: string) => void;
+  /** ✅ NUEVO: incrementa práctica de una técnica (2 → dominada) */
+  incrementarTecnicaPractica: (id: string) => void;
 };
 
 type IngredientesContextType = IngredientesData & IngredientesActions;
@@ -90,8 +96,6 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
   const [ultimaCompra, setUltimaCompra] = useState<string | undefined>(undefined);
   const [preparaciones, setPreparaciones] = useState<Preparacion[]>([]);
   const [presupuesto, setPresupuestoState] = useState(1000);
-
-  // ✅ Técnicas del usuario
   const [tecnicasUsuario, setTecnicasUsuario] = useState<TecnicasUsuario>({
     aprendidas: [],
     enProgreso: {},
@@ -277,6 +281,24 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  // ⭐ HERMANO de agregarIngrediente — 1 solo render para N ingredientes
+  const agregarIngredientesMuchos = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    const idsCanonicos = ids
+      .map(id => {
+        const limpio = id.trim().toLowerCase();
+        if (!limpio) return null;
+        return resolverIngredienteId(limpio) ?? limpio;
+      })
+      .filter((id): id is string => id !== null);
+    if (idsCanonicos.length === 0) return;
+    setIngredientes(prev => {
+      const next = new Set(prev);
+      idsCanonicos.forEach(id => next.add(id));
+      return Array.from(next);
+    });
+  }, []);
+
   const eliminarIngrediente = useCallback((ingrediente: string) => {
     const valor = ingrediente.trim().toLowerCase();
     if (!valor) return;
@@ -391,23 +413,21 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     setCarrito(prev => prev.filter(item => item !== id));
 
     const receta = RECETAS_POR_ID.get(id);
-const tecnicasDeReceta = receta
-  ? (receta.tecnicas && receta.tecnicas.length > 0
-      ? receta.tecnicas
-      : inferirTecnicas(receta))
-  : [];
+    const tecnicasDeReceta = receta
+      ? (receta.tecnicas && receta.tecnicas.length > 0
+          ? receta.tecnicas
+          : inferirTecnicas(receta))
+      : [];
 
     if (tecnicasDeReceta.length > 0) {
       setTecnicasUsuario(prev => {
         const enProgreso = { ...prev.enProgreso };
         const aprendidas = [...prev.aprendidas];
-        const nuevasDominadas: string[] = [];
 
         tecnicasDeReceta.forEach(t => {
           enProgreso[t] = (enProgreso[t] ?? 0) + 1;
           if (enProgreso[t] >= 2 && !aprendidas.includes(t)) {
             aprendidas.push(t);
-            nuevasDominadas.push(t);
           }
         });
 
@@ -431,7 +451,7 @@ const tecnicasDeReceta = receta
     setTecnicasUsuario({ aprendidas: [], enProgreso: {} });
   }, []);
 
-  // ✅ NUEVO: marcar lección de lectura como dominada
+  // ✅ Marcar lección de lectura como dominada
   const marcarLeccionLeida = useCallback((id: string) => {
     if (!id) return;
     setTecnicasUsuario(prev => {
@@ -440,6 +460,36 @@ const tecnicasDeReceta = receta
         ...prev,
         aprendidas: [...prev.aprendidas, id],
       };
+    });
+  }, []);
+
+  // ⭐ NUEVO: marcar técnica como dominada (skip directo, usado en academia)
+  const marcarTecnicaDominada = useCallback((id: string) => {
+    if (!id) return;
+    setTecnicasUsuario(prev => {
+      if (prev.aprendidas.includes(id)) return prev;
+      const enProgreso = { ...prev.enProgreso };
+      delete enProgreso[id];
+      return {
+        ...prev,
+        aprendidas: [...prev.aprendidas, id],
+        enProgreso,
+      };
+    });
+  }, []);
+
+  // ⭐ NUEVO: incrementar práctica — al llegar a 2, domina
+  const incrementarTecnicaPractica = useCallback((id: string) => {
+    if (!id) return;
+    setTecnicasUsuario(prev => {
+      if (prev.aprendidas.includes(id)) return prev;
+      const enProgreso = { ...prev.enProgreso };
+      enProgreso[id] = (enProgreso[id] ?? 0) + 1;
+      const aprendidas = [...prev.aprendidas];
+      if (enProgreso[id] >= 2 && !aprendidas.includes(id)) {
+        aprendidas.push(id);
+      }
+      return { ...prev, enProgreso, aprendidas };
     });
   }, []);
 
@@ -466,6 +516,7 @@ const tecnicasDeReceta = receta
 
   const actionsValue = useMemo<IngredientesActions>(() => ({
     agregarIngrediente,
+    agregarIngredientesMuchos,
     eliminarIngrediente,
     toggleFavorito,
     toggleComprado,
@@ -484,13 +535,31 @@ const tecnicasDeReceta = receta
     borrarHistorial,
     resetTecnicas,
     marcarLeccionLeida,
+    marcarTecnicaDominada,
+    incrementarTecnicaPractica,
   }), [
-    agregarIngrediente, eliminarIngrediente, toggleFavorito,
-    toggleComprado, limpiarComprados, setPresupuesto,
-    agregarAlCarrito, quitarDelCarrito, vaciarCarrito,
-    agregarCompra, quitarCompra, vaciarCompra, marcarComprado,
-    confirmarCompra, prepararRecetas, prepararReceta,
-    borrarHistorial, resetTecnicas, marcarLeccionLeida,
+    agregarIngrediente,
+    agregarIngredientesMuchos,
+    eliminarIngrediente,
+    toggleFavorito,
+    toggleComprado,
+    limpiarComprados,
+    setPresupuesto,
+    agregarAlCarrito,
+    quitarDelCarrito,
+    vaciarCarrito,
+    agregarCompra,
+    quitarCompra,
+    vaciarCompra,
+    marcarComprado,
+    confirmarCompra,
+    prepararRecetas,
+    prepararReceta,
+    borrarHistorial,
+    resetTecnicas,
+    marcarLeccionLeida,
+    marcarTecnicaDominada,
+    incrementarTecnicaPractica,
   ]);
 
   const combinedValue = useMemo<IngredientesContextType>(

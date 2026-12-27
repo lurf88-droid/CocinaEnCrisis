@@ -2,6 +2,42 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const REPOSTERIA: IngredienteCatalogo[] = [
+ 
+{
+  id: 'colorante_rosa',
+  nombre: 'Colorante rosa vegetal',
+  aliases: ['colorante rosa', 'colorante vegetal rosa', 'colorante para repostería'],
+  precioUnitario: 15, // MXN por botecito
+  unidad: 'pieza',
+  pesoPorUnidad: 5,
+  precio: {
+    minimo: 10,
+    promedio: 15,
+    maximo: 30,
+    moneda: 'MXN',
+    actualizado: '2026-12',
+    
+  },
+  categoria: 'reposteria',
+  subcategoria: 'colorantes',
+  basico: false,
+  tags: ['reposteria', 'colorante'],
+  cocinas: ['mexicana'],
+  tecnicas: ['reposteria-basica'],
+  nivel: 'basico',
+  familias: ['reposteria', 'colorantes'],
+  usos: ['tamales', 'postres', 'reposteria'],
+  roles: ['colorante'],
+  combinaCon: [],
+  sustitutos: ['jugo de betabel'],
+  sustitutosEconomicos: ['jugo de betabel'],
+  perfilSabor: { dulce: 0, acido: 0, salado: 0, amargo: 0, umami: 0, picante: 0, ahumado: 0, graso: 0, fresco: 0, aromatico: 0 },
+  sabores: [],
+  texturas: ['liquido'],
+  temporada: ['todo_el_ano'],
+  conservacion: 'no_refrigerado',
+  recetasCompatibles: ['tamal de dulce'],
+},
   {
     id: 'polvo_hornear',
     nombre: 'Polvo para hornear',

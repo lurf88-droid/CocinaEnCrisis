@@ -30,6 +30,10 @@ import {
   GraduationCap,
   Lock,
   Palette,
+  Target,
+  TrendingUp,
+  Sparkles,
+  ShoppingBasket,
 } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
@@ -38,7 +42,14 @@ import { formatearPrecio } from '@/data/recetas';
 import { useTheme, THEMES } from '@/context/ThemeContext';
 import { useUserPreferences } from '@/context/UserPreferencesContext';
 import { usePremium } from '@/context/PremiumContext';
-import { LECCIONES } from '@/data/academia';
+import { calcularProgresoGlobal } from '@/data/academia';
+import { PREMIUM_COPY } from '@/constants/premium';
+// 🥗 Nutrición
+import { usePerfilNutricional } from '@/context/PerfilNutricionalContext';
+import {
+  OBJETIVOS,
+  type ObjetivoNutricional,
+} from '@/utils/objetivo-nutricional';
 
 const RANGOS = [
   { min: 0, nombre: 'Aprendiz', estrellas: 1 },
@@ -48,12 +59,23 @@ const RANGOS = [
   { min: 60, nombre: 'Chef Maestro', estrellas: 5 },
 ] as const;
 
+const OBJETIVOS_ORDEN: ObjetivoNutricional[] = [
+  'bajar-peso',
+  'mantener',
+  'ganar-musculo',
+  'saludable',
+  'sin-objetivo',
+];
+
 export default function PerfilScreen() {
   const { presupuesto, favoritos, preparaciones, carrito, tecnicasUsuario } =
     useIngredientes();
   const { mode, colors: theme } = useTheme();
   const { preferences, togglePreference, setNombreUsuario } = useUserPreferences();
   const { isPremium, esBeta } = usePremium();
+
+  // 🥗 Perfil nutricional
+  const { perfil, objetivo, setObjetivo } = usePerfilNutricional();
 
   const [nombreInput, setNombreInput] = useState(preferences.nombreUsuario ?? '');
 
@@ -63,18 +85,16 @@ export default function PerfilScreen() {
 
   const recetasCocinadas = preparaciones.length;
 
-  // Progreso de Academia
-  const academiaTotal = LECCIONES.length;
+  // ============ ACADEMIA (gating correcto) ============
+  const efectivoPremium = isPremium || esBeta;
   const academiaAprendidas = tecnicasUsuario?.aprendidas ?? [];
-  const academiaDominadas = LECCIONES.filter((l) =>
-    academiaAprendidas.includes(l.id),
-  ).length;
-  const academiaPorcentaje =
-    academiaTotal > 0
-      ? Math.round((academiaDominadas / academiaTotal) * 100)
-      : 0;
-  const academiaBloqueada = !isPremium && !esBeta;
 
+  const academiaProgreso = useMemo(
+    () => calcularProgresoGlobal(academiaAprendidas, efectivoPremium),
+    [academiaAprendidas, efectivoPremium],
+  );
+
+  // ============ RANGO ============
   const { rangoActual, siguienteRango, progreso, recetasParaSiguiente } = useMemo(() => {
     let actual: (typeof RANGOS)[number] = RANGOS[0];
     let siguiente: (typeof RANGOS)[number] | null = RANGOS[1] ?? null;
@@ -118,7 +138,6 @@ export default function PerfilScreen() {
     }
   };
 
-  // 🔴 DEBUG - temporal para verificar logros. Borrar antes de publicar.
   const resetearStorageDebug = async () => {
     try {
       await AsyncStorage.multiRemove([
@@ -134,6 +153,29 @@ export default function PerfilScreen() {
       Alert.alert('Error', String(e));
     }
   };
+
+  // 🥗 Handler del objetivo con gating
+  const handleSeleccionarObjetivo = (o: ObjetivoNutricional) => {
+    if (!efectivoPremium) {
+    Alert.alert(
+  '🎯 Objetivo personal es Premium',
+  PREMIUM_COPY.alertaObjetivoPersonal(),
+  [
+    { text: 'Después', style: 'cancel' },
+    { text: 'Ver Premium', onPress: () => router.push('/premium') },
+  ],
+);
+      return;
+    }
+    setObjetivo(o);
+  };
+
+  const academiaSubtitle = efectivoPremium
+    ? `${academiaProgreso.dominadas} de ${academiaProgreso.total} lecciones dominadas · ${academiaProgreso.porcentaje}%`
+    : `${academiaProgreso.dominadas} de ${academiaProgreso.totalFree} gratuitas · ${academiaProgreso.porcentaje}%`;
+
+  const mostrarBadgePremium =
+    !efectivoPremium && academiaProgreso.premiumBloqueadas > 0;
 
   return (
     <Screen style={styles.container}>
@@ -250,6 +292,31 @@ export default function PerfilScreen() {
         <ChevronRight size={20} color={theme.textMuted} />
       </TouchableOpacity>
 
+      {/* 2.48 LISTA DE COMPRAS */}
+      <TouchableOpacity
+        activeOpacity={0.8}
+        style={[
+          styles.cloudCard,
+          { backgroundColor: theme.card, borderColor: theme.accent },
+        ]}
+        onPress={() => router.push('/lista-compras')}
+      >
+        <View
+          style={[styles.cloudIconWrap, { backgroundColor: theme.accent + '20' }]}
+        >
+          <ShoppingBasket size={24} color={theme.accent} />
+        </View>
+        <View style={styles.cloudTextWrap}>
+          <AppText style={[styles.cloudTitle, { color: theme.text }]}>
+            Lista de compras
+          </AppText>
+          <AppText style={[styles.cloudSubtitle, { color: theme.textMuted }]}>
+            Generada de tu menú semanal · PDF con Premium
+          </AppText>
+        </View>
+        <ChevronRight size={20} color={theme.textMuted} />
+      </TouchableOpacity>
+
       {/* 2.45 MI ACADEMIA */}
       <TouchableOpacity
         activeOpacity={0.8}
@@ -269,7 +336,52 @@ export default function PerfilScreen() {
             <AppText style={[styles.cloudTitle, { color: theme.text }]}>
               Mi Academia
             </AppText>
-            {academiaBloqueada && (
+            {mostrarBadgePremium && (
+              <View
+                style={[
+                  styles.academiaPremiumBadge,
+                  { backgroundColor: theme.accent },
+                ]}
+              >
+                <Lock size={9} color={theme.primaryText} strokeWidth={3} />
+                <AppText
+                  style={[
+                    styles.academiaPremiumText,
+                    { color: theme.primaryText },
+                  ]}
+                >
+                  +{academiaProgreso.premiumBloqueadas} PREMIUM
+                </AppText>
+              </View>
+            )}
+          </View>
+          <AppText style={[styles.cloudSubtitle, { color: theme.textMuted }]}>
+            {academiaSubtitle}
+          </AppText>
+        </View>
+        <ChevronRight size={20} color={theme.textMuted} />
+      </TouchableOpacity>
+
+      {/* 2.46 MI NEGOCIO */}
+      <TouchableOpacity
+        activeOpacity={0.8}
+        style={[
+          styles.cloudCard,
+          { backgroundColor: theme.card, borderColor: theme.accent },
+        ]}
+        onPress={() => router.push('/mi-negocio')}
+      >
+        <View
+          style={[styles.cloudIconWrap, { backgroundColor: theme.accent + '20' }]}
+        >
+          <TrendingUp size={24} color={theme.accent} />
+        </View>
+        <View style={styles.cloudTextWrap}>
+          <View style={styles.academiaTitleRow}>
+            <AppText style={[styles.cloudTitle, { color: theme.text }]}>
+              Mi Negocio
+            </AppText>
+            {!efectivoPremium && (
               <View
                 style={[
                   styles.academiaPremiumBadge,
@@ -289,8 +401,52 @@ export default function PerfilScreen() {
             )}
           </View>
           <AppText style={[styles.cloudSubtitle, { color: theme.textMuted }]}>
-            {academiaDominadas} de {academiaTotal} lecciones dominadas ·{' '}
-            {academiaPorcentaje}%
+            Ventas, costos, margen y ganancias para cocineros
+          </AppText>
+        </View>
+        <ChevronRight size={20} color={theme.textMuted} />
+      </TouchableOpacity>
+
+      {/* 2.47 PRECIOS REALES */}
+      <TouchableOpacity
+        activeOpacity={0.8}
+        style={[
+          styles.cloudCard,
+          { backgroundColor: theme.card, borderColor: theme.accent },
+        ]}
+        onPress={() => router.push('/precios-reales')}
+      >
+        <View
+          style={[styles.cloudIconWrap, { backgroundColor: theme.accent + '20' }]}
+        >
+          <Sparkles size={24} color={theme.accent} />
+        </View>
+        <View style={styles.cloudTextWrap}>
+          <View style={styles.academiaTitleRow}>
+            <AppText style={[styles.cloudTitle, { color: theme.text }]}>
+              Precios reales
+            </AppText>
+            {!efectivoPremium && (
+              <View
+                style={[
+                  styles.academiaPremiumBadge,
+                  { backgroundColor: theme.accent },
+                ]}
+              >
+                <Lock size={9} color={theme.primaryText} strokeWidth={3} />
+                <AppText
+                  style={[
+                    styles.academiaPremiumText,
+                    { color: theme.primaryText },
+                  ]}
+                >
+                  PREMIUM
+                </AppText>
+              </View>
+            )}
+          </View>
+          <AppText style={[styles.cloudSubtitle, { color: theme.textMuted }]}>
+            La app aprende de tus compras y ajusta los costos
           </AppText>
         </View>
         <ChevronRight size={20} color={theme.textMuted} />
@@ -425,6 +581,166 @@ export default function PerfilScreen() {
         </View>
       </View>
 
+      {/* 3.6 OBJETIVO NUTRICIONAL */}
+      <AppText
+        style={[styles.sectionTitle, { color: theme.accent, marginTop: 24 }]}
+      >
+        OBJETIVO NUTRICIONAL
+      </AppText>
+
+      <View
+        style={[
+          styles.listContainer,
+          { backgroundColor: theme.card, borderColor: theme.cardBorder },
+        ]}
+      >
+        <View style={styles.listItem}>
+          <View style={[styles.iconBox, { backgroundColor: theme.iconBg }]}>
+            <Target size={20} color={theme.accent} strokeWidth={2.5} />
+          </View>
+          <View style={styles.listTexts}>
+            <View style={styles.academiaTitleRow}>
+              <AppText style={[styles.itemTitle, { color: theme.text }]}>
+                Tu objetivo
+              </AppText>
+              {!efectivoPremium && (
+                <View
+                  style={[
+                    styles.academiaPremiumBadge,
+                    { backgroundColor: theme.accent },
+                  ]}
+                >
+                  <Lock size={9} color={theme.primaryText} strokeWidth={3} />
+                  <AppText
+                    style={[
+                      styles.academiaPremiumText,
+                      { color: theme.primaryText },
+                    ]}
+                  >
+                    PREMIUM
+                  </AppText>
+                </View>
+              )}
+            </View>
+            <AppText style={[styles.itemDesc, { color: theme.textMuted }]}>
+              {efectivoPremium
+                ? 'Chef Luna adapta tu menú y recetas a este objetivo.'
+                : 'Desbloquea tu objetivo personal, calorías y macros diarios.'}
+            </AppText>
+          </View>
+        </View>
+
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
+          {OBJETIVOS_ORDEN.map((o) => {
+            const info = OBJETIVOS[o];
+            const activo = objetivo === o;
+            const bloqueado = !efectivoPremium;
+            return (
+              <TouchableOpacity
+                key={o}
+                onPress={() => handleSeleccionarObjetivo(o)}
+                activeOpacity={0.8}
+                style={[
+                  styles.objetivoPill,
+                  {
+                    borderColor: activo ? theme.accent : theme.cardBorder,
+                    backgroundColor: activo ? theme.iconBg : 'transparent',
+                    opacity: bloqueado ? 0.6 : 1,
+                  },
+                ]}
+              >
+                <AppText style={styles.objetivoEmoji}>{info.emoji}</AppText>
+                <View style={{ flex: 1 }}>
+                  <AppText
+                    style={[
+                      styles.objetivoLabel,
+                      { color: activo ? theme.accent : theme.text },
+                    ]}
+                  >
+                    {info.label}
+                  </AppText>
+                  <AppText
+                    style={[styles.objetivoDesc, { color: theme.textMuted }]}
+                    numberOfLines={1}
+                  >
+                    {info.descripcion}
+                  </AppText>
+                </View>
+                {bloqueado ? (
+                  <Lock size={16} color={theme.textMuted} strokeWidth={2.5} />
+                ) : activo ? (
+                  <View
+                    style={[
+                      styles.objetivoCheck,
+                      { backgroundColor: theme.accent },
+                    ]}
+                  />
+                ) : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {efectivoPremium && perfil && objetivo !== 'sin-objetivo' && (
+          <View
+            style={[
+              styles.objetivoResumen,
+              { borderTopColor: theme.cardBorder },
+            ]}
+          >
+            <AppText style={[styles.objetivoResumenLabel, { color: theme.textMuted }]}>
+              Tus metas diarias
+            </AppText>
+            <View style={styles.objetivoResumenRow}>
+              <View style={styles.objetivoResumenItem}>
+                <AppText style={[styles.objetivoResumenValor, { color: theme.text }]}>
+                  {perfil.caloriasDiariasObjetivo}
+                </AppText>
+                <AppText style={[styles.objetivoResumenUnidad, { color: theme.textMuted }]}>
+                  kcal
+                </AppText>
+              </View>
+              <View style={styles.objetivoResumenItem}>
+                <AppText style={[styles.objetivoResumenValor, { color: theme.text }]}>
+                  {perfil.proteinaDiariaObjetivo}g
+                </AppText>
+                <AppText style={[styles.objetivoResumenUnidad, { color: theme.textMuted }]}>
+                  proteína
+                </AppText>
+              </View>
+              <View style={styles.objetivoResumenItem}>
+                <AppText style={[styles.objetivoResumenValor, { color: theme.text }]}>
+                  {perfil.carbosDiariosObjetivo}g
+                </AppText>
+                <AppText style={[styles.objetivoResumenUnidad, { color: theme.textMuted }]}>
+                  carbos
+                </AppText>
+              </View>
+              <View style={styles.objetivoResumenItem}>
+                <AppText style={[styles.objetivoResumenValor, { color: theme.text }]}>
+                  {perfil.grasaDiariaObjetivo}g
+                </AppText>
+                <AppText style={[styles.objetivoResumenUnidad, { color: theme.textMuted }]}>
+                  grasa
+                </AppText>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {!efectivoPremium && (
+          <TouchableOpacity
+            style={[styles.objetivoCta, { borderTopColor: theme.cardBorder }]}
+            onPress={() => router.push('/premium')}
+            activeOpacity={0.85}
+          >
+            <AppText style={[styles.objetivoCtaText, { color: theme.accent }]}>
+              Ver Premium →
+            </AppText>
+          </TouchableOpacity>
+        )}
+      </View>
+
       {/* 4. PREFERENCIAS */}
       <AppText
         style={[styles.sectionTitle, { color: theme.accent, marginTop: 24 }]}
@@ -537,7 +853,6 @@ export default function PerfilScreen() {
           { backgroundColor: theme.card, borderColor: theme.cardBorder },
         ]}
       >
-        {/* Botón: Tema de la app */}
         <TouchableOpacity
           style={styles.linkItem}
           activeOpacity={0.8}
@@ -551,9 +866,9 @@ export default function PerfilScreen() {
               <AppText style={[styles.itemTitle, { color: theme.text }]}>
                 Tema de la app
               </AppText>
-              <AppText style={[styles.itemDesc, { color: theme.textMuted }]}>
-                {THEMES[mode].emoji} {THEMES[mode].label} · Desbloquea con logros o compra
-              </AppText>
+             <AppText style={[styles.itemDesc, { color: theme.textMuted }]}>
+  {THEMES[mode].emoji} {THEMES[mode].label} · Desbloquea con logros o con Premium
+</AppText>
             </View>
           </View>
           <ChevronRight size={20} color={theme.textMuted} />
@@ -600,7 +915,6 @@ export default function PerfilScreen() {
         </View>
       </View>
 
-      {/* 🔴 TEMPORAL - BORRAR ANTES DE PUBLICAR EN TIENDAS */}
       {__DEV__ && (
         <>
           <AppText
@@ -732,6 +1046,55 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 
+  objetivoPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  objetivoEmoji: { fontSize: 20 },
+  objetivoLabel: { fontSize: 14, fontWeight: '900' },
+  objetivoDesc: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  objetivoCheck: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+  },
+  objetivoResumen: {
+    borderTopWidth: 1,
+    marginTop: 8,
+    paddingTop: 12,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
+  },
+  objetivoResumenLabel: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+    marginBottom: 8,
+  },
+  objetivoResumenRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  objetivoResumenItem: {
+    flex: 1,
+    minWidth: '22%',
+    alignItems: 'center',
+  },
+  objetivoResumenValor: { fontSize: 15, fontWeight: '900' },
+  objetivoResumenUnidad: { fontSize: 10, fontWeight: '700', marginTop: 2 },
+  objetivoCta: {
+    borderTopWidth: 1,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  objetivoCtaText: { fontSize: 13, fontWeight: '900' },
+
   sectionTitle: {
     fontSize: 11,
     fontWeight: '900',
@@ -760,7 +1123,6 @@ const styles = StyleSheet.create({
   itemDesc: { fontSize: 12, fontWeight: '500', marginTop: 2 },
   divider: { height: 1, marginLeft: 68 },
 
-  // 🔴 DEBUG
   debugResetButton: {
     padding: 18,
     borderRadius: 16,

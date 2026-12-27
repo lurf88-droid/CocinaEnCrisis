@@ -20,9 +20,9 @@ export const SOPA_CODITOS_VERDURAS: Receta = {
     { id: 'jitomate', cantidad: 2, unidad: 'pieza' },
     { id: 'cebolla_blanca', cantidad: 0.25, unidad: 'pieza' },
     { id: 'ajo', cantidad: 1, unidad: 'pieza' },
-    { id: 'caldo_pollo', cantidad: 1, unidad: 'pieza' },
+  { id: 'caldo_de_pollo', cantidad: 1, unidad: 'litro' },
     { id: 'agua', cantidad: 1, unidad: 'litro' },
-    { id: 'aceite', cantidad: 1, unidad: 'cda' },
+    { id: 'aceite_vegetal', cantidad: 1, unidad: 'cda' },
     { id: 'sal', cantidad: 0.005, unidad: 'kg' },
   ],
   aprendizajes: [

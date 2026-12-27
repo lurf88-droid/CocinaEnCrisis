@@ -804,7 +804,8 @@ precioUnitario:300,
 
 unidad:'kg',
 
-
+pesoPorUnidad: 5,        // 1 ramita ≈ 5 g
+unidadCompra: 'pieza',
 precio:{
 
 minimo:180,

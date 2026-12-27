@@ -16,7 +16,7 @@ export const TACOS_DORADOS_FRIJOL: Receta = {
   ingredientes: [
     { id: 'tortilla_maiz', cantidad: 6, unidad: 'pieza' },
     { id: 'frijol_refrito', cantidad: 1, unidad: 'taza' },
-    { id: 'aceite', cantidad: 0.25, unidad: 'litro' },
+    { id: 'aceite_vegetal', cantidad: 0.25, unidad: 'litro' },
     { id: 'crema', cantidad: 0.25, unidad: 'taza' },
     { id: 'queso', cantidad: 50, unidad: 'g' },
     { id: 'salsa_roja', cantidad: 0.5, unidad: 'taza' },

@@ -20,9 +20,11 @@
     },
     "production": {
       "autoIncrement": false,
-      "channel": "production",
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "GRADLE_OPTS": "-Xmx4096m -XX:MaxMetaspaceSize=512m"
       }
     }
   },
