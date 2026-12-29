@@ -1,4 +1,4 @@
-﻿import type { Receta } from '@/types/receta';
+import type { Receta } from '@/types/receta';
 
 export const DEDOS_QUESO: Receta = {
   id: 'dedos-queso',

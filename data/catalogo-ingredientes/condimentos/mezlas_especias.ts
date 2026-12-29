@@ -1,138 +1,37 @@
 import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
-export const CONDIMENTOS: IngredienteCatalogo[] = [
-
-  // ====================================================
-  // 🇮🇳 GARAM MASALA
-  // ====================================================
-
+export const MEZCLAS_ESPECIAS: IngredienteCatalogo[] = [
   {
     id: 'garam_masala',
-
     nombre: 'Garam masala',
-
-    aliases: [
-      'garam masala',
-      'mezcla india de especias',
-    ],
-
-    precioUnitario: 600,
-
+    aliases: ['garam masala', 'mezcla de especias india', 'garam'],
+    precioUnitario: 350,
     unidad: 'kg',
-
-    precio: {
-      minimo: 400,
-      promedio: 600,
-      maximo: 900,
-      moneda: 'MXN',
-      actualizado: '2026-08',
-    },
-
+    precio: { minimo: 280, promedio: 350, maximo: 450, moneda: 'MXN', actualizado: '2026-08' },
     categoria: 'condimentos',
-
     subcategoria: 'mezclas_especias',
-
     basico: false,
-
-    tags: [
-      'indio',
-      'aromatico',
-      'especiado',
-      'profundo',
-    ],
-
-    cocinas: [
-      'india',
-      'sudasiatica',
-      'internacional',
-    ],
-
-    tecnicas: [
-      'tostar',
-      'sazonar',
-      'infusionar',
-    ],
-
+    tags: ['especia', 'india', 'aromatico', 'mezcla'],
+    cocinas: ['india', 'pakistani', 'mediterranea'],
+    tecnicas: ['sazonar', 'tostar', 'moler'],
     nivel: 'intermedio',
-
-    familias: [
-      'especias',
-      'mezclas',
-    ],
-
-    usos: [
-      'currys',
-      'arroces',
-      'guisos',
-      'vegetales',
-    ],
-
-    roles: [
-      'aroma',
-      'complejidad',
-      'identidad',
-    ],
-
-    combinaCon: [
-      'pollo',
-      'garbanzo',
-      'lentejas',
-      'arroz',
-      'leche_coco',
-    ],
-
-    sustitutos: [
-      'curry_polvo',
-    ],
-
-    sustitutosEconomicos: [
-      'comino',
-      'curcuma',
-      'canela',
-    ],
-
+    familias: ['especias', 'mezclas', 'indias'],
+    usos: ['butter chicken', 'curry', 'tandoori', 'raita'],
+    roles: ['aroma', 'sazon', 'identidad'],
+    combinaCon: ['pollo', 'yogur_natural', 'curcuma', 'cardamomo', 'jitomate'],
+    sustitutos: ['curry_en_polvo'],
+    sustitutosEconomicos: ['curry_en_polvo'],
     perfilSabor: {
-      ...SABOR_BASE,
-
-      dulce: 3,
-      acido: 0,
-      salado: 0,
-      amargo: 2,
-      umami: 3,
-      picante: 3,
-
-      ahumado: 1,
-      graso: 0,
-      fresco: 2,
-      aromatico: 10,
+      dulce: 1, acido: 0, salado: 1, amargo: 2, umami: 2, picante: 4,
+      ahumado: 1, graso: 0, fresco: 0, aromatico: 10,
     },
-
-    sabores: [
-      'calido',
-      'especiado',
-      'aromatico',
-    ],
-
-    texturas: [
-      'polvo_fino',
-    ],
-
-    temporada: [
-      'todo_el_año',
-    ],
-
-    conservacion:
-      'lugar_seco_y_cerrado',
-
-    recetasCompatibles: [
-      'pollo tikka',
-      'curry vegetal',
-      'arroz especiado',
-      'guisos indios',
-    ],
+    sabores: ['aromatico', 'especiado', 'calido'],
+    texturas: ['polvo'],
+    temporada: ['todo_el_año'],
+    conservacion: 'frasco_hermetico_lejos_de_luz',
+    recetasCompatibles: ['butter chicken', 'curry de pollo', 'tandoori'],
   },
-
 
   // ====================================================
   // 🇨🇳 CINCO ESPECIAS CHINAS
@@ -655,5 +554,8 @@ export const CONDIMENTOS: IngredienteCatalogo[] = [
       'carne sazonada',
     ],
   },
+  
 
+  
+  
 ];

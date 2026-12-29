@@ -20,7 +20,7 @@ export const SOPA_DE_MARISCOS: Receta = {
     { id: 'pulpo', cantidad: 0.3, unidad: 'kg' },
     { id: 'callo_hacha', cantidad: 0.3, unidad: 'kg' },
     { id: 'almeja', cantidad: 0.3, unidad: 'kg' },
-    { id: 'pescado', cantidad: 0.3, unidad: 'kg' },
+   { id: 'pescado', cantidad: 0.3, unidad: 'kg' },
     { id: 'jitomate', cantidad: 0.5, unidad: 'kg' },
     { id: 'chile_guajillo', cantidad: 4, unidad: 'pieza' },
     { id: 'cebolla_blanca', cantidad: 1, unidad: 'pieza' },

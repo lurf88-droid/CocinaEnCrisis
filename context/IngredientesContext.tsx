@@ -19,6 +19,8 @@ import { RECETAS_POR_ID } from '@/data/recetas';
 import { STORAGE_KEYS } from '@/constants/storage';
 import { guardarDato, cargarDato } from '@/services/storage.service';
 
+const PORCIONES_CARRITO_KEY = '@chef_luna_carrito_porciones';
+
 // ======================================================
 // 🧩 TIPOS
 // ======================================================
@@ -34,6 +36,7 @@ type IngredientesData = {
   comprados: string[];
   presupuesto: number;
   carrito: string[];
+  porcionesCarrito: Record<string, number>;
   listaCompra: string[];
   ultimaCompra: string | undefined;
   historial: string[];
@@ -49,7 +52,8 @@ type IngredientesActions = {
   toggleComprado: (ingrediente: string) => void;
   limpiarComprados: () => void;
   setPresupuesto: (monto: number) => void;
-  agregarAlCarrito: (id: string) => void;
+  agregarAlCarrito: (id: string, porciones?: number) => void;
+  actualizarPorcionesCarrito: (id: string, porciones: number) => void;
   quitarDelCarrito: (id: string) => void;
   vaciarCarrito: () => void;
   agregarCompra: (ingrediente: string) => void;
@@ -57,25 +61,19 @@ type IngredientesActions = {
   vaciarCompra: () => void;
   marcarComprado: (ingrediente: string) => void;
   confirmarCompra: () => void;
-  /** @deprecated usar confirmarCompra */
   prepararRecetas: () => void;
   prepararReceta: (id: string, costoReceta: number) => void;
-  /** Borra todo el historial de preparaciones */
   borrarHistorial: () => void;
-  /** ✅ borra el progreso de técnicas */
   resetTecnicas: () => void;
-  /** ✅ NUEVO: marca una lección de historia/teoría como leída */
   marcarLeccionLeida: (id: string) => void;
-  /** ✅ NUEVO: marca una técnica como dominada directamente (skip) */
   marcarTecnicaDominada: (id: string) => void;
-  /** ✅ NUEVO: incrementa práctica de una técnica (2 → dominada) */
   incrementarTecnicaPractica: (id: string) => void;
 };
 
 type IngredientesContextType = IngredientesData & IngredientesActions;
 
 // ======================================================
-// 🌙 CONTEXTOS (3 separados)
+// 🌙 CONTEXTOS
 // ======================================================
 
 const IngredientesDataContext = createContext<IngredientesData | undefined>(undefined);
@@ -87,11 +85,11 @@ const IngredientesContext = createContext<IngredientesContextType | undefined>(u
 // ======================================================
 
 export function IngredientesProvider({ children }: { children: ReactNode }) {
-  // ---- Estados ----
   const [ingredientes, setIngredientes] = useState<string[]>([]);
   const [favoritos, setFavoritos] = useState<string[]>([]);
   const [comprados, setComprados] = useState<string[]>([]);
   const [carrito, setCarrito] = useState<string[]>([]);
+  const [porcionesCarrito, setPorcionesCarrito] = useState<Record<string, number>>({});
   const [listaCompra, setListaCompra] = useState<string[]>([]);
   const [ultimaCompra, setUltimaCompra] = useState<string | undefined>(undefined);
   const [preparaciones, setPreparaciones] = useState<Preparacion[]>([]);
@@ -101,14 +99,12 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     enProgreso: {},
   });
 
-  // ---- Estados internos ----
   const [errorCarga, setErrorCarga] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState(false);
   const [intentoCarga, setIntentoCarga] = useState(0);
   const [intentoGuardado, setIntentoGuardado] = useState(0);
   const [hidratado, setHidratado] = useState(false);
 
-  // ---- Refs ----
   const carritoRef = useRef(carrito);
   carritoRef.current = carrito;
   const compradosRef = useRef(comprados);
@@ -119,19 +115,14 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     [preparaciones]
   );
 
-  // ====================================================
-  // 📥 CARGAR DATOS
-  // ====================================================
-
   useEffect(() => {
     let activo = true;
-
     const cargar = async () => {
       try {
         const [
           ing, cart, hist, fav, compradosGuardados,
           lista, ultima, pres, preparacionesGuardadas,
-          tecnicasGuardadas,
+          tecnicasGuardadas, porcionesCarritoGuardadas,
         ] = await Promise.all([
           cargarDato<string[]>(STORAGE_KEYS.INGREDIENTES),
           cargarDato<string[]>(STORAGE_KEYS.CARRITO),
@@ -143,6 +134,7 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
           cargarDato<number>(STORAGE_KEYS.PRESUPUESTO),
           cargarDato<unknown>(STORAGE_KEYS.PREPARACIONES),
           cargarDato<unknown>(STORAGE_KEYS.TECNICAS_USUARIO),
+          cargarDato<Record<string, number>>(PORCIONES_CARRITO_KEY),
         ]);
 
         const historialCargado = cargarHistorial(preparacionesGuardadas, hist);
@@ -161,6 +153,17 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
         }
 
         if (Array.isArray(cart)) setCarrito(cart);
+
+        if (porcionesCarritoGuardadas && typeof porcionesCarritoGuardadas === 'object') {
+          const clean: Record<string, number> = {};
+          for (const [k, v] of Object.entries(porcionesCarritoGuardadas)) {
+            if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+              clean[k] = v;
+            }
+          }
+          setPorcionesCarrito(clean);
+        }
+
         setPreparaciones(historialCargado);
         if (Array.isArray(fav)) setFavoritos(fav);
         if (Array.isArray(compradosGuardados)) setComprados(compradosGuardados);
@@ -174,47 +177,34 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
           const t = tecnicasGuardadas as Partial<TecnicasUsuario>;
           setTecnicasUsuario({
             aprendidas: Array.isArray(t.aprendidas) ? t.aprendidas : [],
-            enProgreso:
-              t.enProgreso && typeof t.enProgreso === 'object'
-                ? t.enProgreso
-                : {},
+            enProgreso: t.enProgreso && typeof t.enProgreso === 'object' ? t.enProgreso : {},
           });
         }
 
         setHidratado(true);
       } catch (error) {
-        if (__DEV__) {
-          console.warn('⚠️ No se pudieron cargar los datos:', error);
-        }
+        if (__DEV__) console.warn('⚠️ No se pudieron cargar los datos:', error);
         if (activo) setErrorCarga(true);
       }
     };
-
     void cargar();
     return () => { activo = false; };
   }, [intentoCarga]);
-
-  // ====================================================
-  // 💾 GUARDAR DATOS (debounce 400ms)
-  // ====================================================
 
   const guardadoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!hidratado) return;
-
-    if (guardadoTimerRef.current) {
-      clearTimeout(guardadoTimerRef.current);
-    }
+    if (guardadoTimerRef.current) clearTimeout(guardadoTimerRef.current);
 
     guardadoTimerRef.current = setTimeout(() => {
       let vigente = true;
-
       const guardar = async () => {
         try {
           await Promise.all([
             guardarDato(STORAGE_KEYS.INGREDIENTES, ingredientes),
             guardarDato(STORAGE_KEYS.CARRITO, carrito),
+            guardarDato(PORCIONES_CARRITO_KEY, porcionesCarrito),
             guardarDato(STORAGE_KEYS.PREPARACIONES, preparaciones),
             guardarDato(STORAGE_KEYS.FAVORITOS, favoritos),
             guardarDato(STORAGE_KEYS.COMPRADOS, comprados),
@@ -227,61 +217,39 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
           ]);
           if (vigente) setErrorGuardado(false);
         } catch (error) {
-          if (__DEV__) {
-            console.warn('⚠️ No se pudieron guardar los datos:', error);
-          }
+          if (__DEV__) console.warn('⚠️ No se pudieron guardar los datos:', error);
           if (vigente) setErrorGuardado(true);
         }
       };
-
       void guardar();
     }, 400);
 
     return () => {
-      if (guardadoTimerRef.current) {
-        clearTimeout(guardadoTimerRef.current);
-      }
+      if (guardadoTimerRef.current) clearTimeout(guardadoTimerRef.current);
     };
   }, [
-    hidratado, ingredientes, carrito, preparaciones, intentoGuardado,
-    favoritos, comprados, presupuesto, listaCompra, ultimaCompra,
-    tecnicasUsuario,
+    hidratado, ingredientes, carrito, porcionesCarrito, preparaciones,
+    intentoGuardado, favoritos, comprados, presupuesto, listaCompra,
+    ultimaCompra, tecnicasUsuario,
   ]);
 
-  // ====================================================
-  // ❤️ FAVORITOS
-  // ====================================================
-
   const toggleFavorito = useCallback((id: string) => {
-    setFavoritos(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
+    setFavoritos(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
   }, []);
-
-  // ====================================================
-  // 💰 PRESUPUESTO
-  // ====================================================
 
   const setPresupuesto = useCallback((monto: number) => {
     if (!Number.isFinite(monto)) return;
     setPresupuestoState(Math.max(0, monto));
   }, []);
 
-  // ====================================================
-  // 🧺 DESPENSA
-  // ====================================================
-
   const agregarIngrediente = useCallback((valorRaw?: string) => {
     if (!valorRaw) return;
     const limpio = valorRaw.trim().toLowerCase();
     if (!limpio) return;
     const idCanonico = resolverIngredienteId(limpio) ?? limpio;
-    setIngredientes(prev =>
-      prev.includes(idCanonico) ? prev : [...prev, idCanonico]
-    );
+    setIngredientes(prev => (prev.includes(idCanonico) ? prev : [...prev, idCanonico]));
   }, []);
 
-  // ⭐ HERMANO de agregarIngrediente — 1 solo render para N ingredientes
   const agregarIngredientesMuchos = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
     const idsCanonicos = ids
@@ -303,47 +271,48 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     const valor = ingrediente.trim().toLowerCase();
     if (!valor) return;
     const idCanonico = resolverIngredienteId(valor) ?? valor;
-    setIngredientes(prev =>
-      prev.filter(item => item !== idCanonico && item !== valor)
-    );
+    setIngredientes(prev => prev.filter(item => item !== idCanonico && item !== valor));
   }, []);
-
-  // ====================================================
-  // ✅ COMPRADOS
-  // ====================================================
 
   const toggleComprado = useCallback((ingrediente: string) => {
     setComprados(prev =>
-      prev.includes(ingrediente)
-        ? prev.filter(item => item !== ingrediente)
-        : [...prev, ingrediente]
+      prev.includes(ingrediente) ? prev.filter(item => item !== ingrediente) : [...prev, ingrediente]
     );
   }, []);
 
-  const limpiarComprados = useCallback(() => {
-    setComprados([]);
-  }, []);
+  const limpiarComprados = useCallback(() => { setComprados([]); }, []);
 
   // ====================================================
   // 🍳 CARRITO
   // ====================================================
 
-  const agregarAlCarrito = useCallback((id: string) => {
+  const agregarAlCarrito = useCallback((id: string, porciones?: number) => {
     setCarrito(prev => (prev.includes(id) ? prev : [...prev, id]));
+    if (typeof porciones === 'number' && Number.isFinite(porciones) && porciones > 0) {
+      setPorcionesCarrito(prev => (prev[id] === porciones ? prev : { ...prev, [id]: porciones }));
+    }
+  }, []);
+
+  const actualizarPorcionesCarrito = useCallback((id: string, porciones: number) => {
+    if (!Number.isFinite(porciones) || porciones <= 0) return;
+    setPorcionesCarrito(prev => (prev[id] === porciones ? prev : { ...prev, [id]: porciones }));
   }, []);
 
   const quitarDelCarrito = useCallback((id: string) => {
     setCarrito(prev => prev.filter(item => item !== id));
+    setPorcionesCarrito(prev => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
   }, []);
 
   const vaciarCarrito = useCallback(() => {
     setCarrito([]);
     setComprados([]);
+    setPorcionesCarrito({});
   }, []);
-
-  // ====================================================
-  // 📝 LISTA DE COMPRA
-  // ====================================================
 
   const agregarCompra = useCallback((ingrediente: string) => {
     const valor = ingrediente.trim().toLowerCase();
@@ -356,13 +325,7 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     setListaCompra(prev => prev.filter(item => item !== ingrediente));
   }, []);
 
-  const vaciarCompra = useCallback(() => {
-    setListaCompra([]);
-  }, []);
-
-  // ====================================================
-  // 🛍 MARCAR COMPRADO
-  // ====================================================
+  const vaciarCompra = useCallback(() => { setListaCompra([]); }, []);
 
   const marcarComprado = useCallback((ingrediente: string) => {
     if (!ingrediente) return;
@@ -374,13 +337,8 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     setIngredientes(prev => (prev.includes(idCanonico) ? prev : [...prev, idCanonico]));
   }, []);
 
-  // ====================================================
-  // 👨‍🍳 CONFIRMAR COMPRA
-  // ====================================================
-
   const confirmarCompra = useCallback(() => {
     if (carritoRef.current.length === 0) return;
-
     if (compradosRef.current.length > 0) {
       setIngredientes(prev => {
         const compradosIds = compradosRef.current.map(item => {
@@ -393,44 +351,38 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
         return [...prev, ...nuevos];
       });
     }
-
     setComprados([]);
     alert('🛒 Compra actualizada.\n\nLos ingredientes marcados ya están en tu despensa.');
   }, []);
 
   const prepararRecetas = confirmarCompra;
 
-  // ====================================================
-  // 👨‍🍳 PREPARAR RECETA — CON UNLOCK DE TÉCNICAS
-  // ====================================================
-
   const prepararReceta = useCallback((id: string, costoReceta: number) => {
     if (!id) return;
-
     setPresupuestoState(prev => Math.max(0, prev - costoReceta));
     const fecha = new Date().toISOString();
     setPreparaciones(prev => registrarPreparacion(prev, id, fecha));
     setCarrito(prev => prev.filter(item => item !== id));
+    setPorcionesCarrito(prev => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
 
     const receta = RECETAS_POR_ID.get(id);
     const tecnicasDeReceta = receta
-      ? (receta.tecnicas && receta.tecnicas.length > 0
-          ? receta.tecnicas
-          : inferirTecnicas(receta))
+      ? (receta.tecnicas && receta.tecnicas.length > 0 ? receta.tecnicas : inferirTecnicas(receta))
       : [];
 
     if (tecnicasDeReceta.length > 0) {
       setTecnicasUsuario(prev => {
         const enProgreso = { ...prev.enProgreso };
         const aprendidas = [...prev.aprendidas];
-
         tecnicasDeReceta.forEach(t => {
           enProgreso[t] = (enProgreso[t] ?? 0) + 1;
-          if (enProgreso[t] >= 2 && !aprendidas.includes(t)) {
-            aprendidas.push(t);
-          }
+          if (enProgreso[t] >= 2 && !aprendidas.includes(t)) aprendidas.push(t);
         });
-
         return { enProgreso, aprendidas };
       });
     }
@@ -438,47 +390,27 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     alert(`🍳 ¡Receta preparada!\n\nSe descontaron $${Math.round(costoReceta)} de tu presupuesto.`);
   }, []);
 
-  // ====================================================
-  // 🗑 BORRAR HISTORIAL
-  // ====================================================
+  const borrarHistorial = useCallback(() => { setPreparaciones([]); }, []);
+  const resetTecnicas = useCallback(() => { setTecnicasUsuario({ aprendidas: [], enProgreso: {} }); }, []);
 
-  const borrarHistorial = useCallback(() => {
-    setPreparaciones([]);
-  }, []);
-
-  // ✅ Resetear técnicas
-  const resetTecnicas = useCallback(() => {
-    setTecnicasUsuario({ aprendidas: [], enProgreso: {} });
-  }, []);
-
-  // ✅ Marcar lección de lectura como dominada
   const marcarLeccionLeida = useCallback((id: string) => {
     if (!id) return;
     setTecnicasUsuario(prev => {
       if (prev.aprendidas.includes(id)) return prev;
-      return {
-        ...prev,
-        aprendidas: [...prev.aprendidas, id],
-      };
+      return { ...prev, aprendidas: [...prev.aprendidas, id] };
     });
   }, []);
 
-  // ⭐ NUEVO: marcar técnica como dominada (skip directo, usado en academia)
   const marcarTecnicaDominada = useCallback((id: string) => {
     if (!id) return;
     setTecnicasUsuario(prev => {
       if (prev.aprendidas.includes(id)) return prev;
       const enProgreso = { ...prev.enProgreso };
       delete enProgreso[id];
-      return {
-        ...prev,
-        aprendidas: [...prev.aprendidas, id],
-        enProgreso,
-      };
+      return { ...prev, aprendidas: [...prev.aprendidas, id], enProgreso };
     });
   }, []);
 
-  // ⭐ NUEVO: incrementar práctica — al llegar a 2, domina
   const incrementarTecnicaPractica = useCallback((id: string) => {
     if (!id) return;
     setTecnicasUsuario(prev => {
@@ -486,90 +418,43 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
       const enProgreso = { ...prev.enProgreso };
       enProgreso[id] = (enProgreso[id] ?? 0) + 1;
       const aprendidas = [...prev.aprendidas];
-      if (enProgreso[id] >= 2 && !aprendidas.includes(id)) {
-        aprendidas.push(id);
-      }
+      if (enProgreso[id] >= 2 && !aprendidas.includes(id)) aprendidas.push(id);
       return { ...prev, enProgreso, aprendidas };
     });
   }, []);
 
-  // ====================================================
-  // 🧩 MEMOIZACIÓN
-  // ====================================================
-
   const dataValue = useMemo<IngredientesData>(() => ({
-    ingredientes,
-    favoritos,
-    comprados,
-    presupuesto,
-    carrito,
-    listaCompra,
-    ultimaCompra,
-    historial,
-    preparaciones,
-    tecnicasUsuario,
+    ingredientes, favoritos, comprados, presupuesto,
+    carrito, porcionesCarrito,
+    listaCompra, ultimaCompra, historial, preparaciones, tecnicasUsuario,
   }), [
     ingredientes, favoritos, comprados, presupuesto,
-    carrito, listaCompra, ultimaCompra, historial, preparaciones,
-    tecnicasUsuario,
+    carrito, porcionesCarrito,
+    listaCompra, ultimaCompra, historial, preparaciones, tecnicasUsuario,
   ]);
 
   const actionsValue = useMemo<IngredientesActions>(() => ({
-    agregarIngrediente,
-    agregarIngredientesMuchos,
-    eliminarIngrediente,
-    toggleFavorito,
-    toggleComprado,
-    limpiarComprados,
-    setPresupuesto,
-    agregarAlCarrito,
-    quitarDelCarrito,
-    vaciarCarrito,
-    agregarCompra,
-    quitarCompra,
-    vaciarCompra,
-    marcarComprado,
-    confirmarCompra,
-    prepararRecetas,
-    prepararReceta,
-    borrarHistorial,
-    resetTecnicas,
-    marcarLeccionLeida,
-    marcarTecnicaDominada,
-    incrementarTecnicaPractica,
+    agregarIngrediente, agregarIngredientesMuchos, eliminarIngrediente,
+    toggleFavorito, toggleComprado, limpiarComprados, setPresupuesto,
+    agregarAlCarrito, actualizarPorcionesCarrito, quitarDelCarrito, vaciarCarrito,
+    agregarCompra, quitarCompra, vaciarCompra,
+    marcarComprado, confirmarCompra, prepararRecetas, prepararReceta,
+    borrarHistorial, resetTecnicas,
+    marcarLeccionLeida, marcarTecnicaDominada, incrementarTecnicaPractica,
   }), [
-    agregarIngrediente,
-    agregarIngredientesMuchos,
-    eliminarIngrediente,
-    toggleFavorito,
-    toggleComprado,
-    limpiarComprados,
-    setPresupuesto,
-    agregarAlCarrito,
-    quitarDelCarrito,
-    vaciarCarrito,
-    agregarCompra,
-    quitarCompra,
-    vaciarCompra,
-    marcarComprado,
-    confirmarCompra,
-    prepararRecetas,
-    prepararReceta,
-    borrarHistorial,
-    resetTecnicas,
-    marcarLeccionLeida,
-    marcarTecnicaDominada,
-    incrementarTecnicaPractica,
+    agregarIngrediente, agregarIngredientesMuchos, eliminarIngrediente,
+    toggleFavorito, toggleComprado, limpiarComprados, setPresupuesto,
+    agregarAlCarrito, actualizarPorcionesCarrito, quitarDelCarrito, vaciarCarrito,
+    agregarCompra, quitarCompra, vaciarCompra,
+    marcarComprado, confirmarCompra, prepararRecetas, prepararReceta,
+    borrarHistorial, resetTecnicas,
+    marcarLeccionLeida, marcarTecnicaDominada, incrementarTecnicaPractica,
   ]);
 
   const combinedValue = useMemo<IngredientesContextType>(
     () => ({ ...dataValue, ...actionsValue }),
     [dataValue, actionsValue]
   );
-
-  // ====================================================
-  // 🌙 RENDER
-  // ====================================================
 
   if (!hidratado) {
     return (
@@ -621,10 +506,6 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     </IngredientesActionsContext.Provider>
   );
 }
-
-// ======================================================
-// 🪝 HOOKS
-// ======================================================
 
 export function useIngredientes(): IngredientesContextType {
   const context = useContext(IngredientesContext);

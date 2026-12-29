@@ -2,7 +2,74 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const HARINAS: IngredienteCatalogo[] = [
-
+   // ====================================================
+  // 🌰 HARINA DE ALMENDRA (ALMOND FLOUR)
+  // ====================================================
+  {
+    id: 'almendra_molida',
+    nombre: 'Harina de almendra (almond flour)',
+    aliases: ['harina de almendra', 'almendra molida', 'almond flour', 'almendra en polvo', 'harina de almendras'],
+    precioUnitario: 320,
+    unidad: 'kg',
+    precio: { minimo: 250, promedio: 320, maximo: 420, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'harinas_especiales',
+    basico: false,
+    tags: ['almendra', 'sin_gluten', 'reposteria', 'frances'],
+    cocinas: ['francesa', 'italiana', 'mediterranea'],
+    tecnicas: ['mezclar', 'tamizar', 'hornear'],
+    nivel: 'intermedio',
+    familias: ['harinas', 'frutos_secos', 'reposteria'],
+    usos: ['macarons', 'financiers', 'tartas', 'galletas'],
+    roles: ['estructura', 'sabor', 'textura'],
+    combinaCon: ['azucar_glass', 'huevo', 'mantequilla', 'chocolate'],
+    sustitutos: ['harina'],
+    sustitutosEconomicos: ['harina'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 3, acido: 0, salado: 0, amargo: 1, umami: 1, picante: 0,
+      ahumado: 0, graso: 5, fresco: 0, aromatico: 3,
+    },
+    sabores: ['dulce', 'nuez', 'aromatico'],
+    texturas: ['polvo', 'fina'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_seco_y_cerrado',
+    recetasCompatibles: ['macarons', 'financiers', 'tarta de almendra'],
+  },
+ // ====================================================
+  // 🌾 HARINA DE FUERZA (BREAD FLOUR)
+  // ====================================================
+  {
+    id: 'harina_fuerza',
+    nombre: 'Harina de fuerza (bread flour)',
+    aliases: ['harina de fuerza', 'harina panificable', 'bread flour', 'harina para pan', 'harina 00 de fuerza'],
+    precioUnitario: 45,
+    unidad: 'kg',
+    precio: { minimo: 35, promedio: 45, maximo: 60, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'harinas',
+    basico: false,
+    tags: ['trigo', 'panaderia', 'gluten', 'frances'],
+    cocinas: ['francesa', 'italiana', 'mediterranea'],
+    tecnicas: ['amasado', 'laminado', 'fermentacion', 'horneado'],
+    nivel: 'intermedio',
+    familias: ['harinas', 'trigo', 'panaderia'],
+    usos: ['croissants', 'pan de masa madre', 'pizza', 'brioche', 'baguette'],
+    roles: ['estructura', 'gluten', 'base'],
+    combinaCon: ['mantequilla', 'levadura_fresca', 'leche', 'azucar', 'sal'],
+    sustitutos: ['harina'],
+    sustitutosEconomicos: ['harina'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 1, acido: 0, salado: 0, amargo: 1, umami: 1, picante: 0,
+      ahumado: 0, graso: 0, fresco: 0, aromatico: 1,
+    },
+    sabores: ['neutro', 'trigo'],
+    texturas: ['polvo', 'fina'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_seco_y_cerrado',
+    recetasCompatibles: ['croissants', 'baguette', 'brioche', 'pizza margarita'],
+  },
   // ====================================================
   // 🌾 HARINA DE TRIGO
   // ====================================================
@@ -394,130 +461,5 @@ export const HARINAS: IngredienteCatalogo[] = [
   },
 
 
-  // ====================================================
-  // 🌾 SÉMOLA DE TRIGO
-  // ====================================================
-
-  {
-    id: 'semola_trigo',
-
-    nombre: 'Sémola de trigo',
-
-    aliases: [
-      'semola',
-      'sémola',
-      'semolina',
-      'semola de trigo',
-      'sémola de trigo',
-    ],
-
-    precioUnitario: 90,
-
-    unidad: 'kg',
-
-    precio: {
-      minimo: 60,
-      promedio: 90,
-      maximo: 140,
-      moneda: 'MXN',
-      actualizado: '2026-08',
-    },
-
-    categoria: 'despensa',
-
-    subcategoria: 'harinas',
-
-    basico: false,
-
-    tags: [
-      'italiano',
-      'pasta_fresca',
-      'chef',
-    ],
-
-    cocinas: [
-      'italiana',
-      'europea',
-    ],
-
-    tecnicas: [
-      'amasar',
-      'hacer_pasta',
-      'cocer',
-    ],
-
-    nivel: 'intermedio',
-
-    familias: [
-      'harinas',
-      'trigo',
-      'derivados_de_cereales',
-      'pastas',
-    ],
-
-    usos: [
-      'pasta_fresca',
-      'gachas',
-      'pan',
-    ],
-
-    roles: [
-      'estructura',
-      'textura',
-    ],
-
-    combinaCon: [
-      'huevo',
-      'aceite_oliva',
-      'salsas',
-    ],
-
-    sustitutos: [
-      'harina_trigo',
-    ],
-
-    sustitutosEconomicos: [
-      'harina_trigo',
-    ],
-
-    perfilSabor: {
-      ...SABOR_BASE,
-
-      dulce: 2,
-      acido: 0,
-      salado: 0,
-      amargo: 0,
-      umami: 2,
-      picante: 0,
-
-      ahumado: 0,
-      graso: 1,
-      fresco: 0,
-      aromatico: 2,
-    },
-
-    sabores: [
-      'trigo',
-      'nuez_ligera',
-    ],
-
-    texturas: [
-      'granulada',
-      'firme',
-    ],
-
-    temporada: [
-      'todo_el_año',
-    ],
-
-    conservacion:
-      'lugar_seco_y_cerrado',
-
-    recetasCompatibles: [
-      'pasta fresca',
-      'gnocchi',
-      'pan artesanal',
-    ],
-  },
-
+ 
 ];

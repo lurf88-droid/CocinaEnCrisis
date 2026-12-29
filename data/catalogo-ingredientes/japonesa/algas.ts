@@ -2,7 +2,40 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const ALGAS: IngredienteCatalogo[] = [
-
+// ====================================================
+  // 🌿 ALGA KOMBU
+  // ====================================================
+  {
+    id: 'alga_kombu',
+    nombre: 'Alga kombu seca',
+    aliases: ['kombu', 'alga kombu', 'kelp', 'dashi kombu'],
+    precioUnitario: 400,
+    unidad: 'kg',
+    precio: { minimo: 320, promedio: 400, maximo: 500, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'algas',
+    basico: false,
+    tags: ['marino', 'umami', 'japones'],
+    cocinas: ['japonesa', 'asiatica'],
+    tecnicas: ['infusionar', 'hervir', 'hacer_caldo'],
+    nivel: 'intermedio',
+    familias: ['algas', 'umami', 'caldos'],
+    usos: ['ramen', 'dashi', 'sopas', 'caldos'],
+    roles: ['umami', 'base'],
+    combinaCon: ['alga_nori', 'salsa_soja', 'hueso_cerdo'],
+    sustitutos: ['alga_nori'],
+    sustitutosEconomicos: ['alga_nori'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 0, acido: 0, salado: 5, amargo: 2, umami: 9, picante: 0,
+      ahumado: 1, graso: 0, fresco: 0, aromatico: 2,
+    },
+    sabores: ['umami', 'marino'],
+    texturas: ['fibrosa', 'gomosa_al_hidratar'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_seco_y_cerrado',
+    recetasCompatibles: ['ramen tonkotsu', 'dashi', 'sopa de miso'],
+  },
   // ====================================================
   // 🌿 ALGA NORI
   // ====================================================

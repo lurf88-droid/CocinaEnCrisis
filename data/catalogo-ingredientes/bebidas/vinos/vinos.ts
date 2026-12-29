@@ -60,7 +60,40 @@ export const VINOS: IngredienteCatalogo[] = [
   conservacion: 'no_refrigerado',
   recetasCompatibles: ['carnitas-michoacanas'],
 },
-
+ // ====================================================
+  // 🥃 PASTIS (LICOR DE ANÍS)
+  // ====================================================
+  {
+    id: 'pastis',
+    nombre: 'Pastis (licor de anís)',
+    aliases: ['pastis', 'licor de anis', 'anis', 'pernod', 'ricard', 'absenta suave'],
+    precioUnitario: 400,
+    unidad: 'litro',
+    precio: { minimo: 320, promedio: 400, maximo: 520, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'bebidas',
+    subcategoria: 'licores',
+    basico: false,
+    tags: ['licor', 'anis', 'frances', 'aromatico', 'mediterraneo'],
+    cocinas: ['francesa', 'mediterranea'],
+    tecnicas: ['flambear', 'infusionar', 'desglasar', 'sazonar'],
+    nivel: 'intermedio',
+    familias: ['licores', 'alcoholes', 'aromaticos'],
+    usos: ['bouillabaisse', 'mariscos', 'salsas', 'flambeados'],
+    roles: ['aroma', 'acidez', 'identidad'],
+    combinaCon: ['azafran', 'robalo', 'mejillones', 'jitomate', 'vino_blanco'],
+    sustitutos: ['vino_blanco', 'anis_estrellado'],
+    sustitutosEconomicos: ['vino_blanco'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 3, acido: 1, salado: 0, amargo: 2, umami: 0, picante: 1,
+      ahumado: 0, graso: 0, fresco: 2, aromatico: 10,
+    },
+    sabores: ['aromatico', 'anisado', 'dulce', 'licoroso'],
+    texturas: ['liquida'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_fresco_y_oscuro',
+    recetasCompatibles: ['bouillabaisse', 'moules mariniere', 'flambeados'],
+  },
     {
     id: 'agua',
     nombre: 'Agua',
@@ -170,9 +203,11 @@ export const VINOS: IngredienteCatalogo[] = [
   'vino blanco',
  ],
 
- precioUnitario:180,
+  precioUnitario: 107,
+  
+unidad: 'litro',
 
- unidad:'botella',
+  
 
  categoria:'bebidas',
 
@@ -275,7 +310,40 @@ export const VINOS: IngredienteCatalogo[] = [
  }
 
 },
-
+ // ====================================================
+  // 🍊 GRAND MARNIER (LICOR DE NARANJA)
+  // ====================================================
+  {
+    id: 'grand_marnier',
+    nombre: 'Grand Marnier (licor de naranja)',
+    aliases: ['grand marnier', 'licor de naranja', 'curaçao', 'cointreau', 'orange liqueur', 'triple sec'],
+    precioUnitario: 550,
+    unidad: 'litro',
+    precio: { minimo: 420, promedio: 550, maximo: 750, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'bebidas',
+    subcategoria: 'licores',
+    basico: false,
+    tags: ['licor', 'naranja', 'frances', 'premium', 'aromatico'],
+    cocinas: ['francesa', 'mediterranea'],
+    tecnicas: ['flambear', 'desglasar', 'infusionar', 'terminar'],
+    nivel: 'intermedio',
+    familias: ['licores', 'alcoholes', 'citricos'],
+    usos: ['canard a l orange', 'crepe suzette', 'souffle', 'postres', 'salsas'],
+    roles: ['aroma', 'dulzor', 'identidad', 'finalizador'],
+    combinaCon: ['naranja', 'pato', 'azucar', 'mantequilla', 'vinagre_vino'],
+    sustitutos: ['cointreau', 'triple_sec'],
+    sustitutosEconomicos: ['jugo_de_naranja'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 6, acido: 2, salado: 0, amargo: 2, umami: 0, picante: 0,
+      ahumado: 0, graso: 0, fresco: 3, aromatico: 10,
+    },
+    sabores: ['dulce', 'citrico', 'aromatico', 'licoroso'],
+    texturas: ['liquida'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_fresco_y_oscuro',
+    recetasCompatibles: ['canard a l orange', 'crepe suzette', 'souffle grand marnier'],
+  },
 // ====================================================
 // 🥂 VINO ESPUMOSO SECO
 // ====================================================

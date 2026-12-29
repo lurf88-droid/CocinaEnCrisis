@@ -3,9 +3,7 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 export const ENDULZANTES: IngredienteCatalogo[] = [
 
-  // ====================================================
-  // 🍬 AZÚCAR BLANCA
-  // ====================================================
+
  {
     id: 'cajeta',
     nombre: 'Cajeta',
@@ -668,135 +666,39 @@ export const ENDULZANTES: IngredienteCatalogo[] = [
   },
 
 
+  
+// ====================================================
+  // ❄️ AZÚCAR GLASS
   // ====================================================
-  // 🍫 CHOCOLATE DE MESA
-  // ====================================================
-
   {
-    id: 'chocolate_mesa',
-
-    nombre: 'Chocolate de mesa',
-
-    aliases: [
-      'chocolate mexicano',
-      'chocolate de taza',
-      'chocolate para bebida',
-    ],
-
-    precioUnitario: 180,
-
+    id: 'azucar_glass',
+    nombre: 'Azúcar glass',
+    aliases: ['azucar glass', 'azucar glas', 'azucar impalpable', 'powdered sugar'],
+    precioUnitario: 60,
     unidad: 'kg',
-
-    precio: {
-      minimo: 120,
-      promedio: 180,
-      maximo: 300,
-      moneda: 'MXN',
-      actualizado: '2026-08',
-    },
-
+    precio: { minimo: 45, promedio: 60, maximo: 80, moneda: 'MXN', actualizado: '2026-08' },
     categoria: 'despensa',
-
-    subcategoria: 'cacao_y_chocolate',
-
+    subcategoria: 'endulzantes',
     basico: false,
-
-    tags: [
-      'dulce',
-      'reposteria',
-      'bebida',
-      'mexicano',
-    ],
-
-    cocinas: [
-      'mexicana',
-      'internacional',
-    ],
-
-    tecnicas: [
-      'fundir',
-      'infusionar',
-      'batir',
-    ],
-
+    tags: ['dulce', 'decoracion', 'reposteria', 'desayuno'],
+    cocinas: ['francesa', 'americana', 'mediterranea'],
+    tecnicas: ['espolvorear', 'decorar', 'endulzar'],
     nivel: 'basico',
-
-    familias: [
-      'cacao',
-      'chocolate',
-      'reposteria',
-      'endulzantes',
-    ],
-
-    usos: [
-      'atole',
-      'pasteles',
-      'bebidas',
-      'postres',
-    ],
-
-    roles: [
-      'dulzor',
-      'aroma',
-      'cuerpo',
-    ],
-
-    combinaCon: [
-      'leche',
-      'canela',
-      'vainilla',
-      'cafe',
-    ],
-
-    sustitutos: [
-      'cacao_en_polvo',
-      'chocolate_amargo',
-    ],
-
-    sustitutosEconomicos: [
-      'cacao_en_polvo',
-    ],
-
+    familias: ['endulzantes', 'azucares', 'reposteria'],
+    usos: ['french toast', 'reposteria', 'panqueques', 'crepas', 'postres'],
+    roles: ['dulzor', 'decoracion', 'finalizador'],
+    combinaCon: ['vainilla', 'miel', 'fresas', 'platano', 'mantequilla'],
+    sustitutos: ['azucar'],
+    sustitutosEconomicos: ['azucar'],
     perfilSabor: {
       ...SABOR_BASE,
-
-      dulce: 8,
-      acido: 1,
-      salado: 0,
-      amargo: 4,
-      umami: 2,
-      picante: 0,
-
-      ahumado: 0,
-      graso: 5,
-      fresco: 1,
-      aromatico: 8,
+      dulce: 10, acido: 0, salado: 0, amargo: 0, umami: 0, picante: 0,
+      ahumado: 0, graso: 0, fresco: 0, aromatico: 0,
     },
-
-    sabores: [
-      'chocolate',
-      'dulce',
-      'tostado',
-    ],
-
-    texturas: [
-      'solida',
-      'cremosa_al_fundir',
-    ],
-
-    temporada: [
-      'todo_el_año',
-    ],
-
-    conservacion:
-      'lugar_fresco_y_seco',
-
-    recetasCompatibles: [
-      'chocolate caliente',
-      'mole poblano',
-      'pasteles',
-      'postres',
-    ],
+    sabores: ['dulce', 'neutro'],
+    texturas: ['polvo', 'fina'],
+    temporada: ['todo_el_año'],
+    conservacion: 'frasco_hermetico_lugar_seco',
+    recetasCompatibles: ['french toast', 'crepas', 'panqueques', 'postres'],
   },
-
 ];

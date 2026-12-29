@@ -509,9 +509,39 @@ import { GALLETAS_AVENA } from './recetas/postres/galletas-avena';
 
 
 
+// ======================================================
+// 🌍 COCINA DEL MUNDO · PREMIUM
+// ======================================================
 
+// 🇹🇭 TAILANDIA
+import { PAD_THAI } from './recetas/mundial/tailandia/pad-thai';
 
+// 🇯🇵 JAPÓN
+import { RAMEN_TONKOTSU } from './recetas/mundial/japon/ramen-tonkotsu';
 
+// 🇮🇹 ITALIA
+import { PASTA_FRESCA_TAGLIATELLE } from './recetas/mundial/italia/pasta-fresca-tagliatelle';
+import { RISOTTO_AZAFRAN } from './recetas/mundial/italia/risotto-azafran';
+
+// 🇮🇳 INDIA
+import { BUTTER_CHICKEN } from './recetas/mundial/india/butter-chicken';
+
+// 🇫🇷 FRANCIA
+import { COQ_AU_VIN } from './recetas/mundial/francia/coq-au-vin';
+import { BOEUF_BOURGUIGNON } from './recetas/mundial/francia/boeuf-bourguignon';
+import { FRENCH_TOAST } from './recetas/mundial/francia/french-toast';
+import { CREME_BRULEE } from './recetas/mundial/francia/creme-brulee';
+import { RATATOUILLE } from './recetas/mundial/francia/ratatouille';
+import { CROISSANTS } from './recetas/mundial/francia/croissants';
+import { TARTE_TATIN } from './recetas/mundial/francia/tarte-tatin';
+import { BOUILLABAISSE } from './recetas/mundial/francia/bouillabaisse';
+import { CONFIT_DE_CANARD } from './recetas/mundial/francia/confit-de-canard';
+
+import { CASSOULET } from './recetas/mundial/francia/cassoulet';
+import { SOUFFLE_CHOCOLATE } from './recetas/mundial/francia/souffle-chocolate';
+import { MACARONS } from './recetas/mundial/francia/macarons';
+import { BOEUF_WELLINGTON } from './recetas/mundial/francia/boeuf-wellington';
+import { CANARD_A_L_ORANGE } from './recetas/mundial/francia/canard-a-l-orange';
 // ======================================================
 // 📚 RECETARIO CENTRAL
 // ======================================================
@@ -521,6 +551,38 @@ import { GALLETAS_AVENA } from './recetas/postres/galletas-avena';
  * soportadas por el catálogo.
  */
 export const RECETAS: Receta[] = [
+
+//MUNDIAL///
+
+
+  // 🇹🇭 TAILANDIA
+  PAD_THAI,
+
+  // 🇯🇵 JAPÓN
+  RAMEN_TONKOTSU,
+
+    // 🇮🇹 ITALIA
+  PASTA_FRESCA_TAGLIATELLE,
+    RISOTTO_AZAFRAN,
+
+      // 🇮🇳 INDIA
+  BUTTER_CHICKEN,
+
+    // 🇫🇷 FRANCIA
+  COQ_AU_VIN,
+   BOEUF_BOURGUIGNON,
+     FRENCH_TOAST,
+      CREME_BRULEE,
+      RATATOUILLE,
+       CROISSANTS,
+  TARTE_TATIN,
+   BOUILLABAISSE,
+  CONFIT_DE_CANARD,
+   CASSOULET,
+  SOUFFLE_CHOCOLATE,
+   MACARONS,
+  BOEUF_WELLINGTON,
+    CANARD_A_L_ORANGE,
 
   // ====================================================
   // 🇲🇽 MEXICANA
@@ -895,7 +957,16 @@ if (__DEV__) {
   if (duplicados.length > 0) {
     console.warn('⚠️ IDs duplicados en RECETAS:', duplicados);
   }
-
+if (__DEV__) {
+  const premium = RECETAS.filter((r: any) => r?.esPremium);
+  const free = RECETAS.filter((r: any) => !r?.esPremium);
+  console.log(
+    `📊 Recetas: ${RECETAS.length} total · ${premium.length} premium · ${free.length} gratis`,
+  );
+  console.log(
+    `👑 Premium: ${premium.map((r: any) => r.id).join(', ') || '(ninguna todavía)'}`,
+  );
+}
 
 // ======================================================
 // 🔤 NORMALIZAR INGREDIENTE

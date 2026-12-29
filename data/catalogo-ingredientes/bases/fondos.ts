@@ -905,4 +905,38 @@ recetasCompatibles:[
     'arroz-jardinera'
   ]
 },
+  // ====================================================
+  // 🍲 CALDO DE RES
+  // ====================================================
+  {
+    id: 'caldo_res',
+    nombre: 'Caldo de res',
+    aliases: ['caldo de res', 'caldo res', 'beef stock', 'fondo de res', 'consome de res'],
+    precioUnitario: 60,
+    unidad: 'litro',
+    precio: { minimo: 45, promedio: 60, maximo: 80, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'caldos',
+    basico: false,
+    tags: ['caldo', 'umami', 'res', 'base'],
+    cocinas: ['francesa', 'italiana', 'latina', 'mediterranea'],
+    tecnicas: ['hervir', 'reducir', 'desglasar', 'guisar'],
+    nivel: 'basico',
+    familias: ['caldos', 'umami', 'bases'],
+    usos: ['boeuf bourguignon', 'estofados', 'salsas', 'risotto', 'sopas'],
+    roles: ['umami', 'liquido', 'sazon'],
+    combinaCon: ['res_para_guisar', 'vino_tinto', 'cebolla_blanca', 'zanahoria', 'tomillo'],
+    sustitutos: ['caldo_pollo'],
+    sustitutosEconomicos: ['caldo_pollo'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 1, acido: 0, salado: 7, amargo: 1, umami: 9, picante: 0,
+      ahumado: 1, graso: 2, fresco: 0, aromatico: 2,
+    },
+    sabores: ['umami', 'salado', 'carnico'],
+    texturas: ['liquida'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado_una_vez_abierto',
+    recetasCompatibles: ['boeuf bourguignon', 'estofado de res', 'sopa de cebolla'],
+  },
 ];

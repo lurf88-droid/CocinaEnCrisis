@@ -23,7 +23,12 @@ import {
   type PlanId,
   type MotivoFallo,
 } from '@/services/revenuecat';
-import { FORCE_PREMIUM_BETA, LIMITE_GRATIS_PORCIONES } from '@/constants/premium';
+import {
+  FORCE_PREMIUM_BETA,
+  LIMITE_GRATIS_PORCIONES,
+  esExpoGo,
+  esKeyTiendaReal,
+} from '@/constants/premium';
 
 // ======================================================
 // TIPOS
@@ -45,6 +50,12 @@ type PremiumContextValue = {
   comprar: (plan: PlanId) => Promise<ResultadoAccion>;
   restaurar: () => Promise<ResultadoAccion>;
   refrescar: () => Promise<void>;
+  /**
+   * Solo disponible en desarrollo (__DEV__).
+   * Permite alternar entre estado premium y gratis sin tocar RevenueCat,
+   * útil mientras se agrega contenido en Expo Go.
+   */
+  setPremiumDev: (v: boolean) => void;
 };
 
 // ======================================================
@@ -69,6 +80,34 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
   const esBeta = FORCE_PREMIUM_BETA;
 
   useEffect(() => {
+    // ─── Modo 1: beta / force premium ──────────────────
+    if (FORCE_PREMIUM_BETA) {
+      if (__DEV__) {
+        console.log('[PremiumContext] FORCE_PREMIUM_BETA activo: todo premium, sin RC.');
+      }
+      setIsPremium(true);
+      setLoading(false);
+      return;
+    }
+
+    // ─── Modo 2: Expo Go con llave de tienda real ──────
+    if (esExpoGo() && esKeyTiendaReal()) {
+      if (__DEV__) {
+        console.warn(
+          '[PremiumContext] Expo Go + llave de tienda real detectado.\n' +
+            'RevenueCat se omite para evitar el crash.\n' +
+            'Opciones:\n' +
+            '  • EXPO_PUBLIC_FORCE_PREMIUM=true → ver app como premium\n' +
+            '  • EXPO_PUBLIC_RC_KEY_ANDROID=test_... → probar paywall simulado\n' +
+            '  • Build de desarrollo (eas build --profile development) → usar llave real',
+        );
+      }
+      setIsPremium(false);
+      setLoading(false);
+      return;
+    }
+
+    // ─── Modo 3: flujo normal (dev build, Test Store, o producción) ──
     let mounted = true;
 
     (async () => {
@@ -77,7 +116,7 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
         const disponible = esRevenueCatDisponible();
         if (mounted) setRcDisponible(disponible);
 
-        if (disponible && !FORCE_PREMIUM_BETA) {
+        if (disponible) {
           const [info, pkgs] = await Promise.all([
             obtenerCustomerInfo(),
             obtenerPaquetes(),
@@ -89,10 +128,6 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
             }
             setPaquetes(pkgs);
           }
-        }
-
-        if (FORCE_PREMIUM_BETA && mounted) {
-          setIsPremium(true);
         }
       } catch (e) {
         console.warn('[PremiumContext] error inicial:', e);
@@ -143,6 +178,14 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
     setPaquetes(pkgs);
   }, []);
 
+  // Toggle de desarrollo: alterna premium/gratis sin tocar RevenueCat.
+  const setPremiumDev = useCallback((v: boolean) => {
+    if (!__DEV__) return;
+    console.log(`[PremiumContext] setPremiumDev(${v})`);
+    setIsPremium(v);
+    setPlan(v ? 'mensual' : null);
+  }, []);
+
   const value = useMemo(
     () => ({
       isPremium,
@@ -154,6 +197,7 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
       comprar,
       restaurar,
       refrescar,
+      setPremiumDev,
     }),
     [
       isPremium,
@@ -165,6 +209,7 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
       comprar,
       restaurar,
       refrescar,
+      setPremiumDev,
     ],
   );
 
@@ -196,7 +241,7 @@ export function puedeUsarModoProfesional(isPremium: boolean): boolean {
 /**
  * ¿El usuario puede escalar a N porciones?
  * - Premium: ilimitado
- * - Gratis: hasta LIMITE_GRATIS_PORCIONES (4)
+ * - Gratis: hasta LIMITE_GRATIS_PORCIONES (6)
  */
 export function puedeEscalar(porciones: number, isPremium: boolean): boolean {
   if (isPremium) return true;

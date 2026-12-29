@@ -34,6 +34,109 @@ export const CERDO: IngredienteCatalogo[] = [
   conservacion: 'refrigerado',
   recetasCompatibles: ['banderillas-salchicha'],
 },
+ // ====================================================
+  // 🌭 SALCHICHA DE CERDO (TOULOUSE)
+  // ====================================================
+  {
+    id: 'salchicha_cerdo',
+    nombre: 'Salchicha de cerdo (Toulouse)',
+    aliases: ['salchicha de cerdo', 'salchicha', 'saucisse de toulouse', 'salchicha fresca', 'salchicha francesa'],
+    precioUnitario: 160,
+    unidad: 'kg',
+    precio: { minimo: 120, promedio: 160, maximo: 220, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'carnes',
+    subcategoria: 'cerdo',
+    basico: false,
+    tags: ['cerdo', 'salchicha', 'frances', 'fresca', 'guiso'],
+    cocinas: ['francesa', 'italiana', 'espanola'],
+    tecnicas: ['dorar', 'guisar', 'as ar', 'freir'],
+    nivel: 'basico',
+    familias: ['carnes', 'cerdo', 'embutidos'],
+    usos: ['cassoulet', 'lentejas con salchicha', 'guisos', 'asados'],
+    roles: ['proteina', 'grasa', 'sabor'],
+    combinaCon: ['alubias_blancas', 'pato', 'grasa_pato', 'jitomate', 'ajo'],
+    sustitutos: ['salchicha'],
+    sustitutosEconomicos: ['salchicha'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 1, acido: 0, salado: 7, amargo: 0, umami: 8, picante: 1,
+      ahumado: 2, graso: 8, fresco: 0, aromatico: 4,
+    },
+    sabores: ['salado', 'grasoso', 'umami', 'carnico'],
+    texturas: ['firme', 'jugosa'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado',
+    recetasCompatibles: ['cassoulet', 'lentejas con salchicha', 'guiso de alubias'],
+  },
+  // ====================================================
+  // 🦴 HUESOS DE CERDO
+  // ====================================================
+  {
+    id: 'hueso_cerdo',
+    nombre: 'Huesos de cerdo',
+    aliases: ['huesos de cerdo', 'hueso de cerdo', 'pork bones', 'hueso para caldo'],
+    precioUnitario: 80,
+    unidad: 'kg',
+    precio: { minimo: 60, promedio: 80, maximo: 110, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'proteinas',
+    subcategoria: 'huesos_caldo',
+    basico: false,
+    tags: ['caldo', 'colageno', 'cerdo'],
+    cocinas: ['japonesa', 'asiatica', 'mexicana'],
+    tecnicas: ['hervir', 'cocer_lento', 'hacer_caldo'],
+    nivel: 'intermedio',
+    familias: ['carnes', 'huesos', 'caldos'],
+    usos: ['ramen', 'caldos', 'sopas', 'consomes'],
+    roles: ['base', 'umami', 'grasa'],
+    combinaCon: ['jengibre', 'ajo', 'cebolla_blanca', 'alga_kombu'],
+    sustitutos: ['hueso_res', 'panceta_cerdo'],
+    sustitutosEconomicos: ['hueso_res'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 0, acido: 0, salado: 2, amargo: 1, umami: 7, picante: 0,
+      ahumado: 2, graso: 6, fresco: 0, aromatico: 3,
+    },
+    sabores: ['umami', 'graso', 'profundo'],
+    texturas: ['dura', 'gelatinosa_al_cocer'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado_o_congelado',
+    recetasCompatibles: ['ramen tonkotsu', 'caldo de cerdo', 'sopa de fideos'],
+  },
+
+  // ====================================================
+  // 🥓 PANCETA DE CERDO
+  // ====================================================
+  {
+    id: 'panceta_cerdo',
+    nombre: 'Panceta de cerdo',
+    aliases: ['panceta', 'panza de cerdo', 'pork belly', 'chashu'],
+    precioUnitario: 180,
+    unidad: 'kg',
+    precio: { minimo: 150, promedio: 180, maximo: 230, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'proteinas',
+    subcategoria: 'cerdo',
+    basico: false,
+    tags: ['grasa', 'cerdo', 'japones'],
+    cocinas: ['japonesa', 'china', 'asiatica'],
+    tecnicas: ['enrollar', 'marinar', 'cocer_lento', 'dorar'],
+    nivel: 'intermedio',
+    familias: ['carnes', 'cerdo', 'cortes_grasos'],
+    usos: ['ramen', 'chashu', 'salteados', 'guisos'],
+    roles: ['proteina', 'grasa', 'umami'],
+    combinaCon: ['salsa_soja', 'mirin', 'jengibre', 'ajo'],
+    sustitutos: ['tocino', 'costilla_cerdo'],
+    sustitutosEconomicos: ['tocino'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 1, acido: 0, salado: 3, amargo: 0, umami: 6, picante: 0,
+      ahumado: 3, graso: 9, fresco: 0, aromatico: 3,
+    },
+    sabores: ['graso', 'umami', 'salado'],
+    texturas: ['tierna', 'jugosa', 'crujiente_al_dorar'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado',
+    recetasCompatibles: ['ramen tonkotsu', 'chashu', 'bao'],
+  },
 // ====================================================
 // 🐖 CHAMORRO DE CERDO (PIERNA)
 // ====================================================
@@ -950,148 +1053,6 @@ export const CERDO: IngredienteCatalogo[] = [
     ],
   },
 
-
-  // ====================================================
-  // 🥓 PANCETA DE CERDO
-  // ====================================================
-
-  {
-    id: 'panceta_cerdo',
-
-    nombre: 'Panceta de cerdo',
-
-    aliases: [
-      'panceta',
-      'panceta de cerdo',
-      'vientre de cerdo',
-      'pork belly',
-    ],
-
-    precioUnitario: 200,
-
-    unidad: 'kg',
-
-    precio: {
-      minimo: 145,
-      promedio: 200,
-      maximo: 300,
-      moneda: 'MXN',
-      actualizado: '2026-08',
-    },
-
-    categoria: 'proteinas',
-
-    subcategoria: 'cerdo',
-
-    basico: false,
-
-    tags: [
-      'graso',
-      'premium_medio',
-      'crujiente',
-      'asiatico',
-      'coccion_lenta',
-    ],
-
-    cocinas: [
-      'mexicana',
-      'china',
-      'japonesa',
-      'coreana',
-      'internacional',
-    ],
-
-    tecnicas: [
-      'hornear',
-      'brasear',
-      'freir',
-      'asar',
-      'confitar',
-    ],
-
-    nivel: 'intermedio',
-
-    familias: [
-      'cerdo',
-      'porcinos',
-      'cortes_de_cerdo',
-      'cortes_grasos',
-      'proteinas_animales',
-    ],
-
-    usos: [
-      'tacos',
-      'ramen',
-      'guisos',
-      'platos_principales',
-    ],
-
-    roles: [
-      'proteina',
-      'grasa',
-      'textura',
-      'umami',
-    ],
-
-    combinaCon: [
-      'ajo',
-      'salsa_teriyaki',
-      'arroz_blanco',
-      'chile_serrano',
-      'cebollin',
-    ],
-
-    sustitutos: [
-      'tocino',
-      'costilla_cerdo',
-    ],
-
-    sustitutosEconomicos: [
-      'espaldilla_cerdo',
-    ],
-
-    perfilSabor: {
-      ...SABOR_BASE,
-
-      dulce: 2,
-      acido: 0,
-      salado: 2,
-      amargo: 0,
-      umami: 10,
-      picante: 0,
-
-      ahumado: 4,
-      graso: 10,
-      fresco: 1,
-      aromatico: 6,
-    },
-
-    sabores: [
-      'graso',
-      'carnico',
-      'umami',
-      'intenso',
-    ],
-
-    texturas: [
-      'mantequillosa',
-      'jugosa',
-      'crujiente_al_dorar',
-    ],
-
-    temporada: [
-      'todo_el_año',
-    ],
-
-    conservacion:
-      'refrigerado',
-
-    recetasCompatibles: [
-      'panceta_al_horno',
-      'tacos_de_panceta',
-      'panceta_asiatica',
-    ],
-  },
 
 
   // ====================================================

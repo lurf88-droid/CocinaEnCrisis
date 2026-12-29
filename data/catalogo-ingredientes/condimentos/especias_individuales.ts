@@ -1244,151 +1244,36 @@ recetasCompatibles:[
 ]
 
 },
-{
-id:'curcuma',
-
-nombre:'Cúrcuma',
-
-aliases:[
-'curcuma molida',
-'turmeric'
-],
-
-
-precioUnitario:250,
-
-
-unidad:'kg',
-
-
-precio:{
-minimo:150,
-promedio:250,
-maximo:450,
-moneda:'MXN',
-actualizado:'2026-08'
-},
-
-
-categoria:'condimentos',
-
-
-subcategoria:'especias_individuales',
-
-
-basico:false,
-
-
-tags:[
-'color',
-'aromatico',
-'indio',
-'especiado'
-],
-
-
-cocinas:[
-'india',
-'asiatica',
-'internacional'
-],
-
-
-tecnicas:[
-'tostar',
-'infusionar',
-'sazonar'
-],
-
-
-nivel:'basico',
-
-
-familias:[
-'especias'
-],
-
-
-usos:[
-'arroces',
-'currys',
-'sopas',
-'guisos'
-],
-
-
-roles:[
-'color',
-'aroma',
-'profundidad'
-],
-
-
-combinaCon:[
-'comino',
-'jengibre',
-'arroz',
-'leche de coco'
-],
-
-
-sustitutos:[
-'paprika',
-'azafran para color'
-],
-
-
-sustitutosEconomicos:[
-'paprika'
-],
-
-
-perfilSabor:{
-...SABOR_BASE,
-
-dulce:1,
-acido:0,
-salado:0,
-amargo:3,
-umami:1,
-picante:1,
-
-ahumado:1,
-graso:0,
-fresco:2,
-aromatico:8
-},
-
-
-sabores:[
-'terroso',
-'ligeramente amargo',
-'especiado'
-],
-
-
-texturas:[
-'polvo fino'
-],
-
-
-temporada:[
-'todo el año'
-],
-
-
-conservacion:
-'lugar seco y cerrado',
-
-
-recetasCompatibles:[
-'arroz amarillo',
-'curry',
-'sopas especiadas',
-'verduras al curry'
-]
-
-},
+  {
+    id: 'azafran',
+    nombre: 'Hebras de azafrán',
+    aliases: ['azafran', 'hebras de azafran', 'saffron', 'azafran en hebras'],
+    precioUnitario: 80000,
+    unidad: 'kg',
+    precio: { minimo: 60000, promedio: 80000, maximo: 120000, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'condimentos',
+    subcategoria: 'especias_premium',
+    basico: false,
+    tags: ['caro', 'aromatico', 'colorante', 'premium'],
+    cocinas: ['espanola', 'italiana', 'mediterranea', 'india'],
+    tecnicas: ['infusionar', 'disolver', 'sazonar'],
+    nivel: 'chef',
+    familias: ['especias', 'premium', 'colorantes'],
+    usos: ['risotto', 'paella', 'arroz caldoso', 'salsas'],
+    roles: ['aroma', 'color', 'identidad'],
+    combinaCon: ['arroz_arborio', 'vino_blanco', 'mantequilla', 'queso_parmesano'],
+    sustitutos: ['curcuma'],
+    sustitutosEconomicos: ['curcuma'],
+    perfilSabor: {
+      dulce: 1, acido: 0, salado: 0, amargo: 2, umami: 1, picante: 0,
+      ahumado: 0, graso: 0, fresco: 0, aromatico: 10,
+    },
+    sabores: ['aromatico', 'floral', 'terroso'],
+    texturas: ['fibrosa', 'fina'],
+    temporada: ['todo_el_año'],
+    conservacion: 'frasco_hermetico_lejos_de_luz',
+    recetasCompatibles: ['risotto azafran', 'bouillabaisse', 'paella valenciana'],
+  },
 {
 id:'jengibre_seco',
 

@@ -1575,7 +1575,40 @@ pesoPorUnidad: 200,
       'pato_a_la_naranja',
     ],
   },
-
+// ====================================================
+  // 🧴 GRASA DE PATO
+  // ====================================================
+  {
+    id: 'grasa_pato',
+    nombre: 'Grasa de pato',
+    aliases: ['grasa de pato', 'duck fat', 'manteca de pato', 'grasa pato'],
+    precioUnitario: 280,
+    unidad: 'kg',
+    precio: { minimo: 220, promedio: 280, maximo: 380, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'carnes',
+    subcategoria: 'grasas_animales',
+    basico: false,
+    tags: ['grasa', 'pato', 'frances', 'premium', 'confitar'],
+    cocinas: ['francesa'],
+    tecnicas: ['confitar', 'freir', 'dorar', 'saltear'],
+    nivel: 'intermedio',
+    familias: ['grasas', 'grasas_animales', 'francesas'],
+    usos: ['confit de canard', 'papas confitadas', 'salteado de papas', 'cassoulet'],
+    roles: ['grasa', 'sabor', 'medio-de-coccion'],
+    combinaCon: ['pato', 'papa', 'ajo', 'tomillo', 'laurel'],
+    sustitutos: ['manteca', 'grasa_cerdo'],
+    sustitutosEconomicos: ['manteca'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 0, acido: 0, salado: 1, amargo: 0, umami: 6, picante: 0,
+      ahumado: 1, graso: 10, fresco: 0, aromatico: 2,
+    },
+    sabores: ['grasoso', 'umami', 'carnico'],
+    texturas: ['liquida', 'cremosa'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado',
+    recetasCompatibles: ['confit de canard', 'papas confitadas', 'cassoulet'],
+  },
 
   // ====================================================
   // 🐦 CODORNIZ

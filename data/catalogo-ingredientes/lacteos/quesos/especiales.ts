@@ -126,7 +126,36 @@ export const ESPECIALES: IngredienteCatalogo[] = [
     ],
   },
 
-
+  {
+    id: 'queso_parmesano',
+    nombre: 'Queso parmesano',
+    aliases: ['parmesano', 'parmigiano', 'parmesan', 'parmigiano reggiano', 'queso parmesano'],
+    precioUnitario: 450,
+    unidad: 'kg',
+    precio: { minimo: 380, promedio: 450, maximo: 550, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'lacteos',
+    subcategoria: 'quesos_curados',
+    basico: false,
+    tags: ['curado', 'umami', 'salado', 'italiano', 'queso'],
+    cocinas: ['italiana', 'mediterranea'],
+    tecnicas: ['rallar', 'fundir', 'terminar'],
+    nivel: 'intermedio',
+    familias: ['quesos', 'curados', 'umami'],
+    usos: ['pasta fresca', 'risotto', 'lasagna', 'ensaladas'],
+    roles: ['umami', 'salado', 'finalizador'],
+    combinaCon: ['mantequilla', 'aceite_oliva', 'pimienta_negra', 'albahaca_fresca'],
+    sustitutos: ['queso_manchego', 'queso_grana_padano'],
+    sustitutosEconomicos: ['queso_manchego'],
+    perfilSabor: {
+      dulce: 2, acido: 2, salado: 8, amargo: 2, umami: 10, picante: 1,
+      ahumado: 1, graso: 7, fresco: 0, aromatico: 5,
+    },
+    sabores: ['umami', 'salado', 'curado'],
+    texturas: ['dura', 'granular', 'fundente'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado_envuelto',
+    recetasCompatibles: ['pasta fresca tagliatelle', 'risotto azafran', 'lasagna casera'],
+  },
   // ====================================================
   // 🧀 QUESO MASCARPONE
   // ====================================================

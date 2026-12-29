@@ -2,7 +2,40 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const MASAS_MEXICANAS: IngredienteCatalogo[] = [
-
+  // ====================================================
+  // 🥐 MASA DE HOJALDRE (PUFF PASTRY)
+  // ====================================================
+  {
+    id: 'hojaldre',
+    nombre: 'Masa de hojaldre (puff pastry)',
+    aliases: ['hojaldre', 'masa de hojaldre', 'puff pastry', 'masa hojaldrada', 'pate feuilletee'],
+    precioUnitario: 150,
+    unidad: 'kg',
+    precio: { minimo: 110, promedio: 150, maximo: 200, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'masas',
+    basico: false,
+    tags: ['masa', 'hojaldre', 'mantequilla', 'frances', 'horneado'],
+    cocinas: ['francesa', 'italiana', 'mediterranea'],
+    tecnicas: ['horneado', 'laminado', 'envolver', 'dorar'],
+    nivel: 'avanzado',
+    familias: ['masas', 'hojaldres', 'panaderia'],
+    usos: ['boeuf wellington', 'vol-au-vent', 'tartas', 'empanadas', 'milhojas'],
+    roles: ['estructura', 'textura', 'envoltura'],
+    combinaCon: ['solomillo_res', 'champiñones', 'tocino', 'mostaza_dijon', 'huevo'],
+    sustitutos: ['masa_quebrada'],
+    sustitutosEconomicos: ['masa_quebrada'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 1, acido: 0, salado: 1, amargo: 0, umami: 1, picante: 0,
+      ahumado: 0, graso: 7, fresco: 0, aromatico: 2,
+    },
+    sabores: ['neutro', 'mantequilla', 'tostado'],
+    texturas: ['hojaldrada', 'crujiente', 'laminada'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado_o_congelado',
+    recetasCompatibles: ['boeuf wellington', 'vol-au-vent', 'milhojas'],
+  },
 
 
 {

@@ -1,9 +1,9 @@
 // app/revisar-ticket.tsx
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -19,8 +19,11 @@ import * as Haptics from 'expo-haptics';
 
 import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 import { useSesionCompra } from '@/context/SesionCompraContext';
+import { usePremium } from '@/context/PremiumContext';
 import { CATALOGO_INGREDIENTES } from '@/data/catalogo-ingredientes';
 import { crearItem, crearTicket } from '@/lib/sesion';
+import { matchIngredienteV2 } from '@/lib/ocr/matchCatalogoV2';
+import { getQuota } from '@/lib/premium/ticketQuota';
 import type { ItemTicket } from '@/types/sesion';
 
 function normalizarTexto(texto: string): string {
@@ -37,20 +40,20 @@ export default function RevisarTicketScreen() {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { ticketId } = useLocalSearchParams<{ ticketId?: string }>();
   const { sesion, cargando, agregarTicket, editarTicket } = useSesionCompra();
+  const { isPremium, esBeta } = usePremium();
+  const tieneAccesoTotal = isPremium || esBeta;
 
   const isEdit = !!ticketId;
   const ticketOriginal = isEdit
-    ? sesion?.tickets.find((t) => t.id === ticketId)
+    ? sesion?.tickets.find(t => t.id === ticketId)
     : undefined;
 
   const [tienda, setTienda] = useState('');
   const [items, setItems] = useState<ItemTicket[]>([]);
-
   const [searchVisible, setSearchVisible] = useState(false);
   const [query, setQuery] = useState('');
   const [editItemId, setEditItemId] = useState<string | null>(null);
 
-  // Inicializar una sola vez
   const hasInit = useRef(false);
   useEffect(() => {
     if (hasInit.current) return;
@@ -63,42 +66,30 @@ export default function RevisarTicketScreen() {
     }
   }, [isEdit, ticketOriginal]);
 
-  // ✅ Búsqueda con scoring: prioriza coincidencias al inicio del nombre
   const resultados = useMemo(() => {
     const q = normalizarTexto(query);
     if (q.length < 2) return [];
-
     const score = (ing: any): number => {
       const nombre = normalizarTexto(ing.nombre ?? '');
       const aliases = (ing.aliases ?? []).map((a: any) =>
         normalizarTexto(String(a)),
       );
       const id = normalizarTexto(ing.id ?? '');
-
       let s = 0;
-
-      // Match en nombre (peso alto)
       if (nombre === q) s = 100;
       else if (nombre.startsWith(q)) s = 80;
       else if (nombre.split(/\s+/).some((w: string) => w.startsWith(q))) s = 60;
       else if (nombre.includes(q)) s = 40;
-
-      // Match en aliases (peso medio)
       for (const a of aliases) {
         if (a === q) s = Math.max(s, 90);
         else if (a.startsWith(q)) s = Math.max(s, 70);
         else if (a.split(/\s+/).some((w: string) => w.startsWith(q))) s = Math.max(s, 50);
         else if (a.includes(q)) s = Math.max(s, 30);
       }
-
-      // Match en id (peso bajo)
       if (id.includes(q)) s = Math.max(s, 20);
-
       return s;
     };
-
-    return CATALOGO_INGREDIENTES
-      .map((ing) => ({ ing, s: score(ing) }))
+    return CATALOGO_INGREDIENTES.map(ing => ({ ing, s: score(ing) }))
       .filter(({ s }) => s > 0)
       .sort((a, b) => b.s - a.s)
       .slice(0, 40)
@@ -117,47 +108,88 @@ export default function RevisarTicketScreen() {
       unidad: ingrediente.unidad,
       fuente: 'manual',
     });
-    setItems((prev) => [...prev, nuevo]);
+    setItems(prev => [...prev, nuevo]);
     setQuery('');
     setSearchVisible(false);
     void Haptics.selectionAsync();
   };
 
   const handleEliminarItem = (itemId: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== itemId));
+    setItems(prev => prev.filter(i => i.id !== itemId));
   };
 
   const handleGuardarItemEdit = (
     itemId: string,
     cambios: Partial<Pick<ItemTicket, 'cantidad' | 'unidad' | 'precioTotal'>>,
   ) => {
-    setItems((prev) =>
-      prev.map((i) => (i.id === itemId ? { ...i, ...cambios } : i)),
+    setItems(prev =>
+      prev.map(i => (i.id === itemId ? { ...i, ...cambios, confirmado: true } : i)),
     );
     setEditItemId(null);
   };
 
-  const handleGuardarTicket = () => {
+  const handleGuardarTicket = async () => {
     if (items.length === 0) {
-      Alert.alert(
-        'Sin items',
-        'Agrega al menos un ingrediente antes de guardar.',
-      );
+      Alert.alert('Sin items', 'Agrega al menos un ingrediente antes de guardar.');
       return;
     }
 
+    // Segunda pasada de match para noCatalogados
+    const itemsFinales = items.map(it => {
+      if (!it.noCatalogado) return it;
+      const m = matchIngredienteV2(it.nombre, it.unidad);
+      if (m.match) {
+        return {
+          ...it,
+          ingredienteId: m.ingredienteId!,
+          nombre: m.nombreCatalogo!,
+          unidad: m.unidad,
+          noCatalogado: false,
+          confirmado: true,
+        };
+      }
+      return { ...it, confirmado: true };
+    });
+
     if (isEdit && ticketId) {
-      editarTicket(ticketId, { tienda: tienda.trim() || undefined, items });
+      editarTicket(ticketId, {
+        tienda: tienda.trim() || undefined,
+        items: itemsFinales,
+      });
     } else {
       agregarTicket(
         crearTicket({
           tienda: tienda.trim() || undefined,
-          items,
+          items: itemsFinales,
           fuente: 'manual',
         }),
       );
     }
+
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    // 🆕 Si es free y es su primer ticket del mes, celebrar
+    if (!tieneAccesoTotal && !isEdit) {
+      const quota = await getQuota();
+      if (quota.usados === 0) {
+        router.back();
+        setTimeout(() => {
+          Alert.alert(
+            '¡Ticket guardado! 🎉',
+            'Chef Luna ya está analizando tu compra. ¿Ver las recetas nuevas?',
+            [
+              { text: 'Más tarde', style: 'cancel' },
+              {
+                text: 'Ver recetas',
+                onPress: () => router.replace('/(tabs)/despensa'),
+              },
+            ],
+          );
+        }, 400);
+        return;
+      }
+    }
+
     router.back();
   };
 
@@ -181,6 +213,7 @@ export default function RevisarTicketScreen() {
   }
 
   const total = items.reduce((s, i) => s + (i.precioTotal ?? 0), 0);
+  const noCatalogadosCount = items.filter(i => i.noCatalogado).length;
 
   return (
     <View style={styles.root}>
@@ -188,10 +221,7 @@ export default function RevisarTicketScreen() {
         style={styles.container}
         contentContainerStyle={[
           styles.content,
-          {
-            paddingTop: insets.top + 8,
-            paddingBottom: insets.bottom + 80,
-          },
+          { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 80 },
         ]}
         keyboardShouldPersistTaps="handled"
       >
@@ -219,6 +249,71 @@ export default function RevisarTicketScreen() {
           </View>
         </View>
 
+        {/* MINIATURA DEL TICKET ORIGINAL */}
+        {ticketOriginal?.imagenUri && (
+          <View style={{ marginBottom: 12 }}>
+            <Text style={styles.sectionLabel}>TICKET ORIGINAL</Text>
+            <Image
+              source={{ uri: ticketOriginal.imagenUri }}
+              style={{
+                width: '100%',
+                height: 160,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: theme.cardBorder,
+              }}
+              resizeMode="cover"
+            />
+          </View>
+        )}
+
+        {/* RESUMEN SI VIENE DE OCR */}
+        {ticketOriginal?.fuente === 'ticket_ocr' && (
+          <View
+            style={{
+              backgroundColor: theme.card,
+              borderRadius: 14,
+              padding: 14,
+              borderWidth: 1,
+              borderColor: theme.cardBorder,
+              marginBottom: 12,
+            }}
+          >
+            <Text
+              style={{
+                color: theme.textMuted,
+                fontSize: 11,
+                fontWeight: '800',
+                letterSpacing: 1.2,
+              }}
+            >
+              RESUMEN DEL TICKET
+            </Text>
+            <Text
+              style={{
+                color: theme.text,
+                fontSize: 15,
+                fontWeight: '900',
+                marginTop: 4,
+              }}
+            >
+              {items.length} productos · ${total.toFixed(2)}
+            </Text>
+            {noCatalogadosCount > 0 && (
+              <Text
+                style={{
+                  color: '#FFB400',
+                  fontSize: 12,
+                  fontWeight: '800',
+                  marginTop: 6,
+                }}
+              >
+                ⚠ {noCatalogadosCount} producto(s) fuera de tu catálogo
+              </Text>
+            )}
+          </View>
+        )}
+
         {/* TIENDA */}
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>TIENDA (opcional)</Text>
@@ -234,7 +329,6 @@ export default function RevisarTicketScreen() {
         {/* ITEMS */}
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>ITEMS ({items.length})</Text>
-
           {items.length === 0 ? (
             <View style={styles.emptyItems}>
               <Text style={styles.emptyItemsText}>
@@ -242,31 +336,66 @@ export default function RevisarTicketScreen() {
               </Text>
             </View>
           ) : (
-            items.map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.itemRow}
-                onPress={() => setEditItemId(item.id)}
-                activeOpacity={0.7}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.itemName} numberOfLines={1}>
-                    {item.nombre}
-                  </Text>
-                  <Text style={styles.itemMeta}>
-                    {item.cantidad} {item.unidad} · $
-                    {(item.precioTotal ?? 0).toFixed(0)}
-                  </Text>
-                </View>
-                <MaterialCommunityIcons
-                  name="pencil"
-                  size={18}
-                  color={theme.accent}
-                />
-              </TouchableOpacity>
-            ))
+            items.map(item => {
+              let badgeColor = '#22D3A6';
+              let badgeLabel = 'LISTO';
+              if (item.fuente === 'ticket_ocr' && !item.confirmado) {
+                badgeColor = item.noCatalogado ? '#E5484D' : '#FFB400';
+                badgeLabel = 'REVISAR';
+              }
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.itemRow}
+                  onPress={() => setEditItemId(item.id)}
+                  activeOpacity={0.7}
+                >
+                  <View style={{ flex: 1 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <Text style={styles.itemName} numberOfLines={1}>
+                        {item.nombre}
+                      </Text>
+                      {item.fuente === 'ticket_ocr' && (
+                        <View
+                          style={{
+                            backgroundColor: badgeColor + '22',
+                            paddingHorizontal: 6,
+                            paddingVertical: 2,
+                            borderRadius: 6,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              color: badgeColor,
+                              fontSize: 9,
+                              fontWeight: '900',
+                            }}
+                          >
+                            {badgeLabel}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.itemMeta}>
+                      {item.cantidad} {item.unidad} · $
+                      {(item.precioTotal ?? 0).toFixed(0)}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name="pencil"
+                    size={18}
+                    color={theme.accent}
+                  />
+                </TouchableOpacity>
+              );
+            })
           )}
-
           <TouchableOpacity
             style={styles.addItemBtn}
             onPress={() => setSearchVisible(true)}
@@ -373,7 +502,7 @@ export default function RevisarTicketScreen() {
 
       {/* MODAL: editar item */}
       <EditItemModal
-        item={items.find((i) => i.id === editItemId) ?? null}
+        item={items.find(i => i.id === editItemId) ?? null}
         onClose={() => setEditItemId(null)}
         onSave={handleGuardarItemEdit}
         onDelete={handleEliminarItem}
@@ -385,7 +514,7 @@ export default function RevisarTicketScreen() {
 }
 
 // ======================================================
-// MODAL DE EDICIÓN DE ITEM
+// MODAL EDICIÓN
 // ======================================================
 
 function EditItemModal({
@@ -423,12 +552,10 @@ function EditItemModal({
   const handleGuardar = () => {
     const cantidadNum = parseFloat(cantidad.replace(',', '.'));
     const precioNum = parseFloat(precio.replace(',', '.'));
-
     if (!Number.isFinite(cantidadNum) || cantidadNum <= 0) {
       Alert.alert('Cantidad inválida', 'Ingresa un número mayor a 0.');
       return;
     }
-
     onSave(item.id, {
       cantidad: cantidadNum,
       unidad: unidad.trim() || item.unidad,
@@ -452,18 +579,12 @@ function EditItemModal({
   };
 
   return (
-    <Modal
-      visible={!!item}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={!!item} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.editOverlay}>
         <View style={styles.editCard}>
           <Text style={styles.editTitle} numberOfLines={2}>
             {item.nombre}
           </Text>
-
           <View style={styles.editRow}>
             <View style={{ flex: 2 }}>
               <Text style={styles.editLabel}>CANTIDAD</Text>
@@ -485,7 +606,6 @@ function EditItemModal({
               />
             </View>
           </View>
-
           <View style={styles.editRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.editLabel}>PRECIO TOTAL (opcional)</Text>
@@ -499,7 +619,6 @@ function EditItemModal({
               />
             </View>
           </View>
-
           <View style={styles.editActions}>
             <TouchableOpacity style={styles.editDelete} onPress={handleEliminar}>
               <MaterialCommunityIcons
@@ -564,14 +683,8 @@ const createStyles = (theme: ThemeColors) =>
       letterSpacing: 2,
       marginBottom: 4,
     },
-    title: {
-      color: theme.text,
-      fontSize: 22,
-      fontWeight: '900',
-    },
-    section: {
-      marginBottom: 20,
-    },
+    title: { color: theme.text, fontSize: 22, fontWeight: '900' },
+    section: { marginBottom: 20 },
     sectionLabel: {
       color: theme.accent,
       fontSize: 11,
@@ -590,10 +703,7 @@ const createStyles = (theme: ThemeColors) =>
       paddingHorizontal: 14,
       paddingVertical: 12,
     },
-    emptyItems: {
-      paddingVertical: 24,
-      alignItems: 'center',
-    },
+    emptyItems: { paddingVertical: 24, alignItems: 'center' },
     emptyItemsText: {
       color: theme.textMuted,
       fontSize: 13,
@@ -611,11 +721,7 @@ const createStyles = (theme: ThemeColors) =>
       padding: 14,
       marginBottom: 8,
     },
-    itemName: {
-      color: theme.text,
-      fontSize: 14,
-      fontWeight: '800',
-    },
+    itemName: { color: theme.text, fontSize: 14, fontWeight: '800' },
     itemMeta: {
       color: theme.textMuted,
       fontSize: 12,
@@ -634,11 +740,7 @@ const createStyles = (theme: ThemeColors) =>
       borderColor: theme.accent,
       borderStyle: 'dashed',
     },
-    addItemBtnText: {
-      color: theme.accent,
-      fontSize: 14,
-      fontWeight: '900',
-    },
+    addItemBtnText: { color: theme.accent, fontSize: 14, fontWeight: '900' },
     saveBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -654,8 +756,6 @@ const createStyles = (theme: ThemeColors) =>
       fontSize: 16,
       fontWeight: '900',
     },
-
-    // ===== SEARCH MODAL =====
     searchModal: {
       flex: 1,
       backgroundColor: theme.background,
@@ -714,13 +814,7 @@ const createStyles = (theme: ThemeColors) =>
       fontWeight: '700',
       flex: 1,
     },
-    resultMeta: {
-      color: theme.textMuted,
-      fontSize: 12,
-      fontWeight: '700',
-    },
-
-    // ===== EDIT ITEM MODAL =====
+    resultMeta: { color: theme.textMuted, fontSize: 12, fontWeight: '700' },
     editOverlay: {
       flex: 1,
       backgroundColor: 'rgba(0,0,0,0.7)',
@@ -742,11 +836,7 @@ const createStyles = (theme: ThemeColors) =>
       fontWeight: '900',
       marginBottom: 16,
     },
-    editRow: {
-      flexDirection: 'row',
-      gap: 12,
-      marginBottom: 12,
-    },
+    editRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
     editLabel: {
       color: theme.accent,
       fontSize: 10,
@@ -778,11 +868,7 @@ const createStyles = (theme: ThemeColors) =>
       paddingVertical: 10,
       paddingHorizontal: 8,
     },
-    editDeleteText: {
-      color: '#E5484D',
-      fontSize: 13,
-      fontWeight: '800',
-    },
+    editDeleteText: { color: '#E5484D', fontSize: 13, fontWeight: '800' },
     editCancel: {
       paddingVertical: 12,
       paddingHorizontal: 16,
@@ -790,11 +876,7 @@ const createStyles = (theme: ThemeColors) =>
       borderWidth: 1,
       borderColor: theme.cardBorder,
     },
-    editCancelText: {
-      color: theme.text,
-      fontSize: 14,
-      fontWeight: '800',
-    },
+    editCancelText: { color: theme.text, fontSize: 14, fontWeight: '800' },
     editSave: {
       paddingVertical: 12,
       paddingHorizontal: 20,

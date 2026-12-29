@@ -1,4 +1,5 @@
 // constants/premium.ts
+import Constants from 'expo-constants';
 
 export type PlanId = 'mensual' | 'anual';
 
@@ -46,14 +47,55 @@ export const PRODUCT_IDS: Record<PlanId, string> = {
 export const ENTITLEMENT_ID = 'premium';
 
 // Límites de la versión gratis
-export const LIMITE_GRATIS_PORCIONES = 4;
+export const LIMITE_GRATIS_PORCIONES = 6;
 
 // ======================================================
-// FEATURE FLAG DE BETA
+// FEATURE FLAGS
 // ======================================================
-// En dev (__DEV__ === true): todos son premium automáticamente.
-// En release (AAB/APK): __DEV__ === false → manda RevenueCat.
-export const FORCE_PREMIUM_BETA = __DEV__;
+
+function parseBoolEnv(v: string | undefined): boolean | undefined {
+  if (v === undefined) return undefined;
+  const s = String(v).trim().toLowerCase();
+  if (s === 'true' || s === '1') return true;
+  if (s === 'false' || s === '0') return false;
+  return undefined;
+}
+
+const _FORCE_PREMIUM_ENV = parseBoolEnv(process.env.EXPO_PUBLIC_FORCE_PREMIUM);
+
+/**
+ * 🔒 Fuerza premium SOLO en desarrollo.
+ *
+ * - true  → en dev, muestra la app como premium (sin llamar a RevenueCat)
+ * - false → en dev, muestra la app como gratis (paywall activo)
+ *
+ * En un AAB de producción (__DEV__=false) SIEMPRE es false,
+ * sin importar qué tenga el .env. Así no se cuela a producción.
+ */
+export const FORCE_PREMIUM_BETA = __DEV__ && (_FORCE_PREMIUM_ENV ?? false);
+
+/**
+ * true cuando corre dentro de Expo Go (no tiene módulo nativo de compras).
+ * En ese entorno, RevenueCat con llaves reales de tienda crashea.
+ */
+export function esExpoGo(): boolean {
+  return Constants.executionEnvironment === 'storeClient';
+}
+
+/**
+ * true si la API key configurada es de tienda real (goog_/appl_).
+ * false si es Test Store (test_...) o está vacía.
+ *
+ * Con Test Store en Expo Go SÍ funciona RevenueCat (modo simulado).
+ */
+export function esKeyTiendaReal(): boolean {
+  const key =
+    process.env.EXPO_PUBLIC_RC_KEY_ANDROID ??
+    process.env.EXPO_PUBLIC_RC_KEY_IOS ??
+    process.env.EXPO_PUBLIC_RC_KEY ??
+    '';
+  return /^(goog_|appl_)/.test(key);
+}
 
 // ======================================================
 // HELPERS DE FORMATO
@@ -86,7 +128,6 @@ export function textoAhorro(plan: PlanId): string {
 
 // ======================================================
 // COPY CENTRALIZADO — única fuente para alerts, banners y paywall
-// Evita desincronización tipo "$40/mes" en alerta vs "$69/mes" real.
 // ======================================================
 
 export const PREMIUM_COPY = {
@@ -105,7 +146,6 @@ export const PREMIUM_COPY = {
   trialDias: PRICING.mensual.trialDias,
 
   // ---------- ALERTS ----------
-  /** Alerta de nutrición (gancho premium en menú semanal) */
   alertaNutricion: (objetivo?: string): string => {
     const objetivoTexto = objetivo
       ? `contra tu objetivo (${objetivo})`
@@ -119,7 +159,6 @@ export const PREMIUM_COPY = {
     );
   },
 
-  /** Alerta de semana pro (generación inteligente) */
   alertaSemanaPro: (): string =>
     `✨ Semana con Chef Luna es Premium\n\n` +
     `Ya usaste tus generaciones gratis de este mes.\n` +
@@ -127,7 +166,6 @@ export const PREMIUM_COPY = {
     `💰 ${formatearPrecioCorto('mensual')} · ` +
     `${PRICING.mensual.trialDias} días gratis · cancela cuando quieras.`,
 
-  /** Alerta de objetivo personal (perfil) */
   alertaObjetivoPersonal: (): string =>
     `🎯 Objetivo personal es Premium\n\n` +
     `Desbloquea tu objetivo personal, calorías y macros diarios ` +
@@ -135,14 +173,12 @@ export const PREMIUM_COPY = {
     `💰 ${formatearPrecioCorto('mensual')} · ` +
     `${PRICING.mensual.trialDias} días gratis · cancela cuando quieras.`,
 
-  /** Alerta de compartir lista (lista-compras) */
   alertaCompartirLista: (): string =>
     `📤 Compartir lista es Premium\n\n` +
     `Manda tu lista por WhatsApp, imprímela o llévala al súper sin señal.\n\n` +
     `💰 ${formatearPrecioCorto('mensual')} · ` +
     `${PRICING.mensual.trialDias} días gratis · cancela cuando quieras.`,
 
-  /** Alerta genérica con CTA premium */
   alertaGenerica: (titulo: string, mensaje: string): string =>
     `${titulo}\n\n${mensaje}\n\n` +
     `💰 ${formatearPrecioCorto('mensual')} · ` +
@@ -232,10 +268,7 @@ export function getProductId(id: PlanId): string {
  * En Android, RevenueCat devuelve el identificador con el base plan pegado:
  *   "chef_luna_mensual:mensual"
  *   "chef_luna_anual:anual"
- * En iOS suele venir sin sufijo:
- *   "chef_luna_mensual"
- *
- * Esta función normaliza ambos casos y devuelve el PlanId correcto.
+ * En iOS suele venir sin sufijo: "chef_luna_mensual"
  */
 export function getPlanIdByProductId(productId: string): PlanId | null {
   const base = productId.split(':')[0];

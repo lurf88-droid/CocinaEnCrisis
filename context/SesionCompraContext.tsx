@@ -1,5 +1,4 @@
 // context/SesionCompraContext.tsx
-
 import {
   createContext,
   useCallback,
@@ -10,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type {
   SesionCompra,
@@ -39,35 +39,58 @@ import { useIngredientesActions } from '@/context/IngredientesContext';
 
 const AUTOSAVE_DELAY_MS = 300;
 
+// 🆕 Ajusta esta key a la que use tu IngredientesContext para persistir
+const DESPENSA_STORAGE_KEY = '@chef_luna/despensa';
+const SNAPSHOT_STORAGE_KEY = '@chef_luna/last_purchase_snapshot';
+
+async function getDespensaSnapshot(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(DESPENSA_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export interface UseSesionCompraReturn {
   sesion: SesionCompra | null;
   cargando: boolean;
   finalizando: boolean;
   totalActual: number;
   puedeFinalizar: boolean;
-
   iniciarSesion: () => void;
   agregarTicket: (ticket: TicketEnSesion) => void;
   editarTicket: (
     ticketId: string,
-    cambios: Partial<Pick<TicketEnSesion, 'tienda' | 'items' | 'total' | 'imagenUri'>>,
+    cambios: Partial<
+      Pick<TicketEnSesion, 'tienda' | 'items' | 'total' | 'imagenUri'>
+    >,
   ) => void;
   eliminarTicket: (ticketId: string) => void;
   editarItem: (
     ticketId: string,
     itemId: string,
-    cambios: Partial<Pick<ItemTicket, 'cantidad' | 'unidad' | 'precioTotal' | 'confirmado' | 'nombre'>>,
+    cambios: Partial<
+      Pick<
+        ItemTicket,
+        'cantidad' | 'unidad' | 'precioTotal' | 'confirmado' | 'nombre'
+      >
+    >,
   ) => void;
   finalizar: () => Promise<ResumenFinalizacion>;
   cancelar: () => Promise<void>;
-    agregarProductoBarcode: (producto: {
+  agregarProductoBarcode: (producto: {
     id: string;
     nombre: string;
     noCatalogado?: boolean;
   }) => boolean;
 }
 
-const SesionCompraContext = createContext<UseSesionCompraReturn | undefined>(undefined);
+const SesionCompraContext = createContext<UseSesionCompraReturn | undefined>(
+  undefined,
+);
 
 export function SesionCompraProvider({ children }: { children: ReactNode }) {
   const { agregarIngredientesMuchos } = useIngredientesActions();
@@ -76,7 +99,6 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
   const [cargando, setCargando] = useState(true);
   const [finalizando, setFinalizando] = useState(false);
 
-  // ---- Carga inicial ----
   useEffect(() => {
     let activo = true;
     (async () => {
@@ -95,7 +117,6 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // ---- Autosave ----
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finalizandoRef = useRef(false);
 
@@ -112,7 +133,6 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
     };
   }, [sesion, cargando]);
 
-  // ---- Derivados ----
   const totalActual = useMemo(
     () => (sesion ? calcularTotalSesion(sesion) : 0),
     [sesion],
@@ -121,14 +141,15 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
   const puedeFinalizar =
     sesion !== null && sesion.tickets.length > 0 && !finalizando;
 
-  // ---- Acciones ----
   const iniciarSesion = useCallback(() => {
-    if (sesion) return;
-    setSesion(crearSesion());
-  }, [sesion]);
+    setSesion(prev => prev ?? crearSesion());
+  }, []);
 
   const agregarTicket = useCallback((ticket: TicketEnSesion) => {
-    setSesion(prev => (prev ? agregarTicketASesion(prev, ticket) : prev));
+    setSesion(prev => {
+      const base = prev ?? crearSesion();
+      return agregarTicketASesion(base, ticket);
+    });
   }, []);
 
   const editarTicket = useCallback<UseSesionCompraReturn['editarTicket']>(
@@ -141,9 +162,7 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
   );
 
   const eliminarTicket = useCallback((ticketId: string) => {
-    setSesion(prev =>
-      prev ? eliminarTicketDeSesion(prev, ticketId) : prev,
-    );
+    setSesion(prev => (prev ? eliminarTicketDeSesion(prev, ticketId) : prev));
   }, []);
 
   const editarItem = useCallback<UseSesionCompraReturn['editarItem']>(
@@ -154,36 +173,33 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
   const agregarProductoBarcode = useCallback(
     (producto: {
       id: string;
       nombre: string;
       noCatalogado?: boolean;
     }): boolean => {
-      // Lectura del closure: si no hay sesión ahora, no hay nada que agregar
-      if (!sesion) return false;
-
       setSesion(prev => {
-        if (!prev) return prev;
+        const base = prev ?? crearSesion();
 
         const nuevoItem = crearItem({
           ingredienteId: producto.id,
           nombre: producto.nombre,
           cantidad: 1,
-          unidad: 'pieza', // default — el usuario puede editarlo después
+          unidad: 'pieza',
           fuente: 'barcode',
           noCatalogado: producto.noCatalogado,
         });
 
-        // ¿El último ticket es de barcode? → agregar ahí (batch natural)
-        const ultimoTicket = prev.tickets[prev.tickets.length - 1];
+        const ultimoTicket = base.tickets[base.tickets.length - 1];
         const puedeAgregarAlUltimo =
           ultimoTicket && ultimoTicket.fuente === 'barcode';
 
         if (puedeAgregarAlUltimo) {
           return {
-            ...prev,
-            tickets: prev.tickets.map(t =>
+            ...base,
+            tickets: base.tickets.map(t =>
               t.id === ultimoTicket.id
                 ? { ...t, items: [...t.items, nuevoItem] }
                 : t,
@@ -191,20 +207,20 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
           };
         }
 
-        // Crear nuevo ticket de barcode
         const nuevoTicket = crearTicket({
           tienda: 'Código de barras',
           items: [nuevoItem],
           fuente: 'barcode',
         });
 
-        return agregarTicketASesion(prev, nuevoTicket);
+        return agregarTicketASesion(base, nuevoTicket);
       });
 
       return true;
     },
-    [sesion],
+    [],
   );
+
   const finalizar = useCallback(async (): Promise<ResumenFinalizacion> => {
     if (!sesion) throw new Error('No hay sesión activa para finalizar');
     if (finalizandoRef.current) throw new Error('Ya se está finalizando');
@@ -217,8 +233,14 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
     }
 
     try {
+      // 🆕 Snapshot antes
+      const despensaAntes = await getDespensaSnapshot();
+
       const resultado = finalizarCompra(sesion);
       agregarIngredientesMuchos(resultado.resumen.ingredientesAgregados);
+
+      // 🆕 Snapshot después
+      const despensaDespues = await getDespensaSnapshot();
 
       const [histRes, precRes] = await Promise.allSettled([
         agregarSesionAHistorial(resultado.sesion),
@@ -233,6 +255,18 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
       }
 
       await borrarSesionActiva().catch(() => {});
+
+      // 🆕 Guardar snapshot para la pantalla post-compra
+      await AsyncStorage.setItem(
+        SNAPSHOT_STORAGE_KEY,
+        JSON.stringify({
+          despensaAntes,
+          despensaDespues,
+          resumen: resultado.resumen,
+          timestamp: Date.now(),
+        }),
+      ).catch(() => {});
+
       setSesion(null);
       return resultado.resumen;
     } finally {
@@ -250,7 +284,7 @@ export function SesionCompraProvider({ children }: { children: ReactNode }) {
     setSesion(null);
   }, []);
 
-    const value = useMemo<UseSesionCompraReturn>(
+  const value = useMemo<UseSesionCompraReturn>(
     () => ({
       sesion,
       cargando,

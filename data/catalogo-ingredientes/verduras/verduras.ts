@@ -3,6 +3,70 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 
 export const VERDURAS: IngredienteCatalogo[] = [
+    {
+    id: 'pimiento_rojo',
+    nombre: 'Pimiento rojo',
+    aliases: ['pimiento rojo',  'red bell pepper', 'morron rojo', 'chile pimiento'],
+    precioUnitario: 60,
+    unidad: 'kg',
+    precio: { minimo: 45, promedio: 60, maximo: 85, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'verduras',
+    subcategoria: 'frutos',
+    basico: false,
+    tags: ['verdura', 'dulce', 'mediterranea', 'francesa', 'color'],
+    cocinas: ['francesa', 'italiana', 'mediterranea', 'espanola', 'latina'],
+    tecnicas: ['asar', 'saltear', 'guisar', 'hornear', 'freir'],
+    nivel: 'basico',
+    familias: ['verduras', 'frutos', 'solanaceas'],
+    usos: ['ratatouille', 'pisto', 'paella', 'fajitas', 'salsas'],
+    roles: ['dulzor', 'color', 'aroma', 'textura'],
+    combinaCon: ['jitomate', 'berenjena', 'calabacita', 'cebolla_blanca', 'ajo'],
+    sustitutos: ['pimiento_verde'],
+    sustitutosEconomicos: ['pimiento_verde'],
+    perfilSabor: {
+      dulce: 6, acido: 0, salado: 0, amargo: 1, umami: 2, picante: 0,
+      ahumado: 1, graso: 0, fresco: 4, aromatico: 3,
+    },
+    sabores: ['dulce', 'fresco', 'aromatico'],
+    texturas: ['carnosa', 'crujiente', 'jugosa'],
+    temporada: ['verano', 'otono'],
+    conservacion: 'refrigerado',
+    recetasCompatibles: ['ratatouille', 'pisto', 'paella valenciana'],
+  },
+    // ====================================================
+  // 🧅 CEBOLLITAS PERLA
+  // ====================================================
+  {
+    id: 'cebollitas_perla',
+    nombre: 'Cebollitas perla',
+    aliases: ['cebollitas perla', 'cebollitas', 'pearl onions', 'cebolla perla', 'cippolline'],
+    precioUnitario: 90,
+    unidad: 'kg',
+    precio: { minimo: 70, promedio: 90, maximo: 120, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'verduras',
+    subcategoria: 'bulbos',
+    basico: false,
+    tags: ['cebolla', 'dulce', 'guiso', 'frances'],
+    cocinas: ['francesa', 'italiana', 'mediterranea'],
+    tecnicas: ['glasar', 'sofreir', 'saltear'],
+    nivel: 'basico',
+    familias: ['bulbos', 'cebollas', 'verduras'],
+    usos: ['boeuf bourguignon', 'coq au vin', 'glaseadas', 'asados'],
+    roles: ['dulzor', 'aroma', 'textura'],
+    combinaCon: ['mantequilla', 'res_para_guisar', 'vino_tinto', 'tocino'],
+    sustitutos: ['cebolla_blanca'],
+    sustitutosEconomicos: ['cebolla_blanca'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 7, acido: 2, salado: 0, amargo: 1, umami: 2, picante: 1,
+      ahumado: 0, graso: 0, fresco: 2, aromatico: 4,
+    },
+    sabores: ['dulce', 'aromatico', 'ligeramente acido'],
+    texturas: ['tierna', 'jugosa'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_seco_y_ventilado',
+    recetasCompatibles: ['boeuf bourguignon', 'coq au vin', 'glaseadas'],
+  },
   // ====================================================
 // 🍅 JITOMATE ASADO
 // ====================================================
@@ -3648,8 +3712,8 @@ id:'poro',
 nombre:'Poro',
 
 aliases:[
-'puerro',
-'leek'
+'poro',
+
 ],
 
 precioUnitario:70,

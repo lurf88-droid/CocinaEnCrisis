@@ -11,7 +11,7 @@ import { HARINAS } from './harinas';
 import { MASAS } from './masas';
 import { PANES } from './panes';
 import { PASTAS } from './pastas';
-
+import { ALGAS } from '../japonesa/algas';
 
 export const DESPENSA = [
 
@@ -28,5 +28,5 @@ export const DESPENSA = [
 ...MASAS,
 ...PANES,
 ...PASTAS,
-
+...ALGAS,
 ];

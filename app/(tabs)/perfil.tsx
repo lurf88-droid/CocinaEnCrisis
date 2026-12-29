@@ -72,8 +72,7 @@ export default function PerfilScreen() {
     useIngredientes();
   const { mode, colors: theme } = useTheme();
   const { preferences, togglePreference, setNombreUsuario } = useUserPreferences();
-  const { isPremium, esBeta } = usePremium();
-
+    const { isPremium, esBeta, setPremiumDev } = usePremium();
   // 🥗 Perfil nutricional
   const { perfil, objetivo, setObjetivo } = usePerfilNutricional();
 
@@ -936,10 +935,31 @@ export default function PerfilScreen() {
           </TouchableOpacity>
         </>
       )}
-
+      {__DEV__ && (
+        <>
+          <AppText
+            style={[styles.sectionTitle, { color: '#FF3B5C', marginTop: 24 }]}
+          >
+            DEBUG (solo dev)
+          </AppText>
+          <TouchableOpacity
+            onPress={resetearStorageDebug}
+            activeOpacity={0.8}
+            style={styles.debugResetButton}
+          >
+            <AppText style={styles.debugResetText}>
+              🧹 RESET STORAGE
+            </AppText>
+            <AppText style={styles.debugResetSubtext}>
+              Borra tema, logros y progreso
+            </AppText>
+          </TouchableOpacity>
+        </>
+      )}
       <View style={{ height: 120 }} />
     </Screen>
   );
+  
 }
 
 const styles = StyleSheet.create({

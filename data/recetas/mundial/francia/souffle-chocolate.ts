@@ -1,0 +1,198 @@
+// data/recetas/mundial/francia/souffle-chocolate.ts
+import type { Receta } from '@/types/receta';
+
+export const SOUFFLE_CHOCOLATE: Receta = {
+  id: 'souffle-chocolate',
+  titulo: 'Soufflé au Chocolat',
+  imagen: require('../../../../assets/images/recetas/souffle-chocolate.webp'),
+  descripcion:
+    'El soufflé au chocolat es la técnica más dramática de la repostería francesa: una base de chocolate, yemas y merengue, horneada en ramekins hasta que sube espectacularmente, con una corteza ligeramente crujiente y un interior aireado y fundente. El soufflé es un postre de timing absoluto: debe servirse inmediatamente, antes de que se desinfle. La técnica tiene tres momentos clave: la base de chocolate (roux + leche + chocolate + yemas), el merengue francés (claras + azúcar) y el plegado (folding) suave para no perder el aire. Un postre de restaurante que impresiona en la mesa y que se hace en casa con precisión.',
+  cocina: 'francesa',
+  tecnicaPrincipal: 'base de chocolate, merengue francés y plegado (folding)',
+  nivelChef: 5,
+  categoria: 'postre',
+  rolCulinario: 'postre',
+  porciones: 4,
+  tiempoMinutos: 45,
+  dificultad: 'chef',
+  esPremium: true,
+  regionMundo: 'francesa',
+  ingredientes: [
+    { id: 'chocolate', cantidad: 0.15, unidad: 'kg' },
+    { id: 'huevo', cantidad: 5, unidad: 'pieza' },
+    { id: 'azucar', cantidad: 0.1, unidad: 'kg' },
+    { id: 'mantequilla', cantidad: 0.02, unidad: 'kg' },
+    { id: 'harina', cantidad: 0.02, unidad: 'kg' },
+    { id: 'leche', cantidad: 0.2, unidad: 'litro' },
+    { id: 'azucar_glass', cantidad: 0.02, unidad: 'kg' },
+    { id: 'sal', cantidad: 0.001, unidad: 'kg' },
+  ],
+  aprendizajes: [
+    'preparar una base de chocolate (roux + leche + chocolate + yemas)',
+    'batir claras a punto de nieve con azúcar (merengue francés)',
+    'plegar el merengue en la base sin perder aire (folding)',
+    'preparar los ramekins con mantequilla y azúcar',
+    'hornear el soufflé a temperatura alta sin abrir el horno',
+    'leer el punto del soufflé: subido, firme, ligeramente tembloroso',
+    'servir inmediatamente antes de que se desinfle',
+  ],
+  tecnicas: [
+    'base-chocolate',
+    'merengue-frances',
+    'plegado',
+    'horneado',
+  ],
+  pasos: [
+    {
+      numero: 1,
+      titulo: 'Prepara los ramekins',
+      descripcion:
+        'Con un pincel, unta el interior de 4 ramekins (de 10 cm de diámetro) con mantequilla derretida, subiendo por las paredes hasta el borde. Espolvorea azúcar en el interior y gira para cubrir todas las paredes. Retira el exceso. Refrigera hasta usar.',
+      tiempo: '5 minutos',
+      consejo: 'La mantequilla y el azúcar permiten que el soufflé suba sin pegarse. Si el ramekin no está bien untado, el soufflé se pega y no sube.',
+      porQue: 'La mantequilla y el azúcar crean una superficie resbaladiza que permite que el soufflé suba uniformemente. Sin esto, el soufflé se pega y colapsa.',
+      mensajeChef: 'Los ramekins se untan de mantequilla y azúcar. El soufflé necesita libertad para subir.',
+      señalCorrecta: 'Ramekins completamente cubiertos de mantequilla y azúcar, sin puntos sin cubrir.',
+      errorEvitar: 'No untar bien los ramekins (el soufflé se pega y no sube) o dejar exceso de azúcar (se quema).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 2,
+      titulo: 'Prepara la base de chocolate',
+      descripcion:
+        'En una olla pequeña, derrite la mantequilla a fuego medio. Agrega la harina y cocina 1 minuto, removiendo, hasta formar un roux. Vierte la leche caliente en hilo, sin dejar de batir, hasta obtener una salsa espesa. Retira del fuego y agrega el chocolate picado, removiendo hasta que se derrita. Agrega las yemas de huevo una a una, mezclando bien después de cada una. Agrega la pizca de sal. Reserva.',
+      tiempo: '10 minutos',
+      consejo: 'La leche debe estar caliente pero no hirviendo: si está muy caliente, el roux se corta. El chocolate se agrega fuera del fuego para que no se queme.',
+      porQue: 'La base de chocolate es el cuerpo del soufflé. El roux espesa la leche, el chocolate aporta sabor y color, las yemas aportan estructura y cremosidad.',
+      mensajeChef: 'La base se prepara con cuidado: roux, leche, chocolate, yemas. El chocolate fuera del fuego.',
+      señalCorrecta: 'Base espesa, brillante, color chocolate, sin grumos.',
+      errorEvitar: 'Leche muy caliente (corta el roux) o chocolate quemado (amarga).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 3,
+      titulo: 'Bate las claras a punto de nieve',
+      descripcion:
+        'En un tazón limpio y seco, bate las claras de huevo con una pizca de sal a velocidad media hasta que formen espuma. Agrega el azúcar en tres veces, batiendo después de cada adición. Bate hasta obtener un merengue firme pero no seco: al levantar el batidor, debe formar un pico firme con la punta ligeramente curveada.',
+      tiempo: '5 minutos',
+      consejo: 'El merengue debe ser firme pero no seco: si está demasiado firme, el soufflé no sube bien. Si está demasiado blando, se desinfla. El punto es un pico firme con la punta curveada.',
+      porQue: 'El merengue aporta aire al soufflé. El azúcar estabiliza las claras y da brillo. El punto del merengue es crítico para el resultado final.',
+      mensajeChef: 'Las claras se baten a punto de nieve. Firme, no seco. El aire es la magia del soufflé.',
+      señalCorrecta: 'Merengue firme, brillante, con pico firme y punta curveada.',
+      errorEvitar: 'Batir poco (merengue blando, se desinfla) o demasiado (merengue seco, no sube).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 4,
+      titulo: 'Plega el merengue en la base',
+      descripcion:
+        'Agrega un tercio del merengue a la base de chocolate y mezcla con una espátula con movimientos envolventes, hasta integrar. Agrega el resto del merengue en dos veces, plegando suavemente con movimientos envolventes, sin batir, hasta que no queden grumos blancos. La mezcla debe ser homogénea pero aireada.',
+      tiempo: '3 minutos',
+      consejo: 'El plegado (folding) es crítico: si bates, pierdes el aire del merengue y el soufflé no sube. Usa movimientos envolventes, suaves, con una espátula. La mezcla debe quedar homogénea pero aireada.',
+      porQue: 'El plegado integra el merengue sin perder el aire. Si se bate, el aire se escapa y el soufflé no sube. La técnica del folding es la base del soufflé.',
+      mensajeChef: 'El merengue se plega, no se bate. Movimientos envolventes, suaves. El aire se conserva.',
+      señalCorrecta: 'Mezcla homogénea, aireada, color chocolate uniforme, sin grumos blancos.',
+      errorEvitar: 'Batir la mezcla (pierde aire, no sube) o no plegar bien (grumos blancos).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 5,
+      titulo: 'Llena los ramekins',
+      descripcion:
+        'Vierte la mezcla en los ramekins preparados, llenándolos hasta 3/4 de su capacidad. Alisa la superficie con una espátula. Pasa el dedo por el borde interior de cada ramekin para limpiar la mezcla que haya quedado en el borde (esto ayuda a que el soufflé suba uniformemente).',
+      tiempo: '3 minutos',
+      consejo: 'No llenes demasiado los ramekins: el soufflé sube y necesita espacio. Limpia el borde interior: si hay mezcla en el borde, el soufflé se pega y no sube.',
+      porQue: 'El soufflé sube y necesita espacio para expandirse. Limpiar el borde interior permite que el soufflé suba uniformemente sin pegarse.',
+      mensajeChef: 'Los ramekins se llenan hasta 3/4. El borde se limpia. El soufflé necesita espacio para subir.',
+      señalCorrecta: 'Ramekins llenos hasta 3/4, superficie alisada, borde interior limpio.',
+      errorEvitar: 'Llenar demasiado (el soufflé se desborda) o dejar mezcla en el borde (se pega y no sube).',
+      nivelImportancia: 'clave',
+    },
+    {
+      numero: 6,
+      titulo: 'Hornea el soufflé',
+      descripcion:
+        'Precalienta el horno a 200 °C. Coloca los ramekins en una bandeja y hornea 12–15 minutos, sin abrir el horno, hasta que el soufflé haya subido y la superficie esté firme y ligeramente dorada. El soufflé debe subir al menos 2–3 cm por encima del borde del ramekin.',
+      tiempo: '12–15 minutos',
+      consejo: 'No abras el horno durante los primeros 10 minutos: el cambio de temperatura puede hacer que el soufflé colapse. Si necesitas revisar, mira a través del vidrio.',
+      porQue: 'El horno caliente hace que el aire del merengue se expanda y el soufflé suba. Abrir el horno durante la cocción puede hacer que el soufflé colapse.',
+      mensajeChef: 'El soufflé se hornea sin abrir el horno. El aire se expande, el soufflé sube. La paciencia es clave.',
+      señalCorrecta: 'Soufflé subido 2–3 cm por encima del ramekin, superficie firme, ligeramente dorada.',
+      errorEvitar: 'Abrir el horno durante la cocción (el soufflé colapsa) o hornear poco (no sube).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 7,
+      titulo: 'Sirve inmediatamente',
+      descripcion:
+        'Retira los ramekins del horno y espolvorea azúcar glass por encima. Sirve inmediatamente, antes de que el soufflé se desinfle. El comensal debe romper la superficie con una cuchara y disfrutar el interior fundente. El soufflé se sirve con crema para batir o helado de vainilla si se desea.',
+      tiempo: '1 minuto',
+      consejo: 'El soufflé se sirve inmediatamente: en 2–3 minutos empieza a desinflarse. Espolvorea azúcar glass al momento de servir. Si quieres, acompaña con crema para batir.',
+      porQue: 'El soufflé es un postre de timing absoluto: la magia dura solo minutos. El contraste entre la superficie firme y el interior fundente es la experiencia del soufflé.',
+      mensajeChef: 'El soufflé se sirve al momento. La magia es efímera. Rompe la superficie y disfruta.',
+      señalCorrecta: 'Soufflé subido, superficie firme, interior fundente, azúcar glass espolvoreado.',
+      errorEvitar: 'Dejar reposar el soufflé (se desinfla) o servirlo frío.',
+      nivelImportancia: 'critico',
+    },
+  ],
+  historiaChef:
+    'El soufflé ("soplado" en francés) nació en la cocina francesa del siglo XVIII. La primera receta documentada aparece en el libro "Le Cuisinier Royal et Bourgeois" de Massialot (1691), aunque la técnica se perfeccionó en el siglo XIX. El soufflé se popularizó en los restaurantes parisinos del siglo XIX y XX, y se convirtió en un símbolo de la alta cocina francesa. El soufflé au chocolat es una de las versiones más queridas: la base de chocolate y el merengue crean un postre dramático y delicioso. Hoy es uno de los postres más reconocidos de la cocina francesa y una de las técnicas más enseñadas en las escuelas de cocina: el merengue, el plegado y el horneado sin abrir el horno son la base de muchos postres franceses.',
+  trucoChef:
+    'Tres secretos para un soufflé au chocolat perfecto: (1) bate las claras a punto de nieve firme pero no seco — si están demasiado firmes, el soufflé no sube bien; (2) plega el merengue con movimientos envolventes, sin batir — si bates, pierdes el aire y el soufflé no sube; (3) hornea sin abrir el horno durante los primeros 10 minutos — el cambio de temperatura puede hacer que el soufflé colapse. Y sirve inmediatamente: el soufflé se desinfla en minutos.',
+  tip: 'El soufflé au chocolat se puede preparar con anticipación hasta el paso 4 (mezcla en los ramekins). Cubre los ramekins con film y refrigera hasta 4 horas. Hornea al momento de servir. También se puede congelar hasta 1 mes: congela los ramekins con la mezcla, luego hornea directamente desde el congelador, agregando 3–5 minutos al tiempo de horneado. El azúcar glass se espolvorea al momento de servir. Si quieres, acompaña con crema para batir o helado de vainilla.',
+  ahorro: 'El soufflé au chocolat es un postre económico: chocolate, huevos, azúcar, harina, leche y mantequilla. El chocolate es el ingrediente más caro, pero rinde mucho: 150 g alcanzan para 4 porciones. Los huevos son la base del merengue: usa huevos frescos para que las claras suban bien. El postre rinde para 4 porciones y se puede preparar con anticipación, así que es ideal para invitados.',
+  errorComun:
+    'Abrir el horno durante la cocción. El cambio de temperatura puede hacer que el soufflé colapse. También es común batir el merengue en la base en vez de plegarlo: si se bate, el aire se escapa y el soufflé no sube. Y no llenes demasiado los ramekins: el soufflé necesita espacio para subir. Si el soufflé no sube, revisa el merengue y el plegado: son las causas más comunes.',
+  sustituciones: [
+    { falta: 'chocolate', reemplazo: 'cacao en polvo + más azúcar (sabor distinto pero funciona)' },
+    { falta: 'crema_para_batir', reemplazo: 'helado de vainilla o crema batida' },
+    { falta: 'azucar_glass', reemplazo: 'azúcar regular espolvoreada o cacao en polvo' },
+  ],
+  chefInicio:
+    'Hoy vamos a preparar Soufflé au Chocolat, la técnica más dramática de la repostería francesa: una base de chocolate, yemas y merengue, horneada en ramekins hasta que sube espectacularmente, con una corteza ligeramente crujiente y un interior aireado y fundente. El soufflé es un postre de timing absoluto: debe servirse inmediatamente, antes de que se desinfle.',
+  chefFinal:
+    'Listo. Tienes un Soufflé au Chocolat subido, con superficie firme y interior fundente. Un postre de restaurante francés en tu mesa. Sirve inmediatamente, con azúcar glass y crema para batir. ¡A disfrutar!',
+  erroresComunes: [
+    'No untar bien los ramekins (el soufflé se pega y no sube)',
+    'Batir el merengue en la base en vez de plegarlo (pierde aire, no sube)',
+    'Merengue demasiado firme o demasiado blando (no sube bien)',
+    'Llenar demasiado los ramekins (el soufflé se desborda)',
+    'Abrir el horno durante la cocción (el soufflé colapsa)',
+    'Dejar reposar el soufflé antes de servir (se desinfla)',
+  ],
+  señalesExito: {
+    vista: 'Soufflé subido 2–3 cm por encima del ramekin, superficie firme y ligeramente dorada, azúcar glass espolvoreado.',
+    olor: 'Aroma a chocolate intenso, huevo, mantequilla y azúcar.',
+    textura: 'Superficie firme que se rompe con la cuchara, interior aireado y fundente, ligeramente tembloroso.',
+  },
+  rescates: [
+    {
+      problema: 'El soufflé no subió',
+      solucion: 'El merengue se batió demasiado o se plegó mal (perdió aire). La próxima vez, bate las claras a punto firme pero no seco y plega con movimientos envolventes. Si ya no subió, el sabor es el mismo: sírvelo como "soufflé plano" con crema.',
+    },
+    {
+      problema: 'El soufflé colapsó al salir del horno',
+      solucion: 'Se abrió el horno durante la cocción o se dejó reposar demasiado. La próxima vez, no abras el horno y sirve inmediatamente. Si ya colapsó, sírvelo igual: el interior sigue siendo delicioso.',
+    },
+    {
+      problema: 'El soufflé se pegó al ramekin',
+      solucion: 'No se untó bien de mantequilla y azúcar. La próxima vez, unta toda la superficie interior, subiendo por las paredes. Si ya se pegó, retíralo con una espátula y sírvelo en un plato.',
+    },
+    {
+      problema: 'El soufflé quedó crudo por dentro',
+      solucion: 'Faltó tiempo de horno o el horno estaba a temperatura baja. La próxima vez, hornea 12–15 minutos a 200 °C. Si ya está crudo, hornea 3–5 minutos más.',
+    },
+  ],
+  tags: [
+    'francesa',
+    'frances',
+    'postre',
+    'chocolate',
+    'souffle',
+    'merengue',
+    'horneado',
+    'nivel-chef',
+    'premium',
+  ],
+  popularidad: 98,
+};

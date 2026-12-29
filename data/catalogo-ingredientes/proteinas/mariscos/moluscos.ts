@@ -766,8 +766,7 @@ id:'vieira',
 nombre:'Vieira',
 
 aliases:[
-'callo de hacha',
-'scallop'
+'scallop',
 ],
 
 

@@ -2,6 +2,71 @@ import type { IngredienteCatalogo } from '@/data/catalogo-ingredientes';
 import { SABOR_BASE } from '@/types/saborBase';
 
 export const RES: IngredienteCatalogo[] = [
+   // ====================================================
+  // 🥩 SOLOMILLO DE RES (BEEF TENDERLOIN)
+  // ====================================================
+  {
+    id: 'solomillo_res',
+    nombre: 'Solomillo de res (beef tenderloin)',
+    aliases: ['solomillo', 'solomillo de res', 'beef tenderloin', 'lomo de res', 'filet mignon'],
+    precioUnitario: 650,
+    unidad: 'kg',
+    precio: { minimo: 500, promedio: 650, maximo: 850, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'carnes',
+    subcategoria: 'res',
+    basico: false,
+    tags: ['res', 'premium', 'tierno', 'frances', 'filete'],
+    cocinas: ['francesa', 'italiana', 'americana', 'mediterranea'],
+    tecnicas: ['sellar', 'asar', 'hornear', 'brascar'],
+    nivel: 'intermedio',
+    familias: ['carnes', 'res', 'cortes_premium'],
+    usos: ['boeuf wellington', 'filet mignon', 'chateaubriand', 'tournedos'],
+    roles: ['proteina', 'centro', 'lujo'],
+    combinaCon: ['mostaza_dijon', 'hojaldre', 'champiñones', 'tocino', 'tomillo'],
+    sustitutos: ['res_para_guisar'],
+    sustitutosEconomicos: ['res_para_guisar'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 1, acido: 0, salado: 2, amargo: 1, umami: 10, picante: 0,
+      ahumado: 1, graso: 5, fresco: 0, aromatico: 2,
+    },
+    sabores: ['umami', 'carnico', 'profundo'],
+    texturas: ['tierna', 'jugosa', 'firme'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado',
+    recetasCompatibles: ['boeuf wellington', 'filet mignon', 'chateaubriand'],
+  },
+  {
+    id: 'res_para_guisar',
+    nombre: 'Carne de res para guisar',
+    aliases: ['res para guisar',  'aguja', 'beef chuck', 'carne para estofado'],
+    precioUnitario: 220,
+    unidad: 'kg',
+    precio: { minimo: 170, promedio: 220, maximo: 280, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'proteinas',
+    subcategoria: 'res',
+    basico: false,
+    tags: ['res', 'guiso', 'estofado', 'colageno', 'frances'],
+    cocinas: ['francesa', 'latina', 'mediterranea', 'americana'],
+    tecnicas: ['dorar', 'guisar', 'brascar', 'estofar'],
+    nivel: 'basico',
+    familias: ['carnes', 'res', 'guisos'],
+    usos: ['boeuf bourguignon', 'estofado de res', 'barbacoa', 'birria'],
+    roles: ['proteina', 'cuerpo', 'colageno'],
+    combinaCon: ['vino_tinto', 'tocino', 'cebollitas_perla', 'champinones', 'zanahoria', 'tomillo'],
+    sustitutos: ['res', 'falda'],
+    sustitutosEconomicos: ['falda', 'aguja'],
+    perfilSabor: {
+      dulce: 1, acido: 0, salado: 2, amargo: 1, umami: 9, picante: 0,
+      ahumado: 1, graso: 6, fresco: 0, aromatico: 2,
+    },
+    sabores: ['umami', 'carnico', 'profundo'],
+    texturas: ['fibrosa', 'tierna_al_cocerse'],
+    temporada: ['todo_el_año'],
+    conservacion: 'refrigerado',
+    recetasCompatibles: ['boeuf bourguignon', 'estofado de res', 'birria'],
+  },
+
 {
   id: 'pancita_res',
   nombre: 'Pancita de res',
@@ -755,10 +820,9 @@ export const RES: IngredienteCatalogo[] = [
 
     aliases: [
       'filete',
-      'filete de res',
       'tenderloin',
-      'beef tenderloin',
-      'solomillo',
+      
+
     ],
 
     precioUnitario: 590,

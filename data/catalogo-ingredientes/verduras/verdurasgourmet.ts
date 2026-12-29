@@ -2367,7 +2367,40 @@ recetasCompatibles:[
 ]
 
 },
-
+ // ====================================================
+  // 🧅 PUERRO
+  // ====================================================
+  {
+    id: 'puerro',
+    nombre: 'Puerro',
+    aliases: ['puerro', 'leek', 'puerros', 'ajo puerro'],
+    precioUnitario: 40,
+    unidad: 'kg',
+    precio: { minimo: 30, promedio: 40, maximo: 55, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'verduras',
+    subcategoria: 'bulbos',
+    basico: false,
+    tags: ['verdura', 'aromatico', 'mediterraneo', 'frances', 'suave'],
+    cocinas: ['francesa', 'italiana', 'mediterranea', 'espanola'],
+    tecnicas: ['sofreir', 'saltear', 'hervir', 'guisar'],
+    nivel: 'basico',
+    familias: ['verduras', 'bulbos', 'aromaticos'],
+    usos: ['bouillabaisse', 'sopa de puerro', 'quiche', 'guisos'],
+    roles: ['aroma', 'dulzor', 'base'],
+    combinaCon: ['cebolla_blanca', 'ajo', 'jitomate', 'vino_blanco', 'azafran'],
+    sustitutos: ['cebolla_blanca'],
+    sustitutosEconomicos: ['cebolla_blanca'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 5, acido: 0, salado: 0, amargo: 1, umami: 2, picante: 0,
+      ahumado: 0, graso: 0, fresco: 3, aromatico: 4,
+    },
+    sabores: ['dulce', 'suave', 'aromatico'],
+    texturas: ['fibrosa', 'tierna_al_cocerse'],
+    temporada: ['otono', 'invierno'],
+    conservacion: 'refrigerado',
+    recetasCompatibles: ['bouillabaisse', 'sopa de puerro', 'quiche lorraine'],
+  },
 
 
 

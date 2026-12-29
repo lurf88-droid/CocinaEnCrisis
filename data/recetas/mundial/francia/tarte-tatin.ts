@@ -1,0 +1,197 @@
+// data/recetas/mundial/francia/tarte-tatin.ts
+import type { Receta } from '@/types/receta';
+
+export const TARTE_TATIN: Receta = {
+  id: 'tarte-tatin',
+  titulo: 'Tarte Tatin',
+  imagen: require('../../../../assets/images/recetas/tarte-tatin.webp'),
+  descripcion:
+    'La tarte Tatin es el postre francés por excelencia: manzanas caramelizadas en mantequilla y azúcar, cubiertas con una masa de hojaldre o masa quebrada y horneadas hasta que el caramelo burbujea. Luego se voltea la tarta para que las manzanas queden arriba, brillantes y doradas. La técnica tiene dos momentos críticos: el caramelo (que no debe quemarse) y el volteo (que debe ser firme y decidido). Un postre de restaurante que se hace en casa con paciencia y precisión. El resultado: manzanas tiernas, caramelo profundo, masa crujiente.',
+  cocina: 'francesa',
+  tecnicaPrincipal: 'caramelización de manzanas y horneado invertido',
+  nivelChef: 4,
+  categoria: 'postre',
+  rolCulinario: 'postre',
+  porciones: 6,
+  tiempoMinutos: 90,
+  dificultad: 'media',
+  esPremium: true,
+  regionMundo: 'francesa',
+  ingredientes: [
+    { id: 'manzana', cantidad: 1, unidad: 'kg' },
+    { id: 'mantequilla', cantidad: 0.15, unidad: 'kg' },
+    { id: 'azucar', cantidad: 0.15, unidad: 'kg' },
+    { id: 'harina', cantidad: 0.2, unidad: 'kg' },
+    { id: 'sal', cantidad: 0.003, unidad: 'kg' },
+    { id: 'huevo', cantidad: 1, unidad: 'pieza' },
+    { id: 'vainilla', cantidad: 0.005, unidad: 'litro' },
+  ],
+  aprendizajes: [
+    'pelar y cortar las manzanas en mitades o cuartos uniformes',
+    'preparar una masa quebrada (pâte brisée) rápida',
+    'hacer un caramelo seco (azúcar + mantequilla) sin quemarlo',
+    'acomodar las manzanas en el molde de forma compacta',
+    'cubrir con la masa y hornear hasta que el caramelo burbujee',
+    'voltear la tarta con firmeza y decisión',
+    'servir tibia con crema o helado de vainilla',
+  ],
+  tecnicas: [
+    'masa-quebrada',
+    'caramelizacion',
+    'horneado',
+    'volteo',
+  ],
+  pasos: [
+    {
+      numero: 1,
+      titulo: 'Prepara la masa quebrada',
+      descripcion:
+        'En un tazón, mezcla la harina con la sal. Agrega 100 g de mantequilla fría en cubos y trabaja con los dedos hasta obtener una textura de arena gruesa. Agrega el huevo y la vainilla y mezcla hasta formar una masa. Forma una bola, aplánala en un disco, envuelve en film y refrigera 30 minutos.',
+      tiempo: '10 minutos + 30 minutos de refrigeración',
+      consejo: 'No trabajes la masa en exceso: el gluten se desarrolla y la masa queda dura. La masa quebrada debe ser tierna y crujiente.',
+      porQue: 'La masa quebrada es la base de la tarte Tatin. La mantequilla fría y el mínimo amasado garantizan una textura crujiente.',
+      mensajeChef: 'La masa quebrada se hace rápido. Mantequilla fría, poco amasado, al frío.',
+      señalCorrecta: 'Masa homogénea, tierna, envuelta en film en el refrigerador.',
+      errorEvitar: 'Amasar demasiado (la masa queda dura) o usar mantequilla blanda (la masa se pega).',
+      nivelImportancia: 'clave',
+    },
+    {
+      numero: 2,
+      titulo: 'Pela y corta las manzanas',
+      descripcion:
+        'Pela las manzanas y córtalas en mitades o cuartos, retirando el corazón. Si son grandes, córtalas en cuartos; si son pequeñas, en mitades. Reserva.',
+      tiempo: '10 minutos',
+      consejo: 'Usa manzanas firmes y ácidas (Granny Smith, Golden, Fuji). Las manzanas muy dulces se deshacen y el caramelo queda empalagoso.',
+      porQue: 'Las manzanas firmes y ácidas mantienen la textura y equilibran el dulzor del caramelo. Las manzanas blandas se deshacen.',
+      mensajeChef: 'Manzanas firmes y ácidas. El equilibrio con el caramelo es clave.',
+      señalCorrecta: 'Manzanas peladas, cortadas en mitades o cuartos uniformes.',
+      errorEvitar: 'Usar manzanas muy dulces o blandas (se deshacen) o cortar en trozos desiguales.',
+      nivelImportancia: 'clave',
+    },
+    {
+      numero: 3,
+      titulo: 'Haz el caramelo',
+      descripcion:
+        'En un molde para tarta (de 24 cm, apto para horno) o en una sartén de hierro fundido, derrite 50 g de mantequilla a fuego medio. Agrega el azúcar y cocina sin remover hasta que se disuelva y tome un color ámbar dorado (caramelo). No lo dejes quemar: si humea, retira del fuego. El caramelo debe ser color miel oscuro.',
+      tiempo: '5–7 minutos',
+      consejo: 'No remuevas el azúcar mientras se derrite: inclina la sartén para distribuir. Si el caramelo se quema, amarga toda la tarta.',
+      porQue: 'El caramelo es la base de la tarte Tatin. Un caramelo bien hecho (ámbar, no quemado) da el sabor profundo y el brillo característico.',
+      mensajeChef: 'El caramelo se hace sin remover. Color miel oscuro. No lo dejes quemar.',
+      señalCorrecta: 'Caramelo color ámbar, brillante, sin humo.',
+      errorEvitar: 'Remover el azúcar (cristaliza) o quemar el caramelo (amarga).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 4,
+      titulo: 'Acomoda las manzanas',
+      descripcion:
+        'Coloca las manzanas en el molde sobre el caramelo, con la parte cortada hacia abajo (la parte curva hacia arriba). Acomódalas de forma compacta: no debe haber espacios vacíos. Si es necesario, corta algunas manzanas para rellenar los huecos.',
+      tiempo: '5 minutos',
+      consejo: 'Las manzanas deben estar muy juntas: al cocerse se encogen y si hay espacios, el caramelo queda expuesto y se quema.',
+      porQue: 'La disposición compacta garantiza que el caramelo cubra todas las manzanas y que la tarta tenga una superficie uniforme al voltear.',
+      mensajeChef: 'Las manzanas se acomodan juntas. Sin espacios. El caramelo las cubre.',
+      señalCorrecta: 'Manzanas compactas, cubriendo toda la superficie del molde.',
+      errorEvitar: 'Dejar espacios entre las manzanas (el caramelo se quema) o apilarlas (no se cocinan uniformemente).',
+      nivelImportancia: 'clave',
+    },
+    {
+      numero: 5,
+      titulo: 'Cubre con la masa y hornea',
+      descripcion:
+        'Estira la masa quebrada en un círculo ligeramente más grande que el molde. Colócala sobre las manzanas, presionando los bordes hacia dentro. Pincha la masa con un tenedor en varios puntos. Hornea a 190 °C durante 35–40 minutos, hasta que la masa esté dorada y el caramelo burbujee en los bordes.',
+      tiempo: '35–40 minutos',
+      consejo: 'Si la masa se dora demasiado rápido, cúbrela con papel de aluminio. El caramelo debe burbujear: eso indica que está listo.',
+      porQue: 'El horneado cocina las manzanas, derrite el caramelo y dora la masa. El caramelo burbujeante indica que la tarta está lista.',
+      mensajeChef: 'La masa cubre las manzanas. El horno hace el resto. El caramelo burbujea cuando está lista.',
+      señalCorrecta: 'Masa dorada, caramelo burbujeante en los bordes, aroma a manzana caramelizada.',
+      errorEvitar: 'Hornear poco (las manzanas quedan duras) o demasiado (la masa se quema).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 6,
+      titulo: 'Voltea la tarta',
+      descripcion:
+        'Retira la tarta del horno y déjala reposar 5 minutos. Coloca un plato grande o una bandeja sobre el molde y voltea con un movimiento firme y decidido. La tarta debe desmoldarse sola. Si alguna manzana se queda pegada, retírala con una espátula y colócala en su lugar.',
+      tiempo: '2 minutos',
+      consejo: 'El volteo debe ser firme: si dudas, el caramelo se enfría y la tarta se pega. Usa guantes de cocina para evitar quemaduras.',
+      porQue: 'El volteo es el momento culminante de la tarte Tatin: las manzanas caramelizadas quedan arriba, brillantes y doradas. Un volteo firme garantiza que la tarta se desmolde intacta.',
+      mensajeChef: 'El volteo es firme y decidido. Sin dudar. La tarta se desmolda sola.',
+      señalCorrecta: 'Tarta desmoldada, manzanas caramelizadas arriba, brillantes, doradas.',
+      errorEvitar: 'Dudar en el volteo (la tarta se pega) o esperar demasiado (el caramelo se enfría y pega).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 7,
+      titulo: 'Sirve tibia',
+      descripcion:
+        'Sirve la tarte Tatin tibia, con una cucharada de crema para batir o una bola de helado de vainilla. El contraste entre la tarta tibia y el helado frío es la combinación perfecta.',
+      tiempo: '2 minutos',
+      consejo: 'La tarte Tatin se sirve tibia, no caliente. El helado se derrite ligeramente y se mezcla con el caramelo.',
+      porQue: 'La tarte Tatin tibia con helado frío es la combinación clásica: el contraste de temperaturas y texturas es la firma del postre.',
+      mensajeChef: 'La tarte Tatin se sirve tibia, con helado de vainilla. El contraste es la magia.',
+      señalCorrecta: 'Tarta tibia, manzanas caramelizadas, masa crujiente, helado derritiéndose ligeramente.',
+      errorEvitar: 'Servir caliente (el helado se derrite) o fría (la textura se endurece).',
+      nivelImportancia: 'normal',
+    },
+  ],
+  historiaChef:
+    'La tarte Tatin nació en el hotel Tatin de Lamotte-Beuvron, en la región de Sologne, Francia, a finales del siglo XIX. La leyenda cuenta que las hermanas Stéphanie y Caroline Tatin, dueñas del hotel, preparaban una tarta de manzana y, por accidente, olvidaron la masa. Para salvarla, cubrieron las manzanas caramelizadas con la masa y la hornearon. El resultado fue un éxito. Otra versión dice que la tarta se creó intencionalmente como un postre rústico. Sea cual sea la historia, la tarte Tatin se convirtió en un clásico de la cocina francesa y en uno de los postres más reconocidos del mundo. Hoy es un símbolo de la repostería francesa casera y de restaurante.',
+  trucoChef:
+    'Tres secretos para una tarte Tatin perfecta: (1) usa manzanas firmes y ácidas (Granny Smith, Golden) — las dulces se deshacen y el caramelo queda empalagoso; (2) haz el caramelo sin remover, inclinando la sartén para distribuirlo — si lo remueves, cristaliza; si lo quemas, amarga; (3) el volteo debe ser firme y decidido, justo después de 5 minutos de reposo — si dudas, el caramelo se enfría y la tarta se pega. Y sirve la tarta tibia, con helado de vainilla: el contraste es la magia.',
+  tip: 'La tarte Tatin se puede preparar con anticipación hasta el paso 6 (volteo) y recalentar en horno a 180 °C durante 5 minutos antes de servir. También se puede preparar con masa de hojaldre (puff pastry) en lugar de masa quebrada: queda más crujiente y elegante. Si no tienes tiempo para la masa, usa una masa quebrada comprada de buena calidad. Las manzanas caramelizadas sobrantes se conservan en refrigerador hasta 3 días y se pueden usar para yogur, panqueques o helado.',
+  ahorro: 'La tarte Tatin es un postre económico: manzanas, mantequilla, azúcar y harina. Las manzanas de temporada son más baratas y sabrosas. La masa quebrada casera es más económica que la comprada. El helado de vainilla (si lo usas) se puede hacer en casa con crema, leche y azúcar. La tarta rinde para 6 porciones y se puede preparar con anticipación.',
+  errorComun:
+    'Quemar el caramelo. El caramelo debe ser color ámbar, no marrón oscuro. Si humea, está a punto de quemarse: retíralo del fuego inmediatamente. También es común no compactar bien las manzanas: si hay espacios, el caramelo se quema en el horno. Y el volteo debe ser firme: si dudas, el caramelo se enfría y la tarta se pega al molde. La próxima vez, voltea con decisión.',
+  sustituciones: [
+    { falta: 'manzana', reemplazo: 'pera (la tarta Tatin de pera es igual de clásica)' },
+    { falta: 'harina', reemplazo: 'masa de hojaldre comprada (puff pastry)' },
+    { falta: 'mantequilla', reemplazo: 'no hay sustituto real: la mantequilla es la protagonista' },
+    { falta: 'huevo', reemplazo: 'agua fría (para la masa quebrada)' },
+  ],
+  chefInicio:
+    'Hoy vamos a preparar Tarte Tatin, el postre francés por excelencia: manzanas caramelizadas en mantequilla y azúcar, cubiertas con masa quebrada y horneadas hasta que el caramelo burbujea. Luego se voltea la tarta para que las manzanas queden arriba, brillantes y doradas. La técnica tiene dos momentos críticos: el caramelo y el volteo. Un postre de restaurante que se hace en casa con paciencia y precisión.',
+  chefFinal:
+    'Listo. Tienes una Tarte Tatin con manzanas caramelizadas, brillantes y doradas, masa crujiente y caramelo profundo. Un postre francés de restaurante en tu mesa. Sirve tibia, con helado de vainilla. ¡A disfrutar!',
+  erroresComunes: [
+    'Quemar el caramelo (amarga toda la tarta)',
+    'No compactar bien las manzanas (el caramelo se quema)',
+    'Dudar en el volteo (la tarta se pega)',
+    'Servir caliente (el helado se derrite) o fría (la textura se endurece)',
+    'Usar manzanas muy dulces (se deshacen)',
+    'No refrigerar la masa (se pega)',
+  ],
+  señalesExito: {
+    vista: 'Tarta con manzanas caramelizadas arriba, brillantes, doradas, con caramelo profundo y masa crujiente.',
+    olor: 'Aroma a manzana caramelizada, mantequilla, caramelo y masa horneada.',
+    textura: 'Manzanas tiernas pero enteras, caramelo brillante, masa crujiente.',
+  },
+  rescates: [
+    {
+      problema: 'El caramelo se quemó',
+      solucion: 'Se cocinó demasiado. Retira el caramelo quemado, limpia el molde y empieza de nuevo. La próxima vez, retira del fuego cuando el caramelo esté color ámbar, antes de que humee.',
+    },
+    {
+      problema: 'La tarta se pegó al molde al voltear',
+      solucion: 'El caramelo se enfrió o el volteo fue dubitativo. La próxima vez, voltea con firmeza después de 5 minutos de reposo. Si ya se pegó, calienta el molde suavemente en la estufa y vuelve a intentar el volteo.',
+    },
+    {
+      problema: 'Las manzanas quedaron duras',
+      solucion: 'Se horneó poco tiempo o las manzanas eran muy grandes. Hornea 5–10 minutos más a 180 °C. La próxima vez, corta las manzanas en trozos más pequeños y hornea hasta que el caramelo burbujee.',
+    },
+    {
+      problema: 'La masa quedó cruda por dentro',
+      solucion: 'El horno estaba demasiado caliente o la masa era muy gruesa. La próxima vez, estira la masa más fina y hornea a 190 °C. Si ya está cruda, hornea 5 minutos más a 180 °C.',
+    },
+  ],
+  tags: [
+    'francesa',
+    'frances',
+    'postre',
+    'manzana',
+    'caramelo',
+    'horneado',
+    'tatin',
+    'premium',
+  ],
+  popularidad: 96,
+};

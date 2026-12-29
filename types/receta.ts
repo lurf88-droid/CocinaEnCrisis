@@ -286,6 +286,33 @@ export type Receta = {
 
 
   // ====================================================
+  // 👑 PREMIUM · COCINA DEL MUNDO
+  // ====================================================
+
+  /**
+   * Marca la receta como exclusiva de Premium.
+   * Las recetas sin este campo (o con false) son gratis.
+   */
+  esPremium?: boolean;
+
+  /**
+   * Región culinaria amplia para agrupar/filtrar
+   * las recetas de "Cocina del Mundo".
+   * Se usa en el badge y en el catálogo premium.
+   */
+  regionMundo?:
+    | 'italiana'
+    | 'asiatica'
+    | 'latina'
+    | 'mediterranea'
+    | 'medio_oriente'
+    | 'francesa'
+    | 'americana'
+    | 'india'
+    | 'tailandesa'
+    | 'japonesa';
+
+  // ====================================================
   // 📚 HISTORIA / PERSONALIDAD
   // ====================================================
 

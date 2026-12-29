@@ -11,7 +11,12 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.lunacode.cocinaencrisis",
       "buildNumber": "16",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Chef Luna usa la cámara para escanear tus tickets de compra y códigos de barras de productos.",
+        "NSPhotoLibraryUsageDescription": "Chef Luna necesita acceso a tus fotos para importar tickets de compra desde tu galería.",
+        "NSPhotoLibraryAddUsageDescription": "Chef Luna guarda imágenes de tus recetas y tickets en tu galería."
+      }
     },
     "android": {
       "package": "com.lunacode.cocinaencrisis",
@@ -24,12 +29,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
-        "android.permission.READ_MEDIA_IMAGES",
-        "android.permission.READ_MEDIA_VIDEO",
-        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.CAMERA",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
@@ -50,6 +50,21 @@
           "backgroundColor": "#1D1410",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Chef Luna necesita acceso a tus fotos para importar tickets de compra desde tu galería.",
+          "cameraPermission": "Chef Luna usa la cámara para escanear tus tickets de compra y códigos de barras de productos."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Chef Luna usa la cámara para escanear códigos de barras de productos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       "expo-sharing",

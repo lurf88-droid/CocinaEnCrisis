@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-
+import { Asset } from 'expo-asset';
+import * as FileSystem from 'expo-file-system/legacy';
+import { generarPdfRecetaCompleta } from '@/utils/receta-pdf';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppSectionHeader } from '@/components/ui/AppSectionHeader';
@@ -36,17 +38,53 @@ import {
 import { useCiudad } from '@/hooks/use-ciudad';
 import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 import { usePremium, puedeEscalar, puedeUsarModoProfesional } from '@/context/PremiumContext';
-import { LIMITE_GRATIS_PORCIONES, PRICING } from '@/constants/premium';
+import { LIMITE_GRATIS_PORCIONES, PRICING, PREMIUM_COPY } from '@/constants/premium';
 
 import {
   calcularCosteoProfesional,
   formatearCantidad,
   porcionesParaSelector,
 } from '@/utils/escalarReceta';
-
+import { generarYCompartirPdf } from '@/utils/compartirPdf';
+import { generarTextoReceta, generarHtmlReceta, type RecetaParaLista } from '@/utils/lista-compras';
+const LOGO_CHEF_LUNA = require('../../assets/images/icon.png');
 const PORCIONES_MIN = 1;
 const PORCIONES_MAX = 500;
+async function cargarImagenBase64(source: number): Promise<string | undefined> {
+  try {
+    const asset = Asset.fromModule(source);
 
+    await asset.downloadAsync();
+
+    const uri = asset.localUri ?? asset.uri;
+
+    if (!uri) return undefined;
+
+    const base64 = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+
+    const extension = (asset.name ?? '').toLowerCase();
+
+    let mime = 'image/jpeg';
+
+    if (extension.endsWith('.png')) {
+      mime = 'image/png';
+    } else if (extension.endsWith('.webp')) {
+      mime = 'image/webp';
+    } else if (extension.endsWith('.jpg') || extension.endsWith('.jpeg')) {
+      mime = 'image/jpeg';
+    }
+
+    return `data:${mime};base64,${base64}`;
+  } catch (error) {
+    if (__DEV__) {
+      console.warn('No se pudo cargar una imagen para el PDF:', error);
+    }
+
+    return undefined;
+  }
+}
 type Styles = ReturnType<typeof createStyles>;
 
 // ======================================================
@@ -262,8 +300,13 @@ export default function RecetaDetalleScreen() {
   const ingredienteFaltante = Array.isArray(ingrediente) ? ingrediente[0] : ingrediente;
   const modoActual = Array.isArray(modo) ? modo[0] : modo;
 
-  const { ingredientes, favoritos, presupuesto, carrito } = useIngredientesData();
-  const { toggleFavorito, agregarAlCarrito, agregarCompra } = useIngredientesActions();
+    const { ingredientes, favoritos, presupuesto, carrito, porcionesCarrito } = useIngredientesData();
+  const {
+    toggleFavorito,
+    agregarAlCarrito,
+    actualizarPorcionesCarrito,
+    agregarCompra,
+  } = useIngredientesActions();
 
   const { recetasConCosto, regionId, region } = useCiudad();
   const { colors: theme } = useTheme();
@@ -294,9 +337,23 @@ export default function RecetaDetalleScreen() {
   const porcionesBase = receta?.porciones ?? 2;
   const [porcionesSeleccionadas, setPorcionesSeleccionadas] = useState<number>(porcionesBase);
 
+   // Inicial: si la receta ya está en el carrito con porciones guardadas, arrancar con esas
   useEffect(() => {
-    setPorcionesSeleccionadas(receta?.porciones ?? 2);
+    if (!receta?.id) return;
+    const guardadas = porcionesCarrito[receta.id];
+    if (typeof guardadas === 'number' && guardadas > 0) {
+      setPorcionesSeleccionadas(guardadas);
+    } else {
+      setPorcionesSeleccionadas(receta.porciones ?? 2);
+    }
   }, [receta?.id]);
+
+  // Sincronizar: si la receta está en carrito, reflejar cambios en vivo
+  useEffect(() => {
+    if (!receta?.id) return;
+    if (!carrito.includes(receta.id)) return;
+    actualizarPorcionesCarrito(receta.id, porcionesSeleccionadas);
+  }, [porcionesSeleccionadas, receta?.id, carrito]);
 
   // ============ PREMIUM GATING ============
   const limiteEfectivo = useMemo(
@@ -439,10 +496,23 @@ export default function RecetaDetalleScreen() {
   const irACompras = useCallback(() => {
     if (!receta) return;
     faltantes.forEach((faltante) => agregarCompra(faltante));
-    if (!recetaEnCarrito) agregarAlCarrito(receta.id);
+    if (!recetaEnCarrito) {
+      // Primer vez: guarda las porciones elegidas
+      agregarAlCarrito(receta.id, porcionesSeleccionadas);
+    } else {
+      // Ya está en carrito: actualiza las porciones
+      actualizarPorcionesCarrito(receta.id, porcionesSeleccionadas);
+    }
     router.push('/carrito');
-  }, [receta, faltantes, recetaEnCarrito, agregarCompra, agregarAlCarrito]);
-
+  }, [
+    receta,
+    faltantes,
+    recetaEnCarrito,
+    porcionesSeleccionadas,
+    agregarCompra,
+    agregarAlCarrito,
+    actualizarPorcionesCarrito,
+  ]);
   const comenzarCocina = useCallback(() => {
     if (!receta) return;
 
@@ -483,6 +553,128 @@ export default function RecetaDetalleScreen() {
     seleccionarPorcion(porcionesSeleccionadas + 1);
   }, [porcionesSeleccionadas, seleccionarPorcion]);
 
+  // ============ 🛒 COMPARTIR LISTA / PDF ============
+
+  const recetaParaLista: RecetaParaLista | null = useMemo(() => {
+    if (!receta) return null;
+
+    return {
+      id: receta.id,
+      titulo: receta.titulo,
+      porciones: porcionesSeleccionadas,
+      costoTotal: costoTotalEscalado,
+      cantidadesEscaladas: false,
+      ingredientes: receta.ingredientes.map((item) => ({
+        id: item.id,
+        cantidad: Number(item.cantidad) || 0,
+        unidad: item.unidad,
+      })),
+    };
+  }, [receta, porcionesSeleccionadas, costoTotalEscalado]);
+
+
+  const compartirLista = useCallback(async () => {
+    if (!recetaParaLista) return;
+    try {
+      const texto = generarTextoReceta(recetaParaLista, presupuesto);
+      await Share.share({
+        message: texto,
+        title: `Lista de compras · ${recetaParaLista.titulo}`,
+      });
+    } catch (e) {
+      if (__DEV__) console.error('Error compartiendo lista:', e);
+    }
+  }, [recetaParaLista, presupuesto]);
+
+   const exportarPdfReceta = useCallback(async () => {
+    if (!recetaParaLista) return;
+    if (!efectivoPremium) {
+      Alert.alert(
+        '📤 PDF de compras es Premium',
+        PREMIUM_COPY.alertaCompartirLista(),
+        [
+          { text: 'Después', style: 'cancel' },
+          { text: 'Ver Premium', onPress: () => router.push('/premium') },
+        ],
+      );
+      return;
+    }
+    try {
+      const html = generarHtmlReceta(recetaParaLista, { presupuesto });
+      const res = await generarYCompartirPdf({
+        html,
+        nombreArchivo: `${recetaParaLista.id}-${Date.now()}.pdf`,
+        dialogTitle: 'Compartir lista de compras',
+      });
+
+      if (!res.compartido) {
+        Alert.alert('PDF generado', `Guardado en: ${res.uri}`);
+      }
+    } catch (e) {
+      if (__DEV__) console.error('Error generando PDF:', e);
+      Alert.alert('Error', 'No se pudo generar el PDF. Intenta de nuevo.');
+    }
+  }, [recetaParaLista, presupuesto, efectivoPremium]);
+  const exportarPdfCompleto = useCallback(async () => {
+  if (!receta) return;
+
+  if (!efectivoPremium) {
+    Alert.alert(
+      '📄 PDF de receta completa es Premium',
+      PREMIUM_COPY.alertaCompartirLista(),
+      [
+        { text: 'Después', style: 'cancel' },
+        { text: 'Ver Premium', onPress: () => router.push('/premium') },
+      ],
+    );
+    return;
+  }
+
+  try {
+    const [imagenBase64, logoBase64] = await Promise.all([
+      typeof receta.imagen === 'number'
+        ? cargarImagenBase64(receta.imagen)
+        : Promise.resolve(undefined),
+      cargarImagenBase64(LOGO_CHEF_LUNA),
+    ]);
+
+    const html = generarPdfRecetaCompleta({
+      receta,
+      ingredientes: ingredientesEscalados,
+      porciones: porcionesSeleccionadas,
+      costoTotal: costoTotalEscalado,
+      costoPorPorcion,
+      imagenBase64,
+      logoBase64,
+    });
+
+    const res = await generarYCompartirPdf({
+      html,
+      nombreArchivo: `${receta.id}-receta-completa-${Date.now()}.pdf`,
+      dialogTitle: 'Compartir receta completa',
+    });
+
+    if (!res.compartido) {
+      Alert.alert('PDF generado', `Guardado en: ${res.uri}`);
+    }
+  } catch (error) {
+    if (__DEV__) {
+      console.error('Error generando PDF completo:', error);
+    }
+
+    Alert.alert(
+      'Error',
+      'No se pudo generar el PDF de la receta. Intenta de nuevo.',
+    );
+  }
+}, [
+  receta,
+  efectivoPremium,
+  ingredientesEscalados,
+  porcionesSeleccionadas,
+  costoTotalEscalado,
+  costoPorPorcion,
+]);
   // ============ 🥗 NUTRICIÓN ============
   const nutricion = useMemo(() => {
     if (!receta) return null;
@@ -523,7 +715,62 @@ export default function RecetaDetalleScreen() {
       </Screen>
     );
   }
-
+  // ======================================================
+  // 👑 GATE PREMIUM — recetas de Cocina del Mundo
+  // ======================================================
+  if (receta.esPremium && !efectivoPremium) {
+    return (
+      <Screen style={styles.container}>
+        <View style={styles.notFoundCard}>
+          <View style={styles.notFoundIcon}>
+            <MaterialCommunityIcons
+              name="crown"
+              size={38}
+              color={theme.accent}
+            />
+          </View>
+          <AppText style={styles.notFoundEyebrow}>CHEF LUNA · PREMIUM</AppText>
+          <AppText style={styles.notFoundTitle}>{receta.titulo}</AppText>
+          <AppText style={styles.notFoundText}>
+            {`Esta receta de ${
+              receta.cocina ?? 'Cocina del Mundo'
+            } es parte de Chef Luna Premium. Desbloquea recetas internacionales, análisis nutricional, modo profesional y más.`}
+          </AppText>
+          <TouchableOpacity
+            activeOpacity={0.86}
+            style={styles.notFoundButton}
+            onPress={() => router.push('/premium')}
+          >
+            <AppText style={styles.notFoundButtonText}>Ver Premium</AppText>
+            <MaterialCommunityIcons
+              name="arrow-right"
+              size={18}
+              color={theme.primaryText}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.86}
+            style={[
+              styles.notFoundButton,
+              {
+                backgroundColor: 'transparent',
+                borderWidth: 1,
+                borderColor: theme.cardBorder,
+                marginTop: 10,
+              },
+            ]}
+            onPress={() => router.back()}
+          >
+            <AppText
+              style={[styles.notFoundButtonText, { color: theme.text }]}
+            >
+              Volver al catálogo
+            </AppText>
+          </TouchableOpacity>
+        </View>
+      </Screen>
+    );
+  }
   const porcionActualBloqueada = !puedeEscalarLocal(porcionesSeleccionadas);
 
   return (
@@ -710,8 +957,6 @@ export default function RecetaDetalleScreen() {
           style={[styles.nutritionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           onPress={() => {
             if (!efectivoPremium) {
-              // ✅ FIX: usar PRICING.mensual.precio en vez de hardcodear $149
-              // ✅ FIX: usar "todas las recetas" en vez de "100+ recetas"
               Alert.alert(
                 '🥗 Nutrición real es Premium',
                 `Esta receta tiene ${nutricion.caloriasPorPorcion} kcal por porción.\n\nDesbloquea proteína, carbos, grasa y análisis contra tu objetivo en todas las recetas.\n\n💰 $${PRICING.mensual.precio} ${PRICING.mensual.moneda}/mes · cancela cuando quieras.`,
@@ -1064,6 +1309,68 @@ export default function RecetaDetalleScreen() {
           }`}
         />
         <IngredientsGrid ingredientes={ingredientesEscalados} styles={styles} />
+
+        {/* 🛒 COMPARTIR LISTA / PDF */}
+        {/* 🛒 COMPARTIR LISTA / PDF */}
+<View style={styles.shareRow}>
+  <TouchableOpacity
+    activeOpacity={0.86}
+    style={[
+      styles.shareBtn,
+      { backgroundColor: theme.iconBg, borderColor: theme.cardBorder },
+    ]}
+    onPress={compartirLista}
+  >
+    <MaterialCommunityIcons
+      name="share-variant"
+      size={16}
+      color={theme.accent}
+    />
+    <AppText style={[styles.shareBtnText, { color: theme.text }]}>
+      Compartir
+    </AppText>
+  </TouchableOpacity>
+
+  <TouchableOpacity
+    activeOpacity={0.86}
+    style={[
+      styles.shareBtn,
+      { backgroundColor: theme.iconBg, borderColor: theme.cardBorder },
+    ]}
+    onPress={exportarPdfReceta}
+  >
+    <MaterialCommunityIcons
+      name={efectivoPremium ? 'file-pdf-box' : 'lock'}
+      size={16}
+      color={efectivoPremium ? theme.accent : theme.textMuted}
+    />
+    <AppText style={[styles.shareBtnText, { color: efectivoPremium ? theme.text : theme.textMuted }]}>
+      PDF compras
+    </AppText>
+  </TouchableOpacity>
+
+  <TouchableOpacity
+    activeOpacity={0.86}
+    style={[
+      styles.shareBtn,
+      {
+        backgroundColor: theme.accent,
+        borderColor: theme.accent,
+      },
+    ]}
+    onPress={exportarPdfCompleto}
+  >
+    <MaterialCommunityIcons
+      name={efectivoPremium ? 'book-open-page-variant' : 'lock'}
+      size={16}
+      color={theme.primaryText}
+    />
+    <AppText style={[styles.shareBtnText, { color: theme.primaryText }]}>
+      PDF receta
+    </AppText>
+  </TouchableOpacity>
+</View>
+
         <AppButton style={styles.missingAction} onPress={irACompras}>
           {recetaEnCarrito
             ? 'Ver mis compras'
@@ -1460,4 +1767,30 @@ const createStyles = (theme: ThemeColors) =>
     notFoundButtonText: { color: theme.primaryText, fontSize: 12, fontWeight: '900' },
 
     missingAction: { marginTop: 16 },
+
+    // 🛒 Compartir lista / PDF
+   shareRow: {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: 8,
+  marginTop: 14,
+},
+
+shareBtn: {
+  flex: 1,
+  minWidth: 95,
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 5,
+  minHeight: 44,
+  borderRadius: 14,
+  borderWidth: 1,
+  paddingHorizontal: 7,
+},
+
+shareBtnText: {
+  fontSize: 11,
+  fontWeight: '900',
+},
   });

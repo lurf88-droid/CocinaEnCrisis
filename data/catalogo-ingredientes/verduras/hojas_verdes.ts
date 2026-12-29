@@ -5,7 +5,141 @@ export const HOJAS_VERDES: IngredienteCatalogo[] = [
 
 
 
+  // ====================================================
+  // 🌱 BROTES DE SOJA
+  // ====================================================
+  {
+    id: 'brotes_soja',
 
+    nombre: 'Brotes de soja',
+
+    aliases: [
+      'brotes de soja',
+      'germen de soja',
+      'bean sprouts',
+      'brotes de soya',
+    ],
+
+    precioUnitario: 40,
+
+    unidad: 'kg',
+
+    precio: {
+      minimo: 30,
+      promedio: 40,
+      maximo: 60,
+      moneda: 'MXN',
+      actualizado: '2026-08',
+    },
+
+    categoria: 'verduras',
+
+    subcategoria: 'brotes',
+
+    basico: false,
+
+    tags: [
+      'crujiente',
+      'fresco',
+      'asiatico',
+      'bajo_en_calorias',
+    ],
+
+    cocinas: [
+      'asiatica',
+      'tailandesa',
+      'vietnamita',
+      'china',
+    ],
+
+    tecnicas: [
+      'saltear',
+      'crudo',
+      'blanquear',
+    ],
+
+    nivel: 'basico',
+
+    familias: [
+      'brotes',
+      'verduras_frescas',
+      'crujientes',
+    ],
+
+    usos: [
+      'pad_thai',
+      'pho',
+      'salteados',
+      'ensaladas',
+      'rollos_primavera',
+    ],
+
+    roles: [
+      'textura',
+      'frescura',
+      'acompanamiento',
+    ],
+
+    combinaCon: [
+      'salsa_pescado',
+      'tamarindo',
+      'cebollin',
+      'cacahuate',
+      'limon',
+    ],
+
+    sustitutos: [
+      'zanahoria',
+      'lechuga',
+    ],
+
+    sustitutosEconomicos: [
+      'zanahoria',
+    ],
+
+    perfilSabor: {
+      ...SABOR_BASE,
+
+      dulce: 2,
+      acido: 0,
+      salado: 0,
+      amargo: 1,
+      umami: 1,
+      picante: 0,
+
+      ahumado: 0,
+      graso: 0,
+      fresco: 10,
+      aromatico: 2,
+    },
+
+    sabores: [
+      'fresco',
+      'crujiente',
+      'neutro',
+    ],
+
+    texturas: [
+      'crujiente',
+      'jugosa',
+    ],
+
+    temporada: [
+      'todo_el_año',
+    ],
+
+    conservacion:
+      'refrigerado_bolsa_cerrada',
+
+    recetasCompatibles: [
+      'pad thai',
+      'pho',
+      'salteado de verduras',
+      'rollos primavera',
+    ],
+  },
+
+  
 {
 id:'quelites',
 

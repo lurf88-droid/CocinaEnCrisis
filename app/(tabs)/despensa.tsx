@@ -9,7 +9,7 @@ import {
   BadgeCheck, Banknote, Refrigerator, Lightbulb, Package, Drumstick,
   Beef, Milk, Carrot, Apple, FlaskConical, BottleWine, Flame, Croissant,
   CakeSlice, GlassWater, Popcorn, Sprout, CookingPot, Soup, X, Pencil,
-  Search, Undo2, ChevronDown, ChevronUp, SearchX,
+  Search, Undo2, ChevronDown, ChevronUp, SearchX,Crown,
 } from 'lucide-react-native';
 import { SkeletonLoader } from '@/components/ui/SkeletonLoader';
 import { ChefShoppingOpportunityCard } from '@/components/chef/ChefShoppingOpportunityCard';
@@ -31,6 +31,8 @@ import { PresupuestoModal } from '@/components/PresupuestoModal';
 import { aplicarPreferenciasAlimenticias } from '@/utils/preferenciasAlimenticias';
 import { useUserPreferences } from '@/context/UserPreferencesContext';
 import { RECETAS, RECETAS_POR_ID, normalizarIngrediente } from '@/data/recetas';
+import { usePremium } from '@/context/PremiumContext';
+import { getQuota } from '@/lib/premium/ticketQuota';
 
 const INGREDIENTES_RAPIDOS = ['huevo', 'tortilla', 'jitomate', 'frijol', 'queso', 'arroz', 'papa', 'cebolla'];
 
@@ -68,7 +70,15 @@ export default function DespensaScreen() {
   const { colors: theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { preferences } = useUserPreferences();
+  // 🆕 Premium banner state
+  const { isPremium, esBeta } = usePremium();
+  const tieneAccesoTotal = isPremium || esBeta;
+  const [quota, setQuota] = useState<{ usados: number; limite: number } | null>(null);
 
+  useEffect(() => {
+    if (tieneAccesoTotal) return;
+    getQuota().then(q => setQuota({ usados: q.usados, limite: q.limite }));
+  }, [tieneAccesoTotal]);
   const [editandoPresupuesto, setEditandoPresupuesto] = useState(false);
   const ingredientesDeferred = useDeferredValue(ingredientes);
   const presupuestoDeferred = useDeferredValue(presupuestoNum);
@@ -282,7 +292,40 @@ export default function DespensaScreen() {
       <View style={{ marginTop: 10 }}>
         <HistorialComprasButton />
       </View>
-
+      {!tieneAccesoTotal && quota && (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => router.push('/premium')}
+          style={[
+            styles.premiumBanner,
+            { backgroundColor: theme.card, borderColor: theme.accent },
+          ]}
+        >
+          <View
+            style={[
+              styles.premiumIconWrap,
+              { backgroundColor: theme.accent + '20' },
+            ]}
+          >
+            <Crown size={20} color={theme.accent} strokeWidth={2.5} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText style={[styles.premiumEyebrow, { color: theme.accent }]}>
+              CHEF LUNA PREMIUM
+            </AppText>
+            <AppText style={[styles.premiumTitle, { color: theme.text }]}>
+              {quota.usados === 0
+                ? 'Caducidad, plan semanal y más · Ver planes'
+                : `${quota.limite - quota.usados} ${
+                    quota.limite - quota.usados === 1
+                      ? 'escaneo restante'
+                      : 'escaneos restantes'
+                  } este mes`}
+            </AppText>
+          </View>
+          <ArrowRight size={18} color={theme.accent} strokeWidth={2.5} />
+        </TouchableOpacity>
+      )}
       {ingredientes.length > 0 && (
         <View style={[styles.potentialCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <View style={styles.potentialHeader}>
@@ -434,35 +477,46 @@ export default function DespensaScreen() {
               <AppText style={[styles.sectionTitle, { color: theme.text }]}>Compra estratégica</AppText>
             </View>
           </View>
-          <ChefShoppingOpportunityCard
-            compra={{
-              ingrediente: nombreIngrediente,
-              cantidad: cantidadDesbloqueada,
-              costo: desbloqueo.costo,
-              razon: desbloqueo.razon.replace(/[_-]+/g, ' '),
-            }}
-            onPress={() => {
-              if (!desbloqueo.ingrediente) return;
-              const idReceta = recetaOportunidad?.id;
-              agregarIngrediente(desbloqueo.ingrediente);
-              if (idReceta) {
-                router.push({
-                  pathname: '/receta/[id]',
-                  params: {
-                    id: idReceta,
-                    modo: 'oportunidad',
-                    ingrediente: desbloqueo.ingrediente,
-                  },
-                });
-              } else {
-                Alert.alert(
-                  'Ingrediente agregado',
-                  `Se agregó ${nombreIngrediente} a tu despensa, pero no pude encontrar la receta desbloqueada en el catálogo.`,
-                  [{ text: 'OK' }],
-                );
-              }
-            }}
-          />
+        <ChefShoppingOpportunityCard
+  compra={{
+    ingrediente: nombreIngrediente,
+    cantidad: cantidadDesbloqueada,
+    costo: desbloqueo.costo,
+    razon: desbloqueo.razon.replace(/[_-]+/g, ' '),
+  }}
+  receta={recetaOportunidad}
+  onPress={() => {
+    if (!desbloqueo.ingrediente) return;
+    const idReceta = recetaOportunidad?.id;
+    agregarIngrediente(desbloqueo.ingrediente);
+    if (idReceta) {
+      router.push({
+        pathname: '/receta/[id]',
+        params: {
+          id: idReceta,
+          modo: 'oportunidad',
+          ingrediente: desbloqueo.ingrediente,
+        },
+      });
+    } else {
+      Alert.alert(
+        'Ingrediente agregado',
+        `Se agregó ${nombreIngrediente} a tu despensa, pero no pude encontrar la receta desbloqueada en el catálogo.`,
+        [{ text: 'OK' }],
+      );
+    }
+  }}
+  onVerReceta={
+    recetaOportunidad
+      ? () => {
+          router.push({
+            pathname: '/receta/[id]',
+            params: { id: recetaOportunidad.id, modo: 'oportunidad', ingrediente: desbloqueo.ingrediente },
+          });
+        }
+      : undefined
+  }
+/>
         </View>
       )}
 
@@ -802,5 +856,31 @@ const createStyles = (theme: ThemeColors) =>
       fontSize: 11,
       fontWeight: '900',
       letterSpacing: 0.8,
+    },
+        premiumBanner: {
+      marginTop: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 14,
+      borderRadius: 18,
+      borderWidth: 1.5,
+    },
+    premiumIconWrap: {
+      width: 42,
+      height: 42,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    premiumEyebrow: {
+      fontSize: 9,
+      fontWeight: '900',
+      letterSpacing: 1.6,
+    },
+    premiumTitle: {
+      fontSize: 13,
+      fontWeight: '800',
+      marginTop: 3,
     },
   });

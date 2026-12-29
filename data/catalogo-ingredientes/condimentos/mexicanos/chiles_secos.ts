@@ -3,7 +3,36 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 
 export const CHILES_SECOS: IngredienteCatalogo[] = [
-
+  {
+    id: 'chile_seco',
+    nombre: 'Chile seco',
+    aliases: ['chile seco'],
+    precioUnitario: 180,
+    unidad: 'kg',
+    precio: { minimo: 130, promedio: 180, maximo: 250, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'condimentos',
+    subcategoria: 'chiles_secos',
+    basico: false,
+    tags: ['chile', 'picante', 'mexicano', 'seco', 'tailandes'],
+    cocinas: ['mexicana', 'tailandesa', 'asiatica', 'latina'],
+    tecnicas: ['tostar', 'remojar', 'moler', 'infusionar'],
+    nivel: 'basico',
+    familias: ['chiles', 'especias', 'picantes'],
+    usos: ['pad thai', 'salsas', 'adobos', 'moles', 'guisos'],
+    roles: ['picante', 'aroma', 'color'],
+    combinaCon: ['ajo', 'jitomate', 'cebolla_blanca', 'tamarindo', 'cacahuate'],
+    sustitutos: ['chile_en_polvo'],
+    sustitutosEconomicos: ['chile_en_polvo'],
+    perfilSabor: {
+      dulce: 2, acido: 0, salado: 0, amargo: 2, umami: 2, picante: 8,
+      ahumado: 3, graso: 0, fresco: 0, aromatico: 5,
+    },
+    sabores: ['picante', 'ahumado', 'frutal'],
+    texturas: ['seca', 'arrugada'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_seco_y_cerrado',
+    recetasCompatibles: ['pad thai', 'mole poblano', 'salsa roja'],
+  },
 {
 id:'chile_guajillo',
 

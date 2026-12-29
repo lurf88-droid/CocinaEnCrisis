@@ -126,7 +126,40 @@ export const ACIDOS_VINAGRES: IngredienteCatalogo[] = [
     ],
   },
 
-
+  // ====================================================
+  // 🍶 VINAGRE DE VINO
+  // ====================================================
+  {
+    id: 'vinagre_vino',
+    nombre: 'Vinagre de vino',
+    aliases: ['vinagre de vino', 'vinagre de vino tinto', ],
+    precioUnitario: 90,
+    unidad: 'litro',
+    precio: { minimo: 60, promedio: 90, maximo: 140, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'vinagres',
+    basico: false,
+    tags: ['acido', 'vinagre', 'frances', 'gastrique'],
+    cocinas: ['francesa', 'italiana', 'mediterranea', 'espanola'],
+    tecnicas: ['desglasar', 'reducir', 'gastrique', 'marinar', 'aliñar'],
+    nivel: 'basico',
+    familias: ['vinagres', 'acidos', 'condimentos'],
+    usos: ['canard a l orange', 'gastrique', 'salsas', 'vinagretas', 'marinadas'],
+    roles: ['acidez', 'equilibrio', 'desglasante'],
+    combinaCon: ['azucar', 'naranja', 'grand_marnier', 'vino_tinto', 'mantequilla'],
+    sustitutos: ['vinagre'],
+    sustitutosEconomicos: ['vinagre'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 0, acido: 10, salado: 0, amargo: 1, umami: 0, picante: 1,
+      ahumado: 0, graso: 0, fresco: 3, aromatico: 3,
+    },
+    sabores: ['acido', 'aromatico'],
+    texturas: ['liquida'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_fresco_y_oscuro',
+    recetasCompatibles: ['canard a l orange', 'gastrique', 'vinagreta', 'beurre blanc'],
+  },
   // ====================================================
   // 🍎 VINAGRE DE MANZANA
   // ====================================================

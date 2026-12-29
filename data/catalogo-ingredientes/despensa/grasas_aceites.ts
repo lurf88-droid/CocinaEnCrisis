@@ -658,7 +658,40 @@ compraFraccionable: false,
     ],
   },
 
-
+// ====================================================
+  // 🫙 ACEITE DE AJONJOLÍ
+  // ====================================================
+  {
+    id: 'aceite_ajonjoli',
+    nombre: 'Aceite de ajonjolí',
+    aliases: ['aceite de ajonjoli', 'aceite de sesamo', 'sesame oil'],
+    precioUnitario: 180,
+    unidad: 'litro',
+    precio: { minimo: 150, promedio: 180, maximo: 220, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'aceites',
+    basico: false,
+    tags: ['grasa', 'aromatico', 'asiatico'],
+    cocinas: ['china', 'japonesa', 'coreana', 'asiatica'],
+    tecnicas: ['sazonar', 'saltear', 'terminar'],
+    nivel: 'intermedio',
+    familias: ['aceites', 'aromaticos', 'asiaticos'],
+    usos: ['ramen', 'salteados', 'aderezos'],
+    roles: ['aroma', 'grasa', 'finalizador'],
+    combinaCon: ['salsa_soja', 'sesamo', 'cebollin'],
+    sustitutos: ['aceite'],
+    sustitutosEconomicos: ['aceite'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 0, acido: 0, salado: 0, amargo: 0, umami: 3, picante: 0,
+      ahumado: 4, graso: 10, fresco: 0, aromatico: 8,
+    },
+    sabores: ['tostado', 'aromatico', 'graso'],
+    texturas: ['liquida'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_fresco_y_oscuro',
+    recetasCompatibles: ['ramen tonkotsu', 'salteados', 'aderezo de sushi'],
+  },
   // ====================================================
   // 🥥 ACEITE DE COCO
   // ====================================================

@@ -1,0 +1,2066 @@
+﻿
+===== 1a) Archivos catalogo / ingredient =====
+E:\CocinaEnCrisis\components\despensa\AgregarIngredientesPanel.tsx
+E:\CocinaEnCrisis\components\home\IngredientesList.tsx
+E:\CocinaEnCrisis\components\home\IngredientesRapidos.tsx
+E:\CocinaEnCrisis\components\ingredients\IngredientIcon.tsx
+E:\CocinaEnCrisis\components\recipe\IngredienteItem.tsx
+E:\CocinaEnCrisis\components\recipe\IngredientItem.tsx
+E:\CocinaEnCrisis\components\ui\rustic\RusticIngredientChip.tsx
+E:\CocinaEnCrisis\constants\emoji-ingredientes.ts
+E:\CocinaEnCrisis\constants\ingredientCosts.ts
+E:\CocinaEnCrisis\constants\ingredientImages.ts
+E:\CocinaEnCrisis\constants\ingredients.ts
+E:\CocinaEnCrisis\context\IngredientesContext.tsx
+E:\CocinaEnCrisis\data\catalogo-ingredientes.ts
+E:\CocinaEnCrisis\data\sustituciones-ingredientes.ts
+E:\CocinaEnCrisis\data\validadores\validarCatalogo.ts
+E:\CocinaEnCrisis\lib\ocr\matchCatalogoV2.ts
+E:\CocinaEnCrisis\types\ingrediente.ts
+E:\CocinaEnCrisis\utils\conversionIngredientes.ts
+E:\CocinaEnCrisis\utils\resolverIngrediente.ts
+
+===== 1b) Archivos que contienen precioUnitario =====
+E:\CocinaEnCrisis\data\catalogo-ingredientes.ts:29
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bases\fondos.ts:37
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bases\masas_mexicanas.ts:12
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bases\reducciones.ts:19
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bases\salsas_madre.ts:38
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bases\salsas_mexicanas.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bases\tecnicas_base.ts:36
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bases\moles\moles.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bebidas\cafe\cafe_molido.ts:26
+E:\CocinaEnCrisis\data\catalogo-ingredientes\bebidas\vinos\vinos.ts:9
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\aromaticos_deshidratados.ts:14
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\chiles.ts:13
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\especias_individuales.ts:15
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\especias_mexicanas.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\hierbas_secas.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\mezlas_especias.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\pastas_condimentos.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\sales.ts:25
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\salsas_condimentos.ts:12
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\mexicanos\chiles_secos.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\mexicanos\envolturas_naturales.ts:24
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\mexicanos\especias_mexicanas.ts:23
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\mexicanos\hierbas_aromaticas.ts:10
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\mexicanos\maiz_derivados.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\acidos_vinagres.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\almidones_espesantes.ts:23
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\arroces.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\cereales.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\cereales_preparados.ts:24
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\empanizados.ts:13
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\endulzantes.ts:11
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\enlatados_conservas.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\grasas_aceites.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\harinas.ts:12
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\masas.ts:24
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\panes.ts:9
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\pastas.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\frutas\frutas.ts:9
+E:\CocinaEnCrisis\data\catalogo-ingredientes\frutas\frutas_exoticas.ts:23
+E:\CocinaEnCrisis\data\catalogo-ingredientes\japonesa\algas.ts:12
+E:\CocinaEnCrisis\data\catalogo-ingredientes\japonesa\fideos.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\japonesa\pastas.ts:23
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\cremas.ts:26
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\leches.ts:41
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\mantequillas.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\yogures.ts:13
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\quesos\especiales.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\quesos\frescos.ts:9
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\quesos\madurados.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\lacteos\quesos\semiduros.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\panaderia\panes_mexicanos\pan_cemita.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\aves.ts:9
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\borrego.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\cerdo.ts:9
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\huevos.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\pescados.ts:9
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\res.ts:12
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\carnicos_preparados\carnicos_preparados.ts:24
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\mariscos\crustaceos.ts:19
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\mariscos\moluscos.ts:19
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas-vegetales\derivados_soya.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas-vegetales\gluten.ts:22
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas-vegetales\legumbres.ts:13
+E:\CocinaEnCrisis\data\catalogo-ingredientes\reposteria\reposteria.ts:12
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\frutos_secos.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\pseudocereales.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\semillas_oleaginosas.ts:23
+E:\CocinaEnCrisis\data\catalogo-ingredientes\verduras\aromaticos.ts:11
+E:\CocinaEnCrisis\data\catalogo-ingredientes\verduras\cruciferas.ts:21
+E:\CocinaEnCrisis\data\catalogo-ingredientes\verduras\hojas_verdes.ts:23
+E:\CocinaEnCrisis\data\catalogo-ingredientes\verduras\hongos.ts:19
+E:\CocinaEnCrisis\data\catalogo-ingredientes\verduras\tuberculos_raices.ts:20
+E:\CocinaEnCrisis\data\catalogo-ingredientes\verduras\verduras.ts:13
+E:\CocinaEnCrisis\data\catalogo-ingredientes\verduras\verdurasgourmet.ts:20
+E:\CocinaEnCrisis\data\validadores\validarCatalogo.ts:109
+E:\CocinaEnCrisis\services\compra.service.ts:92
+E:\CocinaEnCrisis\services\costos-aprendidos.service.ts:72
+E:\CocinaEnCrisis\services\costos.service.ts:648
+E:\CocinaEnCrisis\utils\desbloqueo.ts:403
+E:\CocinaEnCrisis\utils\lista-compras.ts:659
+E:\CocinaEnCrisis\utils\mi-negocio.ts:29
+
+===== 1c) Buscar semola_trigo / panceta_cerdo / curcuma en codigo =====
+E:\CocinaEnCrisis\components\ingredients\IngredientIcon.tsx:76:   { claves: ['pimienta', 'oregano', 'comino', 'canela', 'paprika', 'curcuma', 'pápalo'], icono: 'shaker-outline' },
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\especias_individuales.ts:1248: id:'curcuma',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\especias_individuales.ts:1253: 'curcuma molida',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\condimentos\mezlas_especias.ts:91:       'curcuma',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\despensa\harinas.ts:469:     id: 'semola_trigo',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\cerdo.ts:92:     sustitutos: ['hueso_res', 'panceta_cerdo'],
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\cerdo.ts:110:     id: 'panceta_cerdo',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\cerdo.ts:728:       'panceta_cerdo',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\cerdo.ts:1006:       'panceta_cerdo',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\cerdo.ts:1062:     id: 'panceta_cerdo',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\proteinas\cerdo.ts:1286:       'panceta_cerdo',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\pseudocereales.ts:432:     id: 'semola_trigo',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\semillas_oleaginosas.ts:1164:       'curcuma',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\semillas_oleaginosas.ts:1297:       'curcuma',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\semillas_oleaginosas.ts:1353:     id: 'curcuma',
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\semillas_oleaginosas.ts:1355:     aliases: ['curcuma', 'turmeric', 'azafran de la india'],
+E:\CocinaEnCrisis\data\catalogo-ingredientes\semillas-cereales\semillas_oleaginosas.ts:1404:     combinaCon: ['garam_masala', 'curcuma', 'leche_coco', 'pollo'],
+
+===== 2) cooking/[id] 150-360 =====
+150:       const mensaje = `¡Acabo de preparar *${receta?.titulo}* con Chef Luna! 🧑‍🍳✨🔥\n\nDescarga la app y cocina como un chef: https://play.google.com/store/apps/details?id=com.lunacode.cocinaencrisis`;
+151:       await Share.share({ message: mensaje });
+152:     } catch (error) {
+153:       console.error(error);
+154:     }
+155:   };
+156: 
+157:   const confirmarSalida = () => {
+158:     if (pasoActual === 0 && !mostrarContinuar) {
+159:       router.back();
+160:       return;
+161:     }
+162:     Alert.alert(
+163:       '¿Salir de la preparación?',
+164:       'Tu progreso está guardado y podrás continuar después.',
+165:       [
+166:         { text: 'Seguir cocinando', style: 'cancel' },
+167:         { text: 'Salir', onPress: () => router.back() },
+168:       ]
+169:     );
+170:   };
+171: 
+172:   if (!receta) {
+173:     return (
+174:       <Screen style={styles.screen}>
+175:         <View style={styles.notFoundCard}>
+176:           <View style={styles.notFoundIcon}>
+177:             <MaterialCommunityIcons name="silverware-clean" size={38} color={theme.accent} />
+178:           </View>
+179:           <AppText style={styles.notFoundEyebrow}>CHEF LUNA</AppText>
+180:           <AppText style={styles.notFoundTitle}>Receta no encontrada</AppText>
+181:           <AppText style={styles.notFoundText}>
+182:             No pude abrir esta preparación. Podemos volver al catálogo y elegir otra receta.
+183:           </AppText>
+184:           <TouchableOpacity
+185:             activeOpacity={0.86}
+186:             style={styles.notFoundButton}
+187:             onPress={() => router.replace('/(tabs)/explore')}
+188:           >
+189:             <AppText style={styles.notFoundButtonText}>Ver recetas</AppText>
+190:             <MaterialCommunityIcons name="arrow-right" size={18} color={theme.primaryText} />
+191:           </TouchableOpacity>
+192:         </View>
+193:       </Screen>
+194:     );
+195:   }
+196: 
+197:   const paso = receta.pasos[pasoActual];
+198:   const pasoActualData = typeof paso === 'string' ? null : paso;
+199:   const porcentaje = receta.pasos.length === 0 ? 0 : Math.round(((pasoActual + 1) / receta.pasos.length) * 100);
+200:   const ultimoPaso = pasoActual >= receta.pasos.length - 1;
+201: 
+202:   if (terminado) {
+203:     return (
+204:       <Screen style={styles.screen}>
+205:         <View style={styles.finishedHero}>
+206:           <View style={styles.finishedIcon}>
+207:             <MaterialCommunityIcons name="check-bold" size={34} color={theme.primaryText} />
+208:           </View>
+209:           <AppText style={styles.finishedEyebrow}>MISIÓN CUMPLIDA</AppText>
+210:           <AppText style={styles.finishedTitle}>¡Platillo terminado!</AppText>
+211:           <AppText style={styles.finishedRecipe}>{receta.titulo}</AppText>
+212:           <AppText style={styles.finishedText}>
+213:             {receta.chefFinal ?? `Preparaste ${receta.titulo}. Ya forma parte de tu historial.`}
+214:           </AppText>
+215:         </View>
+216: 
+217:         {receta.señalesExito && (
+218:           <View style={styles.successCard}>
+219:             <View style={styles.successHeader}>
+220:               <View style={styles.successIcon}>
+221:                 <MaterialCommunityIcons name="eye-outline" size={22} color={theme.accent} />
+222:               </View>
+223:               <View style={styles.successHeaderText}>
+224:                 <AppText style={styles.successEyebrow}>CHEQUEO FINAL</AppText>
+225:                 <AppText style={styles.successTitle}>Así debe quedar</AppText>
+226:               </View>
+227:             </View>
+228:             <SuccessItem
+229:               icon="eye-outline"
+230:               label="Vista"
+231:               value={receta.señalesExito.vista}
+232:               styles={styles}
+233:               color={theme.accent}
+234:             />
+235:             <SuccessItem
+236:               icon="flower-outline"
+237:               label="Aroma"
+238:               value={receta.señalesExito.olor}
+239:               styles={styles}
+240:               color={theme.accent}
+241:             />
+242:             <SuccessItem
+243:               icon="silverware-fork-knife"
+244:               label="Textura"
+245:               value={receta.señalesExito.textura}
+246:               styles={styles}
+247:               color={theme.accent}
+248:             />
+249:           </View>
+250:         )}
+251: 
+252:         <View style={styles.historyNotice}>
+253:           <MaterialCommunityIcons name="history" size={22} color={theme.success} />
+254:           <View style={styles.historyNoticeContent}>
+255:             <AppText style={styles.historyNoticeTitle}>Guardada en tu historial</AppText>
+256:             <AppText style={styles.historyNoticeText}>
+257:               Chef Luna recordará que ya preparaste esta receta.
+258:             </AppText>
+259:           </View>
+260:         </View>
+261: 
+262:         <View style={styles.shareRow}>
+263:           <TouchableOpacity activeOpacity={0.8} style={styles.shareButton} onPress={compartirLogroImagen}>
+264:             <MaterialCommunityIcons name="image-multiple-outline" size={20} color={theme.accent} />
+265:             <AppText style={styles.shareButtonText}>Compartir Tarjeta</AppText>
+266:           </TouchableOpacity>
+267: 
+268:           <TouchableOpacity activeOpacity={0.8} style={styles.shareButton} onPress={compartirLogroTexto}>
+269:             <MaterialCommunityIcons name="text-box-outline" size={20} color={theme.accent} />
+270:             <AppText style={styles.shareButtonText}>Compartir Texto</AppText>
+271:           </TouchableOpacity>
+272:         </View>
+273: 
+274:         <AppButton style={styles.finishedButton} onPress={() => router.replace('/(tabs)')}>
+275:           Volver a Mi Cocina
+276:         </AppButton>
+277: 
+278:         <View style={styles.hiddenContainer} pointerEvents="none">
+279:           <ViewShot ref={viewShotRef} options={{ format: 'png', quality: 1.0 }}>
+280:             <View style={styles.shareCard}>
+281:               <View style={styles.shareCardHeader}>
+282:                 <MaterialCommunityIcons name="chef-hat" size={50} color={theme.accent} />
+283:                 <AppText style={styles.shareCardBrand}>CHEF LUNA</AppText>
+284:               </View>
+285:               <AppText style={styles.shareCardEyebrow}>¡MISIÓN CUMPLIDA!</AppText>
+286:               <AppText style={styles.shareCardTitle}>{receta.titulo}</AppText>
+287:               <View style={styles.shareCardDivider} />
+288:               <AppText style={styles.shareCardText}>
+289:                 Acabo de preparar esta delicia. ¡Descarga la app y conviértete en un chef estrella! 🌟
+290:               </AppText>
+291:               <View style={styles.shareCardFooter}>
+292:                 <AppText style={styles.shareCardFooterText}>chefluna.app</AppText>
+293:               </View>
+294:             </View>
+295:           </ViewShot>
+296:         </View>
+297:       </Screen>
+298:     );
+299:   }
+300: 
+301:   return (
+302:     <Screen scrollRef={scrollRef} style={styles.screen}>
+303:       {timerActivo && (
+304:         <View style={styles.floatingTimer}>
+305:           <MaterialCommunityIcons name="timer-sand" size={24} color={theme.primaryText} />
+306:           <AppText style={styles.floatingTimerText}>{formatearTiempo(segundosRestantes)}</AppText>
+307:           <TouchableOpacity onPress={() => setTimerActivo(false)} style={styles.cancelTimer}>
+308:             <MaterialCommunityIcons name="close" size={20} color={theme.danger} />
+309:           </TouchableOpacity>
+310:         </View>
+311:       )}
+312: 
+313:       <View style={styles.hero}>
+314:         <View style={styles.heroTop}>
+315:           <TouchableOpacity activeOpacity={0.82} style={styles.backButton} onPress={confirmarSalida}>
+316:             <MaterialCommunityIcons name="arrow-left" size={22} color={theme.text} />
+317:           </TouchableOpacity>
+318:           <View style={styles.heroIdentity}>
+319:             <AppText style={styles.heroEyebrow}>COCINANDO CON CHEF LUNA</AppText>
+320:             <AppText numberOfLines={2} style={styles.heroTitle}>{receta.titulo}</AppText>
+321:           </View>
+322:           <View style={styles.stepBadge}>
+323:             <AppText style={styles.stepBadgeValue}>{pasoActual + 1}</AppText>
+324:             <AppText style={styles.stepBadgeLabel}>DE {receta.pasos.length}</AppText>
+325:           </View>
+326:         </View>
+327: 
+328:         <View style={styles.progressHeader}>
+329:           <AppText style={styles.progressLabel}>PROGRESO</AppText>
+330:           <AppText style={styles.progressPercent}>{porcentaje}%</AppText>
+331:         </View>
+332:         <View style={styles.progressTrack}>
+333:           <View style={[styles.progressFill, { width: `${porcentaje}%` }]} />
+334:         </View>
+335:         <AppText style={styles.progressCaption}>
+336:           {ultimoPaso ? 'Último paso. Ya casi está listo.' : `Paso ${pasoActual + 1} de ${receta.pasos.length}`}
+337:         </AppText>
+338:       </View>
+339: 
+340:       {mostrarContinuar && (
+341:         <CookingResumeCard
+342:           receta={receta.titulo}
+343:           paso={pasoActual}
+344:           total={receta.pasos.length}
+345:           tituloPaso={typeof paso === 'string' ? paso : paso.titulo}
+346:           onContinuar={() => setMostrarContinuar(false)}
+347:         />
+348:       )}
+349: 
+350:       <View style={styles.chefCard}>
+351:         <View style={styles.chefHeader}>
+352:           <View style={styles.chefIcon}>
+353:             <MaterialCommunityIcons name="chef-hat" size={25} color={theme.accent} />
+354:           </View>
+355:           <View style={styles.chefIdentity}>
+356:             <AppText style={styles.chefEyebrow}>CHEF LUNA</AppText>
+357:             <AppText style={styles.chefTitle}>Pon atención a este paso</AppText>
+358:           </View>
+359:           {pasoActualData?.nivelImportancia === 'critico' && (
+360:             <View style={styles.criticalBadge}>
+
+===== 3) nutricion.service 1-330 =====
+1: // services/nutricion.service.ts
+2: 
+3: import type { Receta } from '@/types/receta';
+4: import {
+5:   buscarNutricionIngrediente,
+6:   type Nutricion100g,
+7: } from '@/data/tabla-nutricional';
+8: 
+9: // ======================================================
+10: // TIPOS
+11: // ======================================================
+12: 
+13: export type NutricionReceta = {
+14:   calorias: number;
+15:   proteina: number;
+16:   carbohidratos: number;
+17:   grasa: number;
+18:   fibra: number;
+19: 
+20:   // Por porción
+21:   caloriasPorPorcion: number;
+22:   proteinaPorPorcion: number;
+23:   carbohidratosPorPorcion: number;
+24:   grasaPorPorcion: number;
+25:   fibraPorPorcion: number;
+26: 
+27:   // Metadatos
+28:   porciones: number;
+29:   ingredientesConDatos: number;
+30:   ingredientesSinDatos: number;
+31:   confianza: 'alta' | 'media' | 'baja';
+32: };
+33: 
+34: export type NutricionDia = {
+35:   kcal: number;
+36:   prot: number;
+37:   carb: number;
+38:   grasa: number;
+39:   fibra: number;
+40: };
+41: 
+42: // ======================================================
+43: // ⚖️ PESO APROXIMADO POR PIEZA (gramos)
+44: // ======================================================
+45: // Se incluye localmente para evitar fallos por require dinámico
+46: // o por cambios en @/data/conversiones-unidades.
+47: 
+48: const PESO_POR_UNIDAD: Record<string, number> = {
+49:   // Chiles secos
+50:   chile_guajillo: 8,
+51:   chile_ancho: 15,
+52:   chile_pasilla: 12,
+53:   chile_morita: 8,
+54:   chile_mulato: 15,
+55:   chipotle: 10,
+56: 
+57:   // Aromáticos
+58:   ajo: 10,
+59:   cebolla_blanca: 150,
+60:   cebolla_morada: 150,
+61:   laurel: 1,
+62:   canela: 5,
+63: 
+64:   // Maíz y derivados
+65:   tostada_maiz: 15,
+66:   tortilla_maiz: 30,
+67:   hoja_maiz: 5,
+68: 
+69:   // Frutas
+70:   limon: 80,
+71:   naranja: 180,
+72:   naranja_agria: 180,
+73:   aguacate: 200,
+74:   manzana: 180,
+75:   pera: 170,
+76:   durazno: 150,
+77:   granada: 250,
+78: 
+79:   // Verduras
+80:   chayote: 350,
+81:   jitomate: 120,
+82:   tomate: 120,
+83:   pepino: 250,
+84:   papa: 180,
+85:   zanahoria: 100,
+86:   calabaza_italiana: 200,
+87:   rabano: 30,
+88:   chile_serrano: 12,
+89:   chile_poblano: 120,
+90:   elote: 250,
+91: 
+92:   // Envolturas
+93:   hoja_maguey: 80,
+94:   hoja_platano: 200,
+95: 
+96:   // Proteínas
+97:   huevo: 50,
+98:   pollo: 1800,
+99:   pollo_entero: 1800,
+100:   pechuga_pollo: 300,
+101:   muslo_pollo: 200,
+102:   pierna_pollo: 180,
+103:   alas_pollo: 80,
+104:   gallina: 2000,
+105:   pavo: 5000,
+106:   pechuga_pavo: 400,
+107: 
+108:   // Despensa
+109:   pasta_lasagna: 15,
+110: 
+111:   // Conservas
+112:   atun_lata: 140,
+113: 
+114:   // Caldos
+115:   caldo_de_pollo: 1000,
+116:   caldo_pollo: 1000,
+117:   caldo_de_res: 1000,
+118:   caldo_res: 1000,
+119:   caldo_de_verduras: 1000,
+120:   caldo_verduras: 1000,
+121: };
+122: 
+123: // ======================================================
+124: // 🔤 NORMALIZAR UNIDAD
+125: // ======================================================
+126: 
+127: function normalizarUnidad(unidad: string): string {
+128:   return String(unidad ?? '')
+129:     .toLowerCase()
+130:     .trim()
+131:     .normalize('NFD')
+132:     .replace(/[\u0300-\u036f]/g, '');
+133: }
+134: 
+135: function normalizarId(id: string): string {
+136:   return String(id ?? '')
+137:     .toLowerCase()
+138:     .trim()
+139:     .normalize('NFD')
+140:     .replace(/[\u0300-\u036f]/g, '')
+141:     .replace(/[-\s]+/g, '_');
+142: }
+143: 
+144: // ======================================================
+145: // 🔄 CONVERSIÓN DE UNIDADES A GRAMOS
+146: // ======================================================
+147: 
+148: function convertirAGramos(
+149:   ingredienteId: string,
+150:   cantidad: number,
+151:   unidad: string,
+152: ): number | null {
+153:   if (!Number.isFinite(cantidad) || cantidad <= 0) return null;
+154: 
+155:   const u = normalizarUnidad(unidad);
+156: 
+157:   // Conversiones directas de peso / volumen
+158:   if (u === 'kg' || u === 'kilo' || u === 'kilos' || u === 'kilogramos') {
+159:     return cantidad * 1000;
+160:   }
+161:   if (u === 'g' || u === 'gr' || u === 'grs' || u === 'gramos') {
+162:     return cantidad;
+163:   }
+164:   if (u === 'litro' || u === 'litros' || u === 'l' || u === 'lt') {
+165:     return cantidad * 1000;
+166:   }
+167:   if (u === 'ml' || u === 'mililitros' || u === 'cc') {
+168:     return cantidad;
+169:   }
+170: 
+171:   // Medidas caseras
+172:   if (u === 'taza' || u === 'tazas') return cantidad * 240;
+173:   if (u === 'cda' || u === 'cdas' || u === 'cucharada' || u === 'cucharadas') {
+174:     return cantidad * 15;
+175:   }
+176:   if (u === 'cdta' || u === 'cdtas' || u === 'cucharadita' || u === 'cucharaditas') {
+177:     return cantidad * 5;
+178:   }
+179: 
+180:   // Pieza → gramos usando tabla local
+181:   if (
+182:     u === 'pieza' ||
+183:     u === 'piezas' ||
+184:     u === 'pza' ||
+185:     u === 'pzas' ||
+186:     u === 'unidad' ||
+187:     u === 'unidades'
+188:   ) {
+189:     const idNorm = normalizarId(ingredienteId);
+190:     const peso =
+191:       PESO_POR_UNIDAD[idNorm] ??
+192:       PESO_POR_UNIDAD[ingredienteId] ??
+193:       null;
+194: 
+195:     if (typeof peso === 'number' && peso > 0) {
+196:       return cantidad * peso;
+197:     }
+198:     return null;
+199:   }
+200: 
+201:   // Lata (si aparece)
+202:   if (u === 'lata' || u === 'latas') {
+203:     const idNorm = normalizarId(ingredienteId);
+204:     if (idNorm.includes('atun')) return cantidad * 140;
+205:     return null;
+206:   }
+207: 
+208:   return null;
+209: }
+210: 
+211: // ======================================================
+212: // CÁLCULO POR INGREDIENTE
+213: // ======================================================
+214: 
+215: export function calcularNutricionIngrediente(
+216:   ingredienteId: string,
+217:   cantidad: number,
+218:   unidad: string,
+219: ): {
+220:   kcal: number;
+221:   prot: number;
+222:   carb: number;
+223:   grasa: number;
+224:   fibra: number;
+225: } | null {
+226:   const gramos = convertirAGramos(ingredienteId, cantidad, unidad);
+227:   if (gramos === null || gramos <= 0) return null;
+228: 
+229:   const info: Nutricion100g | null = buscarNutricionIngrediente(ingredienteId);
+230:   if (!info) return null;
+231: 
+232:   const factor = gramos / 100;
+233: 
+234:   return {
+235:     kcal: info.kcal * factor,
+236:     prot: info.prot * factor,
+237:     carb: info.carb * factor,
+238:     grasa: info.grasa * factor,
+239:     fibra: (info.fibra ?? 0) * factor,
+240:   };
+241: }
+242: 
+243: // ======================================================
+244: // CÁLCULO POR RECETA
+245: // ======================================================
+246: 
+247: export function calcularNutricionReceta(receta: Receta): NutricionReceta {
+248:   let kcal = 0;
+249:   let prot = 0;
+250:   let carb = 0;
+251:   let grasa = 0;
+252:   let fibra = 0;
+253: 
+254:   let conDatos = 0;
+255:   let sinDatos = 0;
+256: 
+257:   for (const ing of receta.ingredientes) {
+258:     const cantidadNum = typeof ing.cantidad === 'number' ? ing.cantidad : 0;
+259:     const r = calcularNutricionIngrediente(ing.id, cantidadNum, ing.unidad);
+260: 
+261:     if (r) {
+262:       kcal += r.kcal;
+263:       prot += r.prot;
+264:       carb += r.carb;
+265:       grasa += r.grasa;
+266:       fibra += r.fibra;
+267:       conDatos++;
+268:     } else {
+269:       sinDatos++;
+270:     }
+271:   }
+272: 
+273:   const porciones = Math.max(1, receta.porciones ?? 1);
+274: 
+275:   const total = conDatos + sinDatos;
+276:   const pctConDatos = total > 0 ? conDatos / total : 0;
+277: 
+278:   let confianza: 'alta' | 'media' | 'baja';
+279:   if (pctConDatos >= 0.85) confianza = 'alta';
+280:   else if (pctConDatos >= 0.5) confianza = 'media';
+281:   else confianza = 'baja';
+282: 
+283:   return {
+284:     calorias: Math.round(kcal),
+285:     proteina: Math.round(prot),
+286:     carbohidratos: Math.round(carb),
+287:     grasa: Math.round(grasa),
+288:     fibra: Math.round(fibra),
+289: 
+290:     caloriasPorPorcion: Math.round(kcal / porciones),
+291:     proteinaPorPorcion: Math.round(prot / porciones),
+292:     carbohidratosPorPorcion: Math.round(carb / porciones),
+293:     grasaPorPorcion: Math.round(grasa / porciones),
+294:     fibraPorPorcion: Math.round(fibra / porciones),
+295: 
+296:     porciones,
+297:     ingredientesConDatos: conDatos,
+298:     ingredientesSinDatos: sinDatos,
+299:     confianza,
+300:   };
+301: }
+302: 
+303: // ======================================================
+304: // CÁLCULO POR DÍA
+305: // ======================================================
+306: 
+307: export function calcularNutricionDia(recetas: Receta[]): NutricionDia {
+308:   let kcal = 0;
+309:   let prot = 0;
+310:   let carb = 0;
+311:   let grasa = 0;
+312:   let fibra = 0;
+313: 
+314:   for (const r of recetas) {
+315:     const n = calcularNutricionReceta(r);
+316:     kcal += n.caloriasPorPorcion;
+317:     prot += n.proteinaPorPorcion;
+318:     carb += n.carbohidratosPorPorcion;
+319:     grasa += n.grasaPorPorcion;
+320:     fibra += n.fibraPorPorcion;
+321:   }
+322: 
+323:   return {
+324:     kcal: Math.round(kcal),
+325:     prot: Math.round(prot),
+326:     carb: Math.round(carb),
+327:     grasa: Math.round(grasa),
+328:     fibra: Math.round(fibra),
+329:   };
+330: }
+
+===== 4) NutricionSemanaCard =====
+// components/menu/NutricionSemanaCard.tsx
+import { useMemo } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import {
+  CheckCircle2,
+  ChevronRight,
+  Lock,
+  Sparkles,
+  Target,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react-native';
+
+import { AppText } from '@/components/ui/AppText';
+import { useTheme, type ThemeColors } from '@/context/ThemeContext';
+import { usePremium } from '@/context/PremiumContext';
+import { usePerfilNutricional } from '@/context/PerfilNutricionalContext';
+import { OBJETIVOS, analizarSemana } from '@/utils/objetivo-nutricional';
+import type { NutricionSemana } from '@/services/nutricion.service';
+import { PREMIUM_COPY } from '@/constants/premium';
+
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+type Props = {
+  nutricion: NutricionSemana;
+};
+
+type Clase = 'ok' | 'bajo' | 'alto';
+
+function clasificar(valor: number, objetivo: number): Clase {
+  if (objetivo <= 0) return 'ok';
+  const ratio = valor / objetivo;
+  if (ratio < 0.85) return 'bajo';
+  if (ratio > 1.15) return 'alto';
+  return 'ok';
+}
+
+export function NutricionSemanaCard({ nutricion }: Props) {
+  const { colors: theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { isPremium, esBeta } = usePremium();
+  const efectivoPremium = isPremium || esBeta;
+  const { perfil, objetivo } = usePerfilNutricional();
+
+  const prom = nutricion.promedioDiario;
+
+  const kcalObj = perfil?.caloriasDiariasObjetivo ?? 2000;
+  const protObj = perfil?.proteinaDiariaObjetivo ?? 100;
+  const carbObj = perfil?.carbosDiariosObjetivo ?? 250;
+  const grasaObj = perfil?.grasaDiariaObjetivo ?? 65;
+  const fibraObj = 25;
+
+  const analisis = useMemo(() => {
+    if (!perfil || !efectivoPremium) return null;
+    if (prom.kcal === 0) return null;
+    return analizarSemana(prom, perfil);
+  }, [perfil, efectivoPremium, prom]);
+
+  const meta = OBJETIVOS[objetivo];
+
+  // Score global (0-100)
+  const score = useMemo(() => {
+    if (!efectivoPremium || prom.kcal === 0) return null;
+    let s = 0;
+    const ratioKcal = prom.kcal / kcalObj;
+    if (ratioKcal >= 0.85 && ratioKcal <= 1.15) s += 40;
+    else if (ratioKcal >= 0.7 && ratioKcal <= 1.3) s += 25;
+    else if (ratioKcal >= 0.5 && ratioKcal <= 1.5) s += 12;
+
+    const ratioProt = prom.prot / protObj;
+    if (ratioProt >= 0.9) s += 30;
+    else if (ratioProt >= 0.7) s += 20;
+    else if (ratioProt >= 0.5) s += 10;
+
+    if (prom.fibra >= 25) s += 20;
+    else if (prom.fibra >= 15) s += 12;
+    else if (prom.fibra >= 10) s += 6;
+
+    const diasConDatos = DIAS.filter((d) => (nutricion.dias[d]?.kcal ?? 0) > 0).length;
+    s += Math.min(10, diasConDatos);
+
+    return Math.min(100, Math.max(0, s));
+  }, [efectivoPremium, prom, kcalObj, protObj, nutricion.dias]);
+
+  const calidad = useMemo(() => {
+    if (score === null) return null;
+    if (score >= 85) return { label: 'Excelente', emoji: '🥇', color: theme.success };
+    if (score >= 70) return { label: 'Bueno', emoji: '✅', color: theme.success };
+    if (score >= 50) return { label: 'Aceptable', emoji: '⚠️', color: theme.accent };
+    return { label: 'Mejorable', emoji: '📉', color: theme.danger };
+  }, [score, theme]);
+
+  const maxKcal = useMemo(() => {
+    const vals = DIAS.map((d) => nutricion.dias[d]?.kcal ?? 0);
+    return Math.max(kcalObj * 1.2, ...vals, 1);
+  }, [nutricion.dias, kcalObj]);
+
+  const tips = useMemo(() => {
+    if (!efectivoPremium || prom.kcal === 0) return [];
+    const arr: string[] = [];
+    if (prom.prot < protObj * 0.8) {
+      arr.push(`Proteína baja (${prom.prot}g vs ${protObj}g). Suma huevo, pollo o leguminosas.`);
+    }
+    if (prom.carb > carbObj * 1.2) {
+      arr.push(`Carbos altos (${prom.carb}g vs ${carbObj}g). Modera tortillas, pan o arroz.`);
+    }
+    if (prom.grasa > grasaObj * 1.2) {
+      arr.push(`Grasa alta (${prom.grasa}g vs ${grasaObj}g). Cuida frituras y aceites.`);
+    }
+    if (prom.fibra < 15) {
+      arr.push(`Fibra baja (${prom.fibra}g). Agrega más verduras y leguminosas.`);
+    }
+    return arr.slice(0, 2);
+  }, [efectivoPremium, prom, protObj, carbObj, grasaObj]);
+
+  const diaPico = useMemo(() => {
+    let maxDia = '';
+    let maxVal = 0;
+    for (const d of DIAS) {
+      const k = nutricion.dias[d]?.kcal ?? 0;
+      if (k > maxVal) {
+        maxVal = k;
+        maxDia = d;
+      }
+    }
+    return maxVal > 0 ? { dia: maxDia, kcal: maxVal } : null;
+  }, [nutricion.dias]);
+
+  const barColor = (kcal: number): string => {
+    if (kcal === 0) return theme.divider;
+    const cls = clasificar(kcal, kcalObj);
+    if (cls === 'ok') return theme.success;
+    if (cls === 'alto') return theme.danger;
+    return theme.accent;
+  };
+
+  const irAPremium = () => {
+    const objLabel = OBJETIVOS[objetivo]?.label;
+    Alert.alert(
+      '🥗 Nutrición real es Premium',
+      PREMIUM_COPY.alertaNutricion(objLabel),
+      [
+        { text: 'Después', style: 'cancel' },
+        { text: 'Ver Premium', onPress: () => router.push('/premium') },
+      ],
+    );
+  };
+
+  const kcalCls = clasificar(prom.kcal, kcalObj);
+  const diffKcal = prom.kcal - kcalObj;
+
+  return (
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      {/* HEADER */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <View style={[styles.headerIcon, { backgroundColor: theme.iconBg }]}>
+            <Sparkles size={16} color={theme.accent} strokeWidth={2.5} />
+          </View>
+          <View>
+            <AppText style={[styles.title, { color: theme.text }]}>
+              Nutrición de la semana
+            </AppText>
+            {efectivoPremium && perfil && (
+              <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
+                {meta.emoji} {meta.label}
+              </AppText>
+            )}
+          </View>
+        </View>
+
+        {!efectivoPremium && (
+          <View style={[styles.premiumBadge, { backgroundColor: theme.accent }]}>
+            <Lock size={9} color={theme.primaryText} strokeWidth={2.5} />
+            <AppText style={[styles.premiumBadgeText, { color: theme.primaryText }]}>
+              PREMIUM
+            </AppText>
+          </View>
+        )}
+      </View>
+
+      {/* HERO KCAL */}
+      <View style={styles.heroRow}>
+        <View style={styles.heroLeft}>
+          <AppText style={[styles.heroLabel, { color: theme.textMuted }]}>
+            PROMEDIO DIARIO
+          </AppText>
+          <View style={styles.heroValueRow}>
+            <AppText style={[styles.heroValue, { color: theme.text }]}>
+              {prom.kcal.toLocaleString('es-MX')}
+            </AppText>
+            <AppText style={[styles.heroUnit, { color: theme.textMuted }]}>kcal</AppText>
+          </View>
+
+          {efectivoPremium && perfil && prom.kcal > 0 && (
+            <View style={styles.heroTargetRow}>
+              <Target size={12} color={theme.accent} strokeWidth={2.5} />
+              <AppText style={[styles.heroTarget, { color: theme.textMuted }]}>
+                Meta {kcalObj.toLocaleString('es-MX')} kcal
+              </AppText>
+              <View
+                style={[
+                  styles.heroDiffBadge,
+                  {
+                    backgroundColor:
+                      kcalCls === 'ok'
+                        ? theme.success + '20'
+                        : kcalCls === 'alto'
+                          ? theme.danger + '20'
+                          : theme.accent + '20',
+                  },
+                ]}
+              >
+                {diffKcal >= 0 ? (
+                  <TrendingUp
+                    size={10}
+                    color={kcalCls === 'ok' ? theme.success : theme.danger}
+                    strokeWidth={3}
+                  />
+                ) : (
+                  <TrendingDown
+                    size={10}
+                    color={kcalCls === 'ok' ? theme.success : theme.accent}
+                    strokeWidth={3}
+                  />
+                )}
+                <AppText
+                  style={[
+                    styles.heroDiffText,
+                    {
+                      color:
+                        kcalCls === 'ok'
+                          ? theme.success
+                          : kcalCls === 'alto'
+                            ? theme.danger
+                            : theme.accent,
+                    },
+                  ]}
+                >
+                  {diffKcal >= 0 ? '+' : ''}
+                  {diffKcal}
+                </AppText>
+              </View>
+            </View>
+          )}
+        </View>
+
+        {/* SCORE */}
+        {efectivoPremium && score !== null && calidad ? (
+          <View style={styles.scoreBox}>
+            <View
+              style={[
+                styles.scoreRing,
+                { borderColor: calidad.color + '55', backgroundColor: calidad.color + '15' },
+              ]}
+            >
+              <AppText style={[styles.scoreValue, { color: calidad.color }]}>{score}</AppText>
+              <AppText style={[styles.scoreOf, { color: calidad.color }]}>/100</AppText>
+            </View>
+            <AppText style={[styles.scoreLabel, { color: calidad.color }]}>
+              {calidad.emoji} {calidad.label}
+            </AppText>
+          </View>
+        ) : !efectivoPremium ? (
+          <View style={[styles.scoreBox, { opacity: 0.5 }]}>
+            <View style={[styles.scoreRing, { borderColor: theme.divider }]}>
+              <Lock size={18} color={theme.textMuted} strokeWidth={2.5} />
+            </View>
+            <AppText style={[styles.scoreLabel, { color: theme.textMuted }]}>Score</AppText>
+          </View>
+        ) : null}
+      </View>
+
+      {/* MACRO BARS */}
+      <View style={styles.macrosBox}>
+        <MacroBar
+          label="Proteína"
+          value={prom.prot}
+          objetivo={protObj}
+          locked={!efectivoPremium}
+          theme={theme}
+          styles={styles}
+        />
+        <MacroBar
+          label="Carbohidratos"
+          value={prom.carb}
+          objetivo={carbObj}
+          locked={!efectivoPremium}
+          theme={theme}
+          styles={styles}
+        />
+        <MacroBar
+          label="Grasa"
+          value={prom.grasa}
+          objetivo={grasaObj}
+          locked={!efectivoPremium}
+          theme={theme}
+          styles={styles}
+        />
+        <MacroBar
+          label="Fibra"
+          value={prom.fibra}
+          objetivo={fibraObj}
+          locked={!efectivoPremium}
+          theme={theme}
+          styles={styles}
+        />
+      </View>
+
+      {/* 7-DAY CHART */}
+      <View style={styles.chartSection}>
+        <View style={styles.chartHeader}>
+          <AppText style={[styles.chartTitle, { color: theme.textMuted }]}>
+            DÍA POR DÍA
+          </AppText>
+          {efectivoPremium && diaPico && (
+            <AppText style={[styles.chartHint, { color: theme.textMuted }]}>
+              Pico: {diaPico.dia} · {diaPico.kcal.toLocaleString('es-MX')} kcal
+            </AppText>
+          )}
+        </View>
+
+        <View style={styles.chartRow}>
+          {DIAS.map((dia) => {
+            const kcal = nutricion.dias[dia]?.kcal ?? 0;
+            const height = efectivoPremium
+              ? Math.max(4, (kcal / maxKcal) * 64)
+              : 20 + (dia.charCodeAt(0) % 30);
+            return (
+              <View key={dia} style={styles.chartCol}>
+                <View
+                  style={[
+                    styles.chartBar,
+                    {
+                      height,
+                      backgroundColor: efectivoPremium ? barColor(kcal) : theme.divider,
+                      opacity: efectivoPremium ? 1 : 0.6,
+                    },
+                  ]}
+                />
+                <AppText style={[styles.chartLabel, { color: theme.textMuted }]}>
+                  {dia.slice(0, 1)}
+                </AppText>
+              </View>
+            );
+          })}
+        </View>
+
+        {!efectivoPremium && (
+          <View style={styles.chartLockedOverlay}>
+            <Lock size={14} color={theme.textMuted} strokeWidth={2.5} />
+            <AppText style={[styles.chartLockedText, { color: theme.textMuted }]}>
+              Detalle por día con Premium
+            </AppText>
+          </View>
+        )}
+      </View>
+
+      {/* ANALYSIS */}
+      {efectivoPremium && analisis && (
+        <View
+          style={[
+            styles.analysisBox,
+            { backgroundColor: theme.inputBg, borderColor: theme.cardBorder },
+          ]}
+        >
+          <View style={styles.analysisHeader}>
+            <View style={styles.analysisIconWrap}>
+              <CheckCircle2 size={14} color={theme.accent} strokeWidth={2.5} />
+            </View>
+            <AppText style={[styles.analysisTitle, { color: theme.text }]}>
+              Chef Luna recomienda
+            </AppText>
+          </View>
+          <AppText style={[styles.analysisText, { color: theme.textMuted }]}>
+            {analisis.recomendacion}
+          </AppText>
+
+          {tips.length > 0 && (
+            <View style={styles.tipsList}>
+              {tips.map((tip, i) => (
+                <View key={i} style={styles.tipRow}>
+                  <View style={[styles.tipDot, { backgroundColor: theme.accent }]} />
+                  <AppText style={[styles.tipText, { color: theme.text }]}>{tip}</AppText>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* LOCKED CTA */}
+      {!efectivoPremium && (
+        <Pressable
+          onPress={irAPremium}
+          style={({ pressed }) => [
+            styles.cta,
+            { backgroundColor: theme.accent },
+            pressed && { opacity: 0.85 },
+          ]}
+        >
+          <AppText style={[styles.ctaText, { color: theme.primaryText }]}>
+            Ver análisis completo
+          </AppText>
+          <ChevronRight size={18} color={theme.primaryText} strokeWidth={2.5} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+function MacroBar({
+  label,
+  value,
+  objetivo,
+  locked,
+  theme,
+  styles,
+}: {
+  label: string;
+  value: number;
+  objetivo: number;
+  locked: boolean;
+  theme: ThemeColors;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const ratio = objetivo > 0 ? Math.min(value / objetivo, 1.2) : 0;
+  const pct = Math.min(100, ratio * 100);
+  const cls = clasificar(value, objetivo);
+  const barColor =
+    cls === 'ok' ? theme.success : cls === 'alto' ? theme.danger : theme.accent;
+
+  return (
+    <View style={styles.macroRow}>
+      <View style={styles.macroHeader}>
+        <AppText style={[styles.macroLabel, { color: theme.text }]}>{label}</AppText>
+        {locked ? (
+          <View style={styles.macroLockedWrap}>
+            <Lock size={10} color={theme.textMuted} strokeWidth={2.5} />
+            <AppText style={[styles.macroValue, { color: theme.textMuted }]}>
+              ••• / {objetivo}g
+            </AppText>
+          </View>
+        ) : (
+          <View style={styles.macroValueRow}>
+            <AppText style={[styles.macroValue, { color: barColor }]}>
+              {Math.round(value)}g
+            </AppText>
+            <AppText style={[styles.macroTarget, { color: theme.textMuted }]}>
+              / {objetivo}g
+            </AppText>
+          </View>
+        )}
+      </View>
+      <View style={[styles.macroTrack, { backgroundColor: theme.divider }]}>
+        <View
+          style={[
+            styles.macroFill,
+            {
+              width: locked ? '35%' : `${pct}%`,
+              backgroundColor: locked ? theme.textMuted + '40' : barColor,
+            },
+          ]}
+        />
+      </View>
+    </View>
+  );
+}
+
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    card: { marginBottom: 16, borderRadius: 22, borderWidth: 1, padding: 18 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 16,
+    },
+    headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    headerIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: { fontSize: 15, fontWeight: '900' },
+    subtitle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+    premiumBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 6,
+    },
+    premiumBadgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+
+    heroRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      marginBottom: 16,
+    },
+    heroLeft: { flex: 1 },
+    heroLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+    heroValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 },
+    heroValue: { fontSize: 34, fontWeight: '900', letterSpacing: -1 },
+    heroUnit: { fontSize: 14, fontWeight: '800' },
+    heroTargetRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 6,
+      flexWrap: 'wrap',
+    },
+    heroTarget: { fontSize: 11, fontWeight: '700' },
+    heroDiffBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+    },
+    heroDiffText: { fontSize: 10, fontWeight: '900' },
+
+    scoreBox: { alignItems: 'center', gap: 4 },
+    scoreRing: {
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      borderWidth: 3,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    scoreValue: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
+    scoreOf: { fontSize: 9, fontWeight: '900', marginTop: -2 },
+    scoreLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 0.3 },
+
+    macrosBox: { gap: 12, marginBottom: 16 },
+    macroRow: { gap: 5 },
+    macroHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    macroLabel: { fontSize: 12, fontWeight: '800' },
+    macroValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
+    macroLockedWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    macroValue: { fontSize: 12, fontWeight: '900' },
+    macroTarget: { fontSize: 10, fontWeight: '700' },
+    macroTrack: { height: 7, borderRadius: 999, overflow: 'hidden' },
+    macroFill: { height: '100%', borderRadius: 999 },
+
+    chartSection: { marginBottom: 16 },
+    chartHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    chartTitle: { fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+    chartHint: { fontSize: 10, fontWeight: '700' },
+    chartRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      height: 78,
+      gap: 4,
+    },
+    chartCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
+    chartBar: { width: '100%', borderRadius: 4, minHeight: 4 },
+    chartLabel: { fontSize: 9, fontWeight: '800' },
+    chartLockedOverlay: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      marginTop: 8,
+    },
+    chartLockedText: { fontSize: 10, fontWeight: '800' },
+
+    analysisBox: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 8 },
+    analysisHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    analysisIconWrap: {
+      width: 24,
+      height: 24,
+      borderRadius: 7,
+      backgroundColor: theme.accent + '20',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    analysisTitle: { fontSize: 12, fontWeight: '900', letterSpacing: 0.3 },
+    analysisText: { fontSize: 12, fontWeight: '700', lineHeight: 18 },
+    tipsList: { marginTop: 4, gap: 8 },
+    tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    tipDot: { width: 5, height: 5, borderRadius: 99, marginTop: 6 },
+    tipText: { flex: 1, fontSize: 12, fontWeight: '700', lineHeight: 17 },
+
+    cta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: 48,
+      borderRadius: 14,
+      marginTop: 4,
+    },
+    ctaText: { fontSize: 13, fontWeight: '900' },
+  });
+
+===== 5) menu-semanal 440-520 =====
+440:       bebidasPlanificadas,
+441:       restante: presupuesto - total,
+442:     };
+443:   }, [menu, bebidas, recetasConCostoRaw, presupuesto]);
+444: 
+445:   const {
+446:     totalSemanal,
+447:     recetasSeleccionadas,
+448:     diasPlanificados,
+449:     diasLibres,
+450:     recetasSinCosto,
+451:     totalPorciones,
+452:     bebidasPlanificadas,
+453:     restante,
+454:   } = stats;
+455: 
+456:   const indiceHoyVal = useMemo(() => indiceHoy(), []);
+457: 
+458:   // ======================================================
+459:   // 🥗 NUTRICIÓN DE LA SEMANA
+460:   // ======================================================
+461: 
+462:   const nutricionSemana = useMemo(() => {
+463:     const dias: Record<string, RecetaConCosto[]> = {};
+464:     for (const dia of DIAS) {
+465:       const arr: RecetaConCosto[] = [];
+466:       const idC = menu[dia];
+467:       const idB = bebidas[dia];
+468:       if (idC) {
+469:         const r = recetasConCostoRaw.find((x) => x?.id === idC);
+470:         if (r) arr.push(r);
+471:       }
+472:       if (idB) {
+473:         const rb = recetasConCostoRaw.find((x) => x?.id === idB);
+474:         if (rb) arr.push(rb);
+475:       }
+476:       dias[dia] = arr;
+477:     }
+478:     return calcularNutricionSemana(dias as any);
+479:   }, [menu, bebidas, recetasConCostoRaw]);
+480: 
+481:   // ======================================================
+482:   // FILTROS Y MODAL
+483:   // ======================================================
+484: 
+485:   const recetasFiltradas = useMemo(() => {
+486:     const q = normalizarTexto(busqueda);
+487:     const pool = tipoSlot === 'bebida'
+488:       ? recetasConCosto.filter((r) => esBebida(r.categoria))
+489:       : recetasConCosto.filter((r) => !esBebida(r.categoria));
+490:     return pool
+491:       .filter((r) => r?.id && Number.isFinite(r.costoTotal) && r.costoTotal > 0)
+492:       .filter((r) => !q || normalizarTexto(r.titulo || '').includes(q))
+493:       .sort((a, b) => a.costoTotal - b.costoTotal);
+494:   }, [busqueda, recetasConCosto, tipoSlot]);
+495: 
+496:   const costoDiaActual = useMemo(() => {
+497:     if (!diaSeleccionado) return 0;
+498:     if (tipoSlot === 'bebida') {
+499:       const id = bebidas[diaSeleccionado];
+500:       if (!id) return 0;
+501:       return recetasConCostoRaw.find((r) => r?.id === id)?.costoTotal ?? 0;
+502:     }
+503:     const id = menu[diaSeleccionado];
+504:     if (!id) return 0;
+505:     return recetasConCostoRaw.find((r) => r?.id === id)?.costoTotal ?? 0;
+506:   }, [diaSeleccionado, menu, bebidas, recetasConCostoRaw, tipoSlot]);
+507: 
+508:   const presupuestoDisponible = presupuesto - totalSemanal + costoDiaActual;
+509: 
+510:   const idRecetaActual = diaSeleccionado
+511:     ? (tipoSlot === 'bebida' ? bebidas[diaSeleccionado] : menu[diaSeleccionado]) ?? null
+512:     : null;
+513: 
+514:   const recetasNoCumplenFiltro = useMemo(() => {
+515:     if (tipoMenu === 'todos') return 0;
+516:     const idsFiltrados = new Set(recetasConCosto.map((r) => r.id));
+517:     return recetasSeleccionadas.filter((r) => !idsFiltrados.has(r.id)).length;
+518:   }, [tipoMenu, recetasConCosto, recetasSeleccionadas]);
+519: 
+520:   const abrirModalDia = useCallback(
+
+===== 6) menu-semanal 600-780 =====
+600:           if (idB) {
+601:             const r = recetasConCostoRaw.find((x) => x?.id === idB);
+602:             if (r) gastoActual += r.costoTotal;
+603:           }
+604:         }
+605:       }
+606: 
+607:       let disponible = presupuesto - gastoActual;
+608:       const comidasShuffled = shuffle(comidasPool);
+609:       const bebidasShuffled = shuffle(bebidasPool);
+610: 
+611:       const seleccionComidas: (string | null)[] = [];
+612:       const comidasUsadas = new Set<string>();
+613:       for (const receta of comidasShuffled) {
+614:         if (seleccionComidas.length >= diasObjetivo.length) break;
+615:         if (comidasUsadas.has(receta.id)) continue;
+616:         if (receta.costoTotal > disponible) continue;
+617:         seleccionComidas.push(receta.id);
+618:         comidasUsadas.add(receta.id);
+619:         disponible -= receta.costoTotal;
+620:       }
+621: 
+622:       if (seleccionComidas.length === 0) {
+623:         Alert.alert(
+624:           'Sin combinaciones',
+625:           tipoMenu !== 'todos'
+626:             ? `No se pudo armar un menú ${TIPOS_MENU.find((t) => t.key === tipoMenu)?.label.toLowerCase()} dentro del presupuesto.`
+627:             : 'No se pudo armar un menú dentro del presupuesto.',
+628:         );
+629:         return;
+630:       }
+631: 
+632:       const seleccionBebidas: (string | null)[] = [];
+633:       const bebidasUsadas = new Set<string>();
+634: 
+635:       for (const b of bebidasShuffled) {
+636:         if (seleccionBebidas.length >= diasObjetivo.length) break;
+637:         if (bebidasUsadas.has(b.id)) continue;
+638:         if (b.costoTotal > disponible) continue;
+639:         seleccionBebidas.push(b.id);
+640:         bebidasUsadas.add(b.id);
+641:         disponible -= b.costoTotal;
+642:       }
+643: 
+644:       if (seleccionBebidas.length > 0 && seleccionBebidas.length < diasObjetivo.length) {
+645:         const masBarata = [...bebidasPool].sort((a, b) => a.costoTotal - b.costoTotal)[0];
+646:         if (masBarata && masBarata.costoTotal <= disponible) {
+647:           while (seleccionBebidas.length < diasObjetivo.length && masBarata.costoTotal <= disponible) {
+648:             seleccionBebidas.push(masBarata.id);
+649:             disponible -= masBarata.costoTotal;
+650:           }
+651:         }
+652:       }
+653: 
+654:       diasObjetivo.forEach((dia, i) => {
+655:         asignarReceta(dia, seleccionComidas[i] ?? null);
+656:         asignarBebida(dia, seleccionBebidas[i] ?? null);
+657:       });
+658: 
+659:       if (seleccionComidas.length < diasObjetivo.length) {
+660:         Alert.alert(
+661:           'Menú parcial',
+662:           `Se asignaron ${seleccionComidas.length} de ${diasObjetivo.length} comidas. Bebidas: ${seleccionBebidas.length}.`,
+663:         );
+664:       } else if (seleccionBebidas.length === 0 && bebidasPool.length > 0) {
+665:         Alert.alert(
+666:           'Comidas listas',
+667:           'No alcanzó el presupuesto para las bebidas. Puedes agregarlas manualmente o subir el presupuesto.',
+668:         );
+669:       } else if (seleccionBebidas.length < diasObjetivo.length && bebidasPool.length > 0) {
+670:         Alert.alert(
+671:           'Menú armado',
+672:           `Comidas completas. Bebidas: ${seleccionBebidas.length} de ${diasObjetivo.length} días.`,
+673:         );
+674:       }
+675:     },
+676:     [semanaConfirmada, presupuesto, recetasConCosto, recetasConCostoRaw, menu, bebidas, asignarReceta, asignarBebida, tipoMenu],
+677:   );
+678: 
+679:   const handleAutoGenerar = useCallback(() => {
+680:     if (semanaConfirmada) return;
+681:     if (presupuesto <= 0) {
+682:       Alert.alert('Sin presupuesto', 'Ajusta tu presupuesto tocando la tarjeta superior.');
+683:       return;
+684:     }
+685:     if (diasPlanificados === 0) return generarMenuAutomatico(false);
+686:     if (diasLibres === 0) {
+687:       Alert.alert('Menú completo', '¿Regenerar el menú completo?', [
+688:         { text: 'Cancelar', style: 'cancel' },
+689:         { text: 'Regenerar', onPress: () => generarMenuAutomatico(false) },
+690:       ]);
+691:       return;
+692:     }
+693:     Alert.alert('Generar menú', `Tienes ${diasLibres} días libres.`, [
+694:       { text: 'Cancelar', style: 'cancel' },
+695:       { text: 'Llenar vacíos', onPress: () => generarMenuAutomatico(true) },
+696:       { text: 'Regenerar todo', onPress: () => generarMenuAutomatico(false) },
+697:     ]);
+698:   }, [semanaConfirmada, presupuesto, diasPlanificados, diasLibres, generarMenuAutomatico]);
+699: 
+700:   // ======================================================
+701:   // ✨ GENERAR SEMANA CON CHEF LUNA
+702:   // ======================================================
+703: 
+704:   const handleGenerarSemanaPro = useCallback(async () => {
+705:     if (semanaConfirmada) return;
+706: 
+707:     const { ok } = puedeGenerar(isPremium);
+708:     if (!ok) {
+709:       Alert.alert(
+710:         '✨ Semana con Chef Luna es Premium',
+711:         PREMIUM_COPY.alertaSemanaPro(),
+712:         [
+713:           { text: 'Después', style: 'cancel' },
+714:           {
+715:             text: 'Usar combinación al azar',
+716:             onPress: () => handleAutoGenerar(),
+717:           },
+718:         ],
+719:       );
+720:       return;
+721:     }
+722: 
+723:     if (presupuesto <= 0) {
+724:       Alert.alert('Sin presupuesto', 'Ajusta tu presupuesto tocando la tarjeta superior.');
+725:       return;
+726:     }
+727: 
+728:     if (ingredientes.length === 0) {
+729:       Alert.alert(
+730:         'Agrega ingredientes primero',
+731:         'Chef Luna necesita saber qué tienes en tu despensa para optimizar tu semana.',
+732:       );
+733:       return;
+734:     }
+735: 
+736:     const resultadosRaw = buscarRecetas(ingredientes, presupuesto);
+737:     const resultados = aplicarPreferenciasAlimenticias(resultadosRaw, preferences);
+738:     const diasOcupados = DIAS.filter(d => menu[d] || bebidas[d]) as DiaSemana[];
+739: 
+740:     const propuesta = generarSemana({
+741:       resultados,
+742:       presupuesto,
+743:       diasOcupados,
+744:     });
+745: 
+746:     if (!propuesta) {
+747:       Alert.alert(
+748:         'Sin combinaciones',
+749:         'No pude armar una semana con las recetas disponibles. Prueba ampliar tu despensa o subir presupuesto.',
+750:       );
+751:       return;
+752:     }
+753: 
+754:     propuesta.dias.forEach(d => {
+755:       asignarReceta(d.dia, d.recetaId);
+756:     });
+757: 
+758:     const bebidasPool = resultados.filter(
+759:       (r) =>
+760:         r?.id &&
+761:         Number.isFinite(r.costoTotal) &&
+762:         r.costoTotal > 0 &&
+763:         esBebida(r.categoria),
+764:     );
+765: 
+766:     if (bebidasPool.length > 0) {
+767:       const costoComidasExistentes = DIAS.reduce((sum, dia) => {
+768:         const id = menu[dia];
+769:         if (!id) return sum;
+770:         const r = recetasConCostoRaw.find(x => x.id === id);
+771:         return sum + (r && Number.isFinite(r.costoTotal) ? r.costoTotal : 0);
+772:       }, 0);
+773: 
+774:       const costoComidasNuevas = propuesta.dias.reduce((sum, d) => {
+775:         const rec = resultados.find(r => r.id === d.recetaId);
+776:         return sum + (rec && Number.isFinite(rec.costoTotal) ? rec.costoTotal : 0);
+777:       }, 0);
+778: 
+779:       let disponibleBebidas = Math.max(
+780:         0,
+
+===== 7) menu-semanal 980-1090 =====
+980:     },
+981:     [semanaConfirmada, asignarBebida],
+982:   );
+983: 
+984:   // ======================================================
+985:   // 📄 EXPORTAR MENÚ A PDF
+986:   // ======================================================
+987: 
+988:   const diasMenuParaPdf: DiaMenuLista[] = useMemo(() => {
+989:     return DIAS.map((dia) => {
+990:       const idComida = menu[dia];
+991:       const idBebida = bebidas[dia];
+992: 
+993:       const comidaRec = idComida
+994:         ? recetasConCostoRaw.find((r) => r?.id === idComida) ?? null
+995:         : null;
+996:       const bebidaRec = idBebida
+997:         ? recetasConCostoRaw.find((r) => r?.id === idBebida) ?? null
+998:         : null;
+999: 
+1000:       const toReceta = (
+1001:         rec: RecetaConCosto | null,
+1002:         tipo: 'comida' | 'bebida',
+1003:       ): RecetaParaLista | null => {
+1004:         if (!rec) return null;
+1005:         return {
+1006:           id: rec.id,
+1007:           titulo: rec.titulo,
+1008:           tipo,
+1009:           porciones: rec.porciones,
+1010:           costoTotal: rec.costoTotal,
+1011:           ingredientes: rec.ingredientes,
+1012:         };
+1013:       };
+1014: 
+1015:       return {
+1016:         dia,
+1017:         comida: toReceta(comidaRec, 'comida'),
+1018:         bebida: toReceta(bebidaRec, 'bebida'),
+1019:       };
+1020:     });
+1021:   }, [menu, bebidas, recetasConCostoRaw]);
+1022: 
+1023:   const handleExportarMenuPdf = useCallback(async () => {
+1024:     if (!efectivoPremium) {
+1025:       Alert.alert(
+1026:         '📤 Exportar menú es Premium',
+1027:         PREMIUM_COPY.alertaCompartirLista(),
+1028:         [
+1029:           { text: 'Después', style: 'cancel' },
+1030:           { text: 'Ver Premium', onPress: () => router.push('/premium') },
+1031:         ],
+1032:       );
+1033:       return;
+1034:     }
+1035: 
+1036:     if (diasPlanificados === 0) {
+1037:       Alert.alert(
+1038:         'Menú vacío',
+1039:         'Agrega al menos una receta al menú antes de exportar.',
+1040:       );
+1041:       return;
+1042:     }
+1043: 
+1044:     try {
+1045:       setGenerandoPdf(true);
+1046:       const html = generarHtmlMenuSemanal({
+1047:         dias: diasMenuParaPdf,
+1048:         presupuesto,
+1049:         nombreUsuario: preferences.nombreUsuario ?? undefined,
+1050:       });
+1051: 
+1052:       const res = await generarYCompartirPdf({
+1053:         html,
+1054:         nombreArchivo: `menu-semanal-${Date.now()}.pdf`,
+1055:         dialogTitle: 'Compartir menú semanal',
+1056:       });
+1057: 
+1058:       if (!res.compartido) {
+1059:         Alert.alert('PDF generado', `Guardado en: ${res.uri}`);
+1060:       }
+1061:     } catch (e) {
+1062:       if (__DEV__) console.error('Error generando PDF menú:', e);
+1063:       Alert.alert('Error', 'No se pudo generar el PDF. Intenta de nuevo.');
+1064:     } finally {
+1065:       setGenerandoPdf(false);
+1066:     }
+1067:   }, [
+1068:     efectivoPremium,
+1069:     diasPlanificados,
+1070:     diasMenuParaPdf,
+1071:     presupuesto,
+1072:     preferences.nombreUsuario,
+1073:   ]);
+1074: 
+1075:   // ======================================================
+1076:   // 🎨 RENDER HELPERS
+1077:   // ======================================================
+1078: 
+1079:   const renderDia = useCallback(
+1080:     (dia: DiaSemana, index: number) => {
+1081:       const idReceta = menu[dia];
+1082:       const idBebida = bebidas[dia];
+1083:       const receta = idReceta ? recetasConCosto.find((r) => r?.id === idReceta) ?? null : null;
+1084:       const bebida = idBebida ? recetasConCosto.find((r) => r?.id === idBebida) ?? null : null;
+1085:       return (
+1086:         <DayCard
+1087:           key={dia}
+1088:           dia={dia}
+1089:           receta={receta}
+1090:           bebida={bebida}
+
+===== 8) menu-semanal 1220-1340 =====
+1220:             <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(presupuesto)}</AppText>
+1221:           </View>
+1222:         </View>
+1223:         {diasPlanificados > 0 && (
+1224:           <>
+1225:             <View style={[styles.budgetDivider, { backgroundColor: theme.cardBorder }]} />
+1226:             <View style={styles.remainingRow}>
+1227:               <AppText style={[styles.remainingLabel, { color: theme.textMuted }]}>
+1228:                 {restante < 0 ? 'Excedido por' : 'Restante'}
+1229:               </AppText>
+1230:               <AppText style={[styles.remainingAmount, { color: restanteColor }]}>
+1231:                 {formatearPrecio(Math.abs(restante))}
+1232:               </AppText>
+1233:             </View>
+1234:           </>
+1235:         )}
+1236:       </TouchableOpacity>
+1237: 
+1238:       <NutricionSemanaCard nutricion={nutricionSemana} />
+1239: 
+1240:       {recetasNoCumplenFiltro > 0 && tipoMenu !== 'todos' && (
+1241:         <View style={styles.warnBox}>
+1242:           <AlertTriangle size={16} color={theme.accent} strokeWidth={2.5} />
+1243:           <AppText style={styles.warnText}>
+1244:             {recetasNoCumplenFiltro} {recetasNoCumplenFiltro === 1 ? 'receta asignada no cumple' : 'recetas asignadas no cumplen'} con el filtro actual
+1245:           </AppText>
+1246:         </View>
+1247:       )}
+1248: 
+1249:       {recetasSinCosto > 0 && (
+1250:         <View style={styles.warnBox}>
+1251:           <AlertTriangle size={16} color={theme.accent} strokeWidth={2.5} />
+1252:           <AppText style={styles.warnText}>
+1253:             {recetasSinCosto} {recetasSinCosto === 1 ? 'receta no tiene' : 'recetas no tienen'} precio disponible
+1254:           </AppText>
+1255:         </View>
+1256:       )}
+1257: 
+1258:       {!semanaConfirmada && (
+1259:         <>
+1260:           <TouchableOpacity
+1261:             style={[
+1262:               styles.smartButton,
+1263:               { backgroundColor: theme.accent, borderColor: theme.accent },
+1264:             ]}
+1265:             onPress={handleGenerarSemanaPro}
+1266:             activeOpacity={0.86}
+1267:           >
+1268:             <Sparkles size={22} color={theme.primaryText} strokeWidth={2.5} />
+1269:             <View style={{ flex: 1 }}>
+1270:               <AppText style={[styles.smartButtonText, { color: theme.primaryText }]}>
+1271:                 Generar semana con Chef Luna
+1272:               </AppText>
+1273:               <AppText style={[styles.smartButtonHint, { color: theme.primaryText }]}>
+1274:                 {isPremium
+1275:                   ? 'Optimiza con tu despensa · sin límite'
+1276:                   : `${puedeGenerar(isPremium).restantes}/${puedeGenerar(isPremium).limite} gratis este mes · Premium ilimitado`}
+1277:               </AppText>
+1278:             </View>
+1279:           </TouchableOpacity>
+1280: 
+1281:           <TouchableOpacity
+1282:             style={[styles.autoButton, { backgroundColor: theme.iconBg, borderColor: theme.cardBorder }]}
+1283:             onPress={handleAutoGenerar}
+1284:           >
+1285:             <Wand2 size={18} color={theme.textMuted} strokeWidth={2.5} />
+1286:             <AppText style={[styles.autoButtonText, { color: theme.textMuted }]}>
+1287:               {diasPlanificados === 0 ? 'Combinación aleatoria' : 'Regenerar al azar'}
+1288:             </AppText>
+1289:           </TouchableOpacity>
+1290:         </>
+1291:       )}
+1292: 
+1293:       {/* 🛒 LISTA DE COMPRAS */}
+1294:       <TouchableOpacity
+1295:         style={[styles.listaBtn, { backgroundColor: theme.iconBg, borderColor: theme.cardBorder }]}
+1296:         onPress={() => router.push('/lista-compras')}
+1297:         activeOpacity={0.86}
+1298:       >
+1299:         <ShoppingBasket size={20} color={theme.accent} strokeWidth={2.5} />
+1300:         <View style={{ flex: 1 }}>
+1301:           <AppText style={[styles.listaBtnText, { color: theme.text }]}>
+1302:             Lista de compras
+1303:           </AppText>
+1304:           <AppText style={[styles.listaBtnHint, { color: theme.textMuted }]}>
+1305:             {diasPlanificados > 0
+1306:               ? 'Generada automáticamente de tu menú'
+1307:               : 'Agrega recetas al menú para generarla'}
+1308:           </AppText>
+1309:         </View>
+1310:         <ChevronRight size={20} color={theme.textMuted} />
+1311:       </TouchableOpacity>
+1312: 
+1313:       {/* 📄 EXPORTAR MENÚ A PDF */}
+1314:       <TouchableOpacity
+1315:         style={[
+1316:           styles.listaBtn,
+1317:           { backgroundColor: theme.accent, borderColor: theme.accent },
+1318:           generandoPdf && { opacity: 0.6 },
+1319:         ]}
+1320:         onPress={handleExportarMenuPdf}
+1321:         activeOpacity={0.86}
+1322:         disabled={generandoPdf}
+1323:       >
+1324:         <Printer size={22} color={theme.primaryText} strokeWidth={2.5} />
+1325:         <View style={{ flex: 1 }}>
+1326:           <AppText style={[styles.listaBtnText, { color: theme.primaryText }]}>
+1327:             {generandoPdf ? 'Generando PDF...' : 'Exportar menú a PDF'}
+1328:           </AppText>
+1329:           <AppText style={[styles.listaBtnHint, { color: theme.primaryText, opacity: 0.85 }]}>
+1330:             {diasPlanificados > 0
+1331:               ? 'Por día · receta · ingredientes · costos'
+1332:               : 'Agrega recetas para exportar'}
+1333:           </AppText>
+1334:         </View>
+1335:         <ChevronRight size={20} color={theme.primaryText} />
+1336:       </TouchableOpacity>
+1337: 
+1338:       {mostrarWow && ultimaSemana && (
+1339:         <WowSemanaCard
+1340:           semana={ultimaSemana}
+
+===== 9) objetivo-nutricional =====
+// utils/objetivo-nutricional.ts
+
+import type { NutricionReceta, NutricionDia } from '@/services/nutricion.service';
+
+// ======================================================
+// TIPOS
+// ======================================================
+
+export type ObjetivoNutricional =
+  | 'bajar-peso'
+  | 'mantener'
+  | 'ganar-musculo'
+  | 'saludable'
+  | 'sin-objetivo';
+
+export type PerfilNutricional = {
+  objetivo: ObjetivoNutricional;
+  caloriasDiariasObjetivo: number;
+  proteinaDiariaObjetivo: number;
+  carbosDiariosObjetivo: number;
+  grasaDiariaObjetivo: number;
+};
+
+export type AnalisisNutricional = {
+  objetivo: ObjetivoNutricional;
+  cumple: boolean;
+  kcalPromedio: number;
+  kcalObjetivo: number;
+  diffKcal: number;
+  protPromedio: number;
+  protObjetivo: number;
+  diffProt: number;
+  recomendacion: string;
+  nivelCumplimiento: 'excelente' | 'bueno' | 'aceptable' | 'mejorable';
+};
+
+// ======================================================
+// OBJETIVOS PREDEFINIDOS
+// ======================================================
+
+export const OBJETIVOS: Record<
+  ObjetivoNutricional,
+  { label: string; descripcion: string; emoji: string }
+> = {
+  'bajar-peso': {
+    label: 'Bajar peso',
+    descripcion: 'Déficit calórico moderado',
+    emoji: '📉',
+  },
+  mantener: {
+    label: 'Mantener',
+    descripcion: 'Equilibrio calórico',
+    emoji: '⚖️',
+  },
+  'ganar-musculo': {
+    label: 'Ganar músculo',
+    descripcion: 'Superávit + proteína alta',
+    emoji: '💪',
+  },
+  saludable: {
+    label: 'Comer saludable',
+    descripcion: 'Balance sin objetivo de peso',
+    emoji: '🥗',
+  },
+  'sin-objetivo': {
+    label: 'Sin objetivo',
+    descripcion: 'Solo comer rico',
+    emoji: '🍽️',
+  },
+};
+
+// ======================================================
+// CÁLCULO DE OBJETIVOS (basado en TDEE aprox)
+// ======================================================
+
+/**
+ * Calcula los objetivos diarios basados en el perfil del usuario.
+ * No requiere peso/estatura (no los tenemos).
+ *
+ * Usa referencias generales:
+ * - Ama de casa: 1,800 kcal/día
+ * - Hombre adulto: 2,200 kcal/día
+ * - Mujer adulta: 1,800 kcal/día
+ * - Estudiante: 2,000 kcal/día
+ */
+export function calcularObjetivos(
+  objetivo: ObjetivoNutricional,
+  caloriasBase: number = 2000,
+): PerfilNutricional {
+  let kcal = caloriasBase;
+  let protPct = 0.25; // 25% de kcal en proteína
+  let carbPct = 0.45;
+  let grasaPct = 0.30;
+
+  switch (objetivo) {
+    case 'bajar-peso':
+      kcal = caloriasBase * 0.8; // -20%
+      protPct = 0.30;
+      carbPct = 0.40;
+      grasaPct = 0.30;
+      break;
+
+    case 'mantener':
+      kcal = caloriasBase;
+      protPct = 0.25;
+      carbPct = 0.45;
+      grasaPct = 0.30;
+      break;
+
+    case 'ganar-musculo':
+      kcal = caloriasBase * 1.1; // +10%
+      protPct = 0.35;
+      carbPct = 0.45;
+      grasaPct = 0.20;
+      break;
+
+    case 'saludable':
+      kcal = caloriasBase;
+      protPct = 0.25;
+      carbPct = 0.50;
+      grasaPct = 0.25;
+      break;
+
+    case 'sin-objetivo':
+    default:
+      kcal = caloriasBase;
+      protPct = 0.20;
+      carbPct = 0.50;
+      grasaPct = 0.30;
+      break;
+  }
+
+  const protG = (kcal * protPct) / 4;
+  const carbG = (kcal * carbPct) / 4;
+  const grasaG = (kcal * grasaPct) / 9;
+
+  return {
+    objetivo,
+    caloriasDiariasObjetivo: Math.round(kcal),
+    proteinaDiariaObjetivo: Math.round(protG),
+    carbosDiariosObjetivo: Math.round(carbG),
+    grasaDiariaObjetivo: Math.round(grasaG),
+  };
+}
+
+// ======================================================
+// ANÁLISIS DE UNA SEMANA
+// ======================================================
+
+export function analizarSemana(
+  promedioDiario: NutricionDia,
+  perfil: PerfilNutricional,
+): AnalisisNutricional {
+  const diffKcal = promedioDiario.kcal - perfil.caloriasDiariasObjetivo;
+  const diffProt = promedioDiario.prot - perfil.proteinaDiariaObjetivo;
+
+  // Calcular cumplimiento
+  const pctKcal = Math.abs(diffKcal) / perfil.caloriasDiariasObjetivo;
+  let nivel: 'excelente' | 'bueno' | 'aceptable' | 'mejorable';
+  if (pctKcal <= 0.05) nivel = 'excelente';
+  else if (pctKcal <= 0.10) nivel = 'bueno';
+  else if (pctKcal <= 0.20) nivel = 'aceptable';
+  else nivel = 'mejorable';
+
+  const cumple =
+    Math.abs(diffKcal) <= perfil.caloriasDiariasObjetivo * 0.15;
+
+  let recomendacion = '';
+
+  switch (perfil.objetivo) {
+    case 'bajar-peso':
+      if (diffKcal > 100) {
+        recomendacion = `Estás ${diffKcal} kcal arriba del objetivo. Cambia 1 comida por una más ligera.`;
+      } else if (diffKcal < -200) {
+        recomendacion = `Estás ${Math.abs(diffKcal)} kcal abajo. Estás comiendo muy poco — sube a un snack saludable.`;
+      } else {
+        recomendacion = 'Perfecto. Estás en déficit calórico ideal.';
+      }
+      break;
+
+    case 'ganar-musculo':
+      if (diffProt < -20) {
+        recomendacion = `Falta proteína (${Math.abs(diffProt)}g). Agrega huevo, pollo o leguminosas.`;
+      } else if (diffKcal < -100) {
+        recomendacion = `Estás ${Math.abs(diffKcal)} kcal abajo. Necesitas superávit para ganar músculo.`;
+      } else {
+        recomendacion = 'Vas bien. Sigue con la proteína alta y el superávit.';
+      }
+      break;
+
+    case 'mantener':
+      if (Math.abs(diffKcal) > 150) {
+        recomendacion = `Estás ${diffKcal > 0 ? 'arriba' : 'abajo'} del objetivo calórico. Ajusta porciones.`;
+      } else {
+        recomendacion = 'Estás en mantenimiento. Mantén este patrón.';
+      }
+      break;
+
+    case 'saludable':
+      if (promedioDiario.fibra < 25) {
+        recomendacion = `Fibra baja (${promedioDiario.fibra}g). Agrega más verduras y leguminosas.`;
+      } else {
+        recomendacion = 'Buen balance. Sigue con variedad de verduras y proteínas.';
+      }
+      break;
+
+    default:
+      recomendacion = 'Come rico y disfruta.';
+  }
+
+  return {
+    objetivo: perfil.objetivo,
+    cumple,
+    kcalPromedio: promedioDiario.kcal,
+    kcalObjetivo: perfil.caloriasDiariasObjetivo,
+    diffKcal,
+    protPromedio: promedioDiario.prot,
+    protObjetivo: perfil.proteinaDiariaObjetivo,
+    diffProt,
+    recomendacion,
+    nivelCumplimiento: nivel,
+  };
+}
+
+// ======================================================
+// FILTRO DE RECETAS POR OBJETIVO
+// ======================================================
+
+export function recetaCumpleObjetivo(
+  nutricion: NutricionReceta,
+  perfil: PerfilNutricional,
+): boolean {
+  switch (perfil.objetivo) {
+    case 'bajar-peso':
+      return nutricion.caloriasPorPorcion <= perfil.caloriasDiariasObjetivo * 0.4;
+
+    case 'ganar-musculo':
+      return nutricion.proteinaPorPorcion >= 20;
+
+    case 'saludable':
+      return nutricion.fibraPorPorcion >= 3;
+
+    case 'mantener':
+    case 'sin-objetivo':
+    default:
+      return true;
+  }
+}
+
+export function puntuarReceta(
+  nutricion: NutricionReceta,
+  perfil: PerfilNutricional,
+): number {
+  let score = 50; // base
+
+  // Bajar peso: menos calorías = más score
+  if (perfil.objetivo === 'bajar-peso') {
+    const ratio = nutricion.caloriasPorPorcion / perfil.caloriasDiariasObjetivo;
+    if (ratio < 0.3) score += 30;
+    else if (ratio < 0.4) score += 20;
+    else if (ratio > 0.5) score -= 20;
+  }
+
+  // Ganar músculo: más proteína = más score
+  if (perfil.objetivo === 'ganar-musculo') {
+    if (nutricion.proteinaPorPorcion >= 30) score += 30;
+    else if (nutricion.proteinaPorPorcion >= 20) score += 20;
+    else if (nutricion.proteinaPorPorcion >= 15) score += 10;
+    else score -= 10;
+  }
+
+  // Saludable: fibra = más score
+  if (perfil.objetivo === 'saludable') {
+    if (nutricion.fibraPorPorcion >= 5) score += 20;
+    else if (nutricion.fibraPorPorcion >= 3) score += 10;
+  }
+
+  return Math.max(0, Math.min(100, score));
+}

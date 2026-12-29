@@ -1,4 +1,4 @@
-﻿import type { Receta } from '@/types/receta';
+import type { Receta } from '@/types/receta';
 
 export const GALLETAS_AVENA: Receta = {
   id: 'galletas-avena',

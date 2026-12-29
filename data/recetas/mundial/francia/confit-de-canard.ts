@@ -1,0 +1,197 @@
+// data/recetas/mundial/francia/confit-de-canard.ts
+import type { Receta } from '@/types/receta';
+
+export const CONFIT_DE_CANARD: Receta = {
+  id: 'confit-de-canard',
+  titulo: 'Confit de Canard',
+  imagen: require('../../../../assets/images/recetas/confit-de-canard.webp'),
+  descripcion:
+    'El confit de canard es la técnica francesa más icónica de conservación: piernas de pato curadas 24 horas con sal y hierbas, confitadas lentamente en su propia grasa a baja temperatura durante 3–4 horas, y crujidas al momento de servir. El resultado es una piel crujiente y dorada, y una carne tierna que se desprende del hueso. Parece imposible, pero es pura paciencia: la sal cura, la grasa cocina, el tiempo transforma. Un plato de restaurante que se hace en casa con planificación. La técnica del confit se usa para conservar carne durante meses, y es una de las bases de la cocina francesa del suroeste.',
+  cocina: 'francesa',
+  tecnicaPrincipal: 'cura en sal y confitado en grasa a baja temperatura',
+  nivelChef: 5,
+  categoria: 'comida',
+  rolCulinario: 'plato_principal',
+  porciones: 4,
+  tiempoMinutos: 1800,
+  dificultad: 'chef',
+  esPremium: true,
+  regionMundo: 'francesa',
+  ingredientes: [
+    { id: 'pato', cantidad: 0.9, unidad: 'kg' },
+    { id: 'grasa_pato', cantidad: 0.6, unidad: 'kg' },
+    { id: 'sal', cantidad: 0.02, unidad: 'kg' },
+    { id: 'ajo', cantidad: 4, unidad: 'pieza' },
+    { id: 'tomillo', cantidad: 0.003, unidad: 'kg' },
+    { id: 'laurel', cantidad: 2, unidad: 'pieza' },
+    { id: 'pimienta_negra', cantidad: 0.003, unidad: 'kg' },
+  ],
+  aprendizajes: [
+    'preparar una cura de sal y hierbas para pato',
+    'curar las piernas de pato 24 horas en refrigerador',
+    'limpiar la sal y secar la carne antes de confitar',
+    'derretir la grasa de pato sin quemarla',
+    'confitar a baja temperatura (85 °C) durante 3–4 horas',
+    'leer el punto del confit: carne tierna que se desprende del hueso',
+    'enfriar y conservar el confit en su grasa',
+    'crujir la piel en sartén antes de servir',
+  ],
+  tecnicas: [
+    'cura',
+    'confitado',
+    'coccion-baja-temperatura',
+    'crujido',
+  ],
+  pasos: [
+    {
+      numero: 1,
+      titulo: 'Prepara la cura',
+      descripcion:
+        'En un tazón, mezcla la sal con el tomillo, el laurel desmenuzado, la pimienta negra molida y el ajo picado. Frota las piernas de pato con esta mezcla, cubriendo todos los lados. Colócalas en un recipiente, tapa con film y refrigera 24 horas.',
+      tiempo: '24 horas',
+      consejo: 'La cura debe ser uniforme: frota bien la sal en la piel y la carne. Si usas menos sal, el pato no se conserva bien; si usas más, queda salado.',
+      porQue: 'La cura en sal extrae la humedad de la carne, concentra el sabor y ayuda a conservar. Las hierbas y el ajo penetran durante las 24 horas.',
+      mensajeChef: 'El pato se cura 24 horas. Sal, hierbas, ajo. La paciencia empieza aquí.',
+      señalCorrecta: 'Piernas de pato cubiertas de sal y hierbas, en refrigerador.',
+      errorEvitar: 'Usar poca sal (no cura bien) o mucha (queda salado). No saltarse las 24 horas.',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 2,
+      titulo: 'Limpia la sal y seca',
+      descripcion:
+        'Retira las piernas de pato del refrigerador. Enjuágalas ligeramente con agua fría para retirar el exceso de sal y hierbas. Sécalas muy bien con papel de cocina. La piel debe estar seca para que el confit quede crujiente al final.',
+      tiempo: '10 minutos',
+      consejo: 'Seca bien la piel: si queda húmeda, el confit no queda crujiente. Pasa papel de cocina por todos lados.',
+      porQue: 'La sal y las hierbas se retiran para que el sabor no sea demasiado intenso. La piel seca garantiza que el confit quede crujiente al final.',
+      mensajeChef: 'La sal se enjuaga, la piel se seca. El confit empieza con una piel seca.',
+      señalCorrecta: 'Piernas de pato limpias, piel seca al tacto.',
+      errorEvitar: 'No enjuagar (queda salado) o no secar (no queda crujiente).',
+      nivelImportancia: 'clave',
+    },
+    {
+      numero: 3,
+      titulo: 'Derrite la grasa de pato',
+      descripcion:
+        'En una olla apta para horno (o en una olla de hierro fundido), derrite la grasa de pato a fuego bajo. La grasa debe estar líquida pero no humeante. Si usas grasa de pato en bloque, córtala en trozos y derrítela lentamente.',
+      tiempo: '10 minutos',
+      consejo: 'La grasa de pato se derrite a baja temperatura. No la dejes humear: si humea, está demasiado caliente y el confit se freirá en vez de confitarse.',
+      porQue: 'La grasa de pato es el medio de cocción del confit. Derretida a baja temperatura, cocina la carne lentamente sin freírla.',
+      mensajeChef: 'La grasa se derrite despacio. Sin humo. El confit empieza aquí.',
+      señalCorrecta: 'Grasa líquida, transparente, sin humo.',
+      errorEvitar: 'Calentar demasiado la grasa (humea, el confit se fríe) o no derretirla bien.',
+      nivelImportancia: 'clave',
+    },
+    {
+      numero: 4,
+      titulo: 'Confita las piernas de pato',
+      descripcion:
+        'Coloca las piernas de pato en la grasa derretida, con la piel hacia abajo. La grasa debe cubrirlas completamente. Si no las cubre, agrega más grasa o usa una olla más pequeña. Hornea a 85 °C durante 3–4 horas, hasta que la carne esté tierna y se desprenda del hueso.',
+      tiempo: '3–4 horas',
+      consejo: 'La temperatura es crítica: 85 °C, no más. Si el horno está a 100 °C, el confit se cocina demasiado rápido y la carne queda fibrosa. Si no tienes horno con temperatura tan baja, usa la estufa a fuego mínimo, con un difusor de calor.',
+      porQue: 'El confit a baja temperatura cocina la carne lentamente, derritiendo el colágeno y manteniendo la jugosidad. La grasa transmite el calor de manera uniforme.',
+      mensajeChef: 'El confit se cocina a 85 °C durante 3–4 horas. La grasa cubre, el tiempo transforma.',
+      señalCorrecta: 'Carne tierna que se desprende del hueso, piel dorada, grasa transparente.',
+      errorEvitar: 'Cocinar a temperatura alta (la carne queda fibrosa) o poco tiempo (la carne queda dura).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 5,
+      titulo: 'Enfría y conserva en la grasa',
+      descripcion:
+        'Retira la olla del horno y deja que el confit se enfríe en la grasa. Una vez frío, las piernas de pato se pueden conservar sumergidas en la grasa en el refrigerador hasta 1 mes. Si vas a servir inmediatamente, retira las piernas de la grasa y escúrrelas.',
+      tiempo: '1 hora de enfriamiento',
+      consejo: 'El confit se conserva en su grasa: es la técnica original de conservación. Si lo vas a comer en los próximos días, guarda las piernas cubiertas de grasa en un frasco en el refrigerador.',
+      porQue: 'La grasa sella la carne y la protege del aire, permitiendo la conservación. El confit frío es más fácil de manejar y se cruje al momento de servir.',
+      mensajeChef: 'El confit se enfría en su grasa. La grasa conserva. La paciencia recompensa.',
+      señalCorrecta: 'Piernas de pato frías, cubiertas de grasa, en recipiente hermético.',
+      errorEvitar: 'Dejar el confit a temperatura ambiente (se echa a perder) o no cubrirlo de grasa (se seca).',
+      nivelImportancia: 'clave',
+    },
+    {
+      numero: 6,
+      titulo: 'Cruje la piel',
+      descripcion:
+        'Retira las piernas de pato de la grasa y escúrrelas. Calienta una sartén a fuego medio. Coloca las piernas con la piel hacia abajo y cocina 5–7 minutos, hasta que la piel esté crujiente y dorada. Voltea y cocina 2 minutos más para calentar la carne.',
+      tiempo: '8 minutos',
+      consejo: 'La piel debe quedar crujiente: si la sartén no está caliente, la piel se ablanda. Si el pato está frío, la piel suelta grasa y no cruje. Deja que el pato llegue a temperatura ambiente antes de crujir.',
+      porQue: 'El crujido de la piel es el momento culminante del confit: la piel se dora y queda crujiente, mientras la carne se mantiene tierna. La sartén caliente sella la piel.',
+      mensajeChef: 'La piel se cruje en sartén caliente. Crujiente, dorada, el sello del confit.',
+      señalCorrecta: 'Piel crujiente, dorada, carne caliente y tierna.',
+      errorEvitar: 'Sartén fría (la piel no cruje) o fuego alto (la piel se quema).',
+      nivelImportancia: 'critico',
+    },
+    {
+      numero: 7,
+      titulo: 'Sirve',
+      descripcion:
+        'Sirve las piernas de pato con la piel crujiente hacia arriba. Acompaña con papas confitadas en la misma grasa, ensalada verde o verduras asadas. Si quieres, añade una ralladura de naranja o una reducción de vino tinto.',
+      tiempo: '2 minutos',
+      consejo: 'El confit de canard se sirve con papas confitadas en la grasa de pato: es la combinación clásica. La ensalada verde aporta frescura.',
+      porQue: 'El confit de canard es un plato contundente: la acidez de la ensalada o la reducción de vino equilibran la grasa.',
+      mensajeChef: 'El confit se sirve con papas confitadas y ensalada. La grasa es protagonista.',
+      señalCorrecta: 'Piernas de pato con piel crujiente, papas doradas, ensalada fresca.',
+      errorEvitar: 'Servir el pato frío o con la piel blanda.',
+      nivelImportancia: 'normal',
+    },
+  ],
+  historiaChef:
+    'El confit de canard nació en el suroeste de Francia (Gascuña, Périgord, Landas) como una técnica de conservación: los campesinos curaban las piernas de pato en sal y las cocinaban lentamente en su propia grasa para conservarlas durante meses, sin refrigeración. La palabra "confit" viene del francés "confire", que significa "conservar". En el siglo XX, la técnica se refinó y se convirtió en un plato de restaurante: el confit de canard se sirve con papas confitadas en la grasa de pato, ensalada y a veces una reducción de vino. Hoy es uno de los platos más emblemáticos de la cocina francesa y una de las técnicas más enseñadas en las escuelas de cocina: la cura, el confitado a baja temperatura y el crujido de la piel son la base de muchas recetas francesas.',
+  trucoChef:
+    'Tres secretos para un confit de canard perfecto: (1) cura las piernas 24 horas con sal y hierbas — la sal extrae la humedad y concentra el sabor; (2) confita a 85 °C durante 3–4 horas — si la temperatura es más alta, la carne queda fibrosa; si es más baja, no se cocina; (3) cruje la piel en sartén caliente al momento de servir — la piel debe quedar crujiente y dorada. Y no tires la grasa: se puede reutilizar para confitar papas, saltear verduras o hacer más confit. La grasa de pato es oro líquido.',
+  tip: 'El confit de canard se puede preparar con anticipación: después del paso 5 (enfriado en grasa), se conserva en el refrigerador hasta 1 mes. Para servir, retira de la grasa, deja a temperatura ambiente 30 minutos y cruje en sartén. También se puede congelar hasta 3 meses. La grasa de pato sobrante se cuela y se guarda en el refrigerador: se puede reutilizar para confitar papas, saltear verduras o hacer más confit. Las papas confitadas en grasa de pato son el acompañamiento clásico.',
+  ahorro: 'El confit de canard es un plato caro por el pato y la grasa, pero rinde para 4 porciones y es una comida completa. La grasa de pato se reutiliza: una vez comprada, sirve para muchas recetas. Las piernas de pato se pueden comprar en oferta y congelar. El confit se conserva en grasa durante semanas, así que se puede preparar en grandes cantidades. Las papas confitadas en la misma grasa son económicas y deliciosas.',
+  errorComun:
+    'Confitar a temperatura demasiado alta. El confit debe cocinarse a 85 °C, no a 100 °C ni a 120 °C. Si la temperatura es más alta, la carne se cocina demasiado rápido y queda fibrosa. También es común no crujir bien la piel: la piel debe quedar crujiente y dorada, y para eso la sartén debe estar caliente y el pato a temperatura ambiente. Y no tires la grasa: es el tesoro del confit.',
+  sustituciones: [
+    { falta: 'pato', reemplazo: 'piernas de pollo (el confit de pollo es más económico y también delicioso)' },
+    { falta: 'grasa_pato', reemplazo: 'grasa de cerdo o manteca (sabor distinto pero funciona)' },
+    { falta: 'tomillo', reemplazo: 'orégano seco o hierbas provenzales' },
+    { falta: 'laurel', reemplazo: 'una ramita de romero' },
+  ],
+  chefInicio:
+    'Hoy vamos a preparar Confit de Canard, la técnica francesa más icónica de conservación: piernas de pato curadas 24 horas con sal y hierbas, confitadas lentamente en su propia grasa a 85 °C durante 3–4 horas, y crujidas al momento de servir. El resultado: piel crujiente, carne tierna que se desprende del hueso. Parece imposible, pero es pura paciencia.',
+  chefFinal:
+    'Listo. Tienes un Confit de Canard con piel crujiente y dorada, carne tierna que se desprende del hueso. Un plato de restaurante francés en tu mesa. Sirve con papas confitadas en la grasa y ensalada verde. ¡A disfrutar!',
+  erroresComunes: [
+    'No curar las piernas 24 horas (sabor plano)',
+    'No secar bien la piel antes de confitar (no queda crujiente)',
+    'Confitar a temperatura alta (carne fibrosa)',
+    'No crujir la piel en sartén caliente (piel blanda)',
+    'Tirar la grasa de pato (es oro líquido, se reutiliza)',
+  ],
+  señalesExito: {
+    vista: 'Piernas de pato con piel crujiente y dorada, carne tierna que se desprende del hueso.',
+    olor: 'Aroma a pato confitado, grasa, tomillo, laurel y ajo.',
+    textura: 'Piel crujiente que se quiebra al morder, carne tierna y jugosa que se desprende del hueso.',
+  },
+  rescates: [
+    {
+      problema: 'La piel no quedó crujiente',
+      solucion: 'La sartén no estaba lo suficientemente caliente o el pato estaba frío. La próxima vez, deja el pato a temperatura ambiente 30 minutos y calienta bien la sartén. Si ya está blando, vuelve a crujir en sartén caliente 2–3 minutos.',
+    },
+    {
+      problema: 'La carne quedó fibrosa o dura',
+      solucion: 'Se confitó a temperatura demasiado alta o poco tiempo. La próxima vez, 85 °C durante 3–4 horas. Si ya está fibrosa, sigue confitando a baja temperatura: se ablandará.',
+    },
+    {
+      problema: 'El pato quedó demasiado salado',
+      solucion: 'La cura fue demasiado larga o con demasiada sal. La próxima vez, 24 horas con la proporción correcta (2% del peso). Si ya está salado, sirve con papas sin sal o ensalada sin sal.',
+    },
+    {
+      problema: 'La grasa se quemó',
+      solucion: 'Se calentó demasiado. La grasa de pato se derrite a baja temperatura: no debe humear. Si se quemó, descarta la grasa y empieza de nuevo con grasa fresca.',
+    },
+  ],
+  tags: [
+    'francesa',
+    'frances',
+    'pato',
+    'confit',
+    'grasa',
+    'cura',
+    'nivel-chef',
+    'premium',
+  ],
+  popularidad: 96,
+};

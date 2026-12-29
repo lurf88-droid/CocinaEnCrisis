@@ -88,6 +88,7 @@ export default function CarritoScreen() {
   const {
     ingredientes: despensa,
     carrito,
+    porcionesCarrito,
     confirmarCompra,
     presupuesto,
     comprados,
@@ -147,10 +148,29 @@ export default function CarritoScreen() {
     await registrarUsoCarrito();
   };
 
-  const recetasCarrito = useMemo(() => {
+   const recetasCarrito = useMemo(() => {
     const idsUnicos = new Set(carrito);
-    return RECETAS.filter((receta) => idsUnicos.has(receta.id));
-  }, [carrito]);
+    return RECETAS.filter((receta) => idsUnicos.has(receta.id)).map((receta) => {
+      const target = porcionesCarrito[receta.id];
+      const base = receta.porciones;
+      if (
+        typeof target === 'number' && target > 0 &&
+        typeof base === 'number' && base > 0 &&
+        target !== base
+      ) {
+        const factor = target / base;
+        return {
+          ...receta,
+          porciones: target,
+          ingredientes: receta.ingredientes.map((ing) => ({
+            ...ing,
+            cantidad: ing.cantidad * factor,
+          })),
+        };
+      }
+      return receta;
+    });
+  }, [carrito, porcionesCarrito]);
 
   const ingredientes = useMemo(
     () => crearListaCompra(recetasCarrito, despensa, regionId),

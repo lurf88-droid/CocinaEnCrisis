@@ -212,9 +212,8 @@ const EQUIVALENCIAS_INGREDIENTES:
     // 🍫 OTROS
     // ==================================================
 
-    chocolate_mesa:
-      'chocolate_mesa',
-
+   // ✅ Fix
+chocolate_mesa: 'chocolate',
     almendra:
       'almendra',
 

@@ -7,43 +7,58 @@ import {
   Alert,
 } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Check, Lock, Crown, FlaskConical } from 'lucide-react-native';
+import { ArrowLeft, Check, Crown, FlaskConical } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
 import { useTheme, THEMES, ThemeId } from '@/context/ThemeContext';
 import { usePremium } from '@/context/PremiumContext';
-import { useLogros } from '@/context/LogrosContext';
-import { LOGROS } from '@/services/logros';
+
+// 🎨 TEMAS GRATIS — los primeros 4 de `allThemes` son gratis.
+// Si quieres otros, reordena `allThemes` en ThemeContext o ajusta
+// el conteo aquí.
+const TEMAS_GRATIS_COUNT = 4;
 
 export default function TemasScreen() {
-const {
-  mode,
-  colors: theme,
-  unlockedThemes,
-  setTheme,
-  unlockTheme,
-  allThemes,
-} = useTheme();
-  const { progreso } = useLogros();
+  const {
+    mode,
+    colors: theme,
+    unlockedThemes,
+    setTheme,
+    unlockTheme,
+    allThemes,
+  } = useTheme();
   const { isPremium, esBeta } = usePremium();
   const efectivoPremium = isPremium || esBeta;
 
-  // ¿Está desbloqueado? Premium desbloquea todo automáticamente
-  const estaDesbloqueado = (temaId: ThemeId): boolean => {
-    if (efectivoPremium) return true;
-    return unlockedThemes.includes(temaId);
+  // ¿Es uno de los 4 temas gratis (por posición)?
+  const esTemaGratis = (temaId: ThemeId): boolean => {
+    const idx = allThemes.findIndex((t) => t.id === temaId);
+    return idx >= 0 && idx < TEMAS_GRATIS_COUNT;
   };
 
-  // 🧪 Solo en desarrollo: desbloquea los 8 temas en 1 toque
- const desbloquearTodoDev = async () => {
-  for (const t of allThemes) {
-    if (!unlockedThemes.includes(t.id as ThemeId)) {
-      await unlockTheme(t.id as ThemeId);
+  // ¿Está desbloqueado? Premium desbloquea todo; si no, los 4 gratis
+  // y los que ya se hubieran desbloqueado antes (compat con logros).
+  const estaDesbloqueado = (temaId: ThemeId): boolean => {
+    if (efectivoPremium) return true;
+    if (esTemaGratis(temaId)) return true;
+    if (unlockedThemes.includes(temaId)) return true;
+    return false;
+  };
+
+  // 🧪 Solo dev: desbloquea todos los temas
+  const desbloquearTodoDev = async () => {
+    for (const t of allThemes) {
+      if (!unlockedThemes.includes(t.id as ThemeId)) {
+        await unlockTheme(t.id as ThemeId);
+      }
     }
-  }
-  Alert.alert('Modo prueba', 'Todos los temas han sido desbloqueados.');
-};
+    Alert.alert('Modo prueba', 'Todos los temas han sido desbloqueados.');
+  };
+
+  const gratisCount = Math.min(TEMAS_GRATIS_COUNT, allThemes.length);
+  const bloqueados = allThemes.filter((t) => !estaDesbloqueado(t.id as ThemeId)).length;
+
   return (
     <Screen style={styles.container}>
       {/* HEADER */}
@@ -67,7 +82,7 @@ const {
       <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
         {efectivoPremium
           ? 'Tienes todos los temas desbloqueados con Premium. Elige el que más te guste.'
-          : 'Cocina recetas para desbloquear temas, o desbloquéalos todos con Premium.'}
+          : `Tienes ${gratisCount} temas gratis disponibles. Desbloquea los ${bloqueados} restantes con Premium.`}
       </AppText>
 
       {/* 🧪 BOTÓN SOLO DEV */}
@@ -101,11 +116,7 @@ const {
           const tColors = THEMES[t.id];
           const unlocked = estaDesbloqueado(t.id as ThemeId);
           const active = mode === t.id;
-
-          const logro = LOGROS.find((l) => l.desbloqueaTema === t.id);
-          const prog = logro ? Math.min(logro.meta, logro.progreso(progreso)) : 0;
-          const porcentaje = logro && logro.meta > 0 ? prog / logro.meta : 0;
-          const logroCumplido = logro ? prog >= logro.meta : false;
+          const gratis = esTemaGratis(t.id as ThemeId);
 
           return (
             <View
@@ -202,9 +213,35 @@ const {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                 <AppText style={{ fontSize: 28 }}>{t.emoji}</AppText>
                 <View style={{ flex: 1 }}>
-                  <AppText style={{ color: tColors.text, fontSize: 17, fontWeight: '900' }}>
-                    {t.label}
-                  </AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <AppText style={{ color: tColors.text, fontSize: 17, fontWeight: '900' }}>
+                      {t.label}
+                    </AppText>
+                    {gratis && !efectivoPremium && (
+                      <View
+                        style={{
+                          paddingHorizontal: 6,
+                          paddingVertical: 2,
+                          borderRadius: 6,
+                          borderWidth: 1,
+                          borderColor: tColors.success,
+                          backgroundColor: tColors.successBg,
+                        }}
+                      >
+                        <AppText
+                          style={{
+                            color: tColors.success,
+                            fontSize: 8,
+                            fontWeight: '900',
+                            letterSpacing: 0.5,
+                          }}
+                        >
+                          GRATIS
+                        </AppText>
+                      </View>
+                    )}
+                  </View>
+
                   {active && (
                     <AppText style={{ color: tColors.accent, fontSize: 11, marginTop: 2, fontWeight: '800' }}>
                       Tema actual
@@ -212,52 +249,20 @@ const {
                   )}
                   {!active && unlocked && (
                     <AppText style={{ color: tColors.textMuted, fontSize: 11, marginTop: 2, fontWeight: '600' }}>
-                      {efectivoPremium ? 'Desbloqueado con Premium' : 'Disponible para ti'}
+                      {efectivoPremium
+                        ? 'Desbloqueado con Premium'
+                        : gratis
+                          ? 'Incluido gratis'
+                          : 'Disponible para ti'}
                     </AppText>
                   )}
                   {!unlocked && (
                     <AppText style={{ color: tColors.textMuted, fontSize: 11, marginTop: 2, fontWeight: '600' }}>
-                      🔒 Bloqueado
+                      🔒 Bloqueado · Premium
                     </AppText>
                   )}
                 </View>
               </View>
-
-              {/* Progreso si hay logro (solo free y no desbloqueado) */}
-              {!unlocked && logro && (
-                <View style={{ marginBottom: 12 }}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      marginBottom: 6,
-                    }}
-                  >
-                    <AppText style={{ color: tColors.textMuted, fontSize: 10, fontWeight: '700' }}>
-                      Desbloquea: {logro.titulo}
-                    </AppText>
-                    <AppText style={{ color: tColors.accent, fontSize: 11, fontWeight: '900' }}>
-                      {prog}/{logro.meta}
-                    </AppText>
-                  </View>
-                  <View
-                    style={{
-                      height: 6,
-                      borderRadius: 3,
-                      backgroundColor: tColors.divider,
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: `${porcentaje * 100}%`,
-                        height: '100%',
-                        backgroundColor: tColors.accent,
-                      }}
-                    />
-                  </View>
-                </View>
-              )}
 
               {/* Botones */}
               {active ? (
@@ -286,53 +291,17 @@ const {
                     Usar este tema
                   </AppText>
                 </TouchableOpacity>
-              ) : logroCumplido ? (
-                <View
-                  style={[
-                    styles.button,
-                    {
-                      backgroundColor: tColors.successBg,
-                      borderColor: tColors.success,
-                      borderWidth: 1,
-                    },
-                  ]}
-                >
-                  <Check size={16} color={tColors.success} strokeWidth={3} />
-                  <AppText style={{ color: tColors.success, fontWeight: '900', fontSize: 13 }}>
-                    Logro completado
-                  </AppText>
-                </View>
               ) : (
-                <View style={{ gap: 8 }}>
-                  {/* CTA a Premium */}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    style={[styles.button, { backgroundColor: tColors.accent }]}
-                    onPress={() => router.push('/premium')}
-                  >
-                    <Crown size={15} color={tColors.primaryText} strokeWidth={2.5} />
-                    <AppText style={{ color: tColors.primaryText, fontWeight: '900', fontSize: 13 }}>
-                      Desbloquear con Premium
-                    </AppText>
-                  </TouchableOpacity>
-
-                  {/* Hint de logro */}
-                  <View
-                    style={[
-                      styles.button,
-                      {
-                        backgroundColor: tColors.divider,
-                        borderColor: tColors.cardBorder,
-                        borderWidth: 1,
-                      },
-                    ]}
-                  >
-                    <Lock size={14} color={tColors.textMuted} strokeWidth={2.5} />
-                    <AppText style={{ color: tColors.textMuted, fontWeight: '800', fontSize: 12 }}>
-                      {logro ? 'O desbloquéalo con logro' : 'Desbloquéalo con Premium'}
-                    </AppText>
-                  </View>
-                </View>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={[styles.button, { backgroundColor: tColors.accent }]}
+                  onPress={() => router.push('/premium')}
+                >
+                  <Crown size={15} color={tColors.primaryText} strokeWidth={2.5} />
+                  <AppText style={{ color: tColors.primaryText, fontWeight: '900', fontSize: 13 }}>
+                    Desbloquear con Premium
+                  </AppText>
+                </TouchableOpacity>
               )}
             </View>
           );

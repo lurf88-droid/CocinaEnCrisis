@@ -3,7 +3,40 @@ import { SABOR_BASE } from '@/types/saborBase';
 
 export const LEGUMBRES: IngredienteCatalogo[] = [
 
-
+ // ====================================================
+  // 🫘 ALUBIAS BLANCAS (LINGOT)
+  // ====================================================
+  {
+    id: 'alubias_blancas',
+    nombre: 'Alubias blancas (lingot)',
+    aliases: ['alubias blancas', 'judia blanca', 'frijol blanco', 'white beans', 'lingot', 'haricot blanc', 'cannellini'],
+    precioUnitario: 70,
+    unidad: 'kg',
+    precio: { minimo: 50, promedio: 70, maximo: 100, moneda: 'MXN', actualizado: '2026-08' },
+    categoria: 'despensa',
+    subcategoria: 'legumbres',
+    basico: false,
+    tags: ['legumbre', 'blanca', 'guiso', 'frances'],
+    cocinas: ['francesa', 'italiana', 'mediterranea', 'latina'],
+    tecnicas: ['remojo', 'hervir', 'guisar', 'hornear'],
+    nivel: 'basico',
+    familias: ['legumbres', 'alubias', 'francesas'],
+    usos: ['cassoulet', 'fabada', 'alubias con chorizo', 'sopa'],
+    roles: ['base', 'cuerpo', 'proteina_vegetal'],
+    combinaCon: ['pato', 'salchicha_cerdo', 'grasa_pato', 'jitomate', 'ajo'],
+    sustitutos: ['alubias'],
+    sustitutosEconomicos: ['alubias'],
+    perfilSabor: {
+      ...SABOR_BASE,
+      dulce: 2, acido: 0, salado: 0, amargo: 1, umami: 4, picante: 0,
+      ahumado: 0, graso: 0, fresco: 0, aromatico: 1,
+    },
+    sabores: ['neutro', 'cremoso', 'ligeramente umami'],
+    texturas: ['cremosa', 'harinosa'],
+    temporada: ['todo_el_año'],
+    conservacion: 'lugar_seco_y_cerrado',
+    recetasCompatibles: ['cassoulet', 'fabada', 'alubias con chorizo'],
+  },
 {
 id:'frijol_negro',
 
