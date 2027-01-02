@@ -10,7 +10,14 @@ import React, {
   type ReactNode,
 } from 'react';
 import { inferirTecnicas } from '@/utils/inferirTecnicas';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,          // 🆕
+  AppState,       // 🆕
+  Pressable,
+  Text,
+  View,
+} from 'react-native';
 
 import { cargarHistorial, registrarPreparacion, type Preparacion } from '@/utils/historialCocina';
 import { resolverIngredienteId } from '@/utils/resolverIngrediente';
@@ -115,6 +122,10 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     [preparaciones]
   );
 
+  // ====================================================
+  // 📥 CARGA
+  // ====================================================
+
   useEffect(() => {
     let activo = true;
     const cargar = async () => {
@@ -191,37 +202,48 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     return () => { activo = false; };
   }, [intentoCarga]);
 
+  // ====================================================
+  // 💾 GUARDADO (debounced + inmediato on background)
+  // ====================================================
+
   const guardadoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // 🆕 ref con la función de guardado actualizada
+  // El listener de AppState lee siempre la versión más reciente.
+  const saveFnRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    saveFnRef.current = async () => {
+      if (!hidratado) return;
+      try {
+        await Promise.all([
+          guardarDato(STORAGE_KEYS.INGREDIENTES, ingredientes),
+          guardarDato(STORAGE_KEYS.CARRITO, carrito),
+          guardarDato(PORCIONES_CARRITO_KEY, porcionesCarrito),
+          guardarDato(STORAGE_KEYS.PREPARACIONES, preparaciones),
+          guardarDato(STORAGE_KEYS.FAVORITOS, favoritos),
+          guardarDato(STORAGE_KEYS.COMPRADOS, comprados),
+          guardarDato(STORAGE_KEYS.PRESUPUESTO, presupuesto),
+          guardarDato(STORAGE_KEYS.LISTA_COMPRA, listaCompra),
+          guardarDato(STORAGE_KEYS.TECNICAS_USUARIO, tecnicasUsuario),
+          ...(ultimaCompra !== undefined
+            ? [guardarDato(STORAGE_KEYS.ULTIMA_COMPRA, ultimaCompra)]
+            : []),
+        ]);
+        setErrorGuardado(false);
+      } catch (error) {
+        if (__DEV__) console.warn('⚠️ No se pudieron guardar los datos:', error);
+        setErrorGuardado(true);
+      }
+    };
+  });
+
+  // 💾 Guardado debounced en cada cambio
   useEffect(() => {
     if (!hidratado) return;
     if (guardadoTimerRef.current) clearTimeout(guardadoTimerRef.current);
-
     guardadoTimerRef.current = setTimeout(() => {
-      let vigente = true;
-      const guardar = async () => {
-        try {
-          await Promise.all([
-            guardarDato(STORAGE_KEYS.INGREDIENTES, ingredientes),
-            guardarDato(STORAGE_KEYS.CARRITO, carrito),
-            guardarDato(PORCIONES_CARRITO_KEY, porcionesCarrito),
-            guardarDato(STORAGE_KEYS.PREPARACIONES, preparaciones),
-            guardarDato(STORAGE_KEYS.FAVORITOS, favoritos),
-            guardarDato(STORAGE_KEYS.COMPRADOS, comprados),
-            guardarDato(STORAGE_KEYS.PRESUPUESTO, presupuesto),
-            guardarDato(STORAGE_KEYS.LISTA_COMPRA, listaCompra),
-            guardarDato(STORAGE_KEYS.TECNICAS_USUARIO, tecnicasUsuario),
-            ...(ultimaCompra !== undefined
-              ? [guardarDato(STORAGE_KEYS.ULTIMA_COMPRA, ultimaCompra)]
-              : []),
-          ]);
-          if (vigente) setErrorGuardado(false);
-        } catch (error) {
-          if (__DEV__) console.warn('⚠️ No se pudieron guardar los datos:', error);
-          if (vigente) setErrorGuardado(true);
-        }
-      };
-      void guardar();
+      void saveFnRef.current();
     }, 400);
 
     return () => {
@@ -232,6 +254,26 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     intentoGuardado, favoritos, comprados, presupuesto, listaCompra,
     ultimaCompra, tecnicasUsuario,
   ]);
+
+  // 🆕 Guardado inmediato cuando la app pasa a background
+  // Previene pérdida de datos si el usuario mata la app en los 400ms del debounce.
+  useEffect(() => {
+    if (!hidratado) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') {
+        if (guardadoTimerRef.current) {
+          clearTimeout(guardadoTimerRef.current);
+          guardadoTimerRef.current = null;
+        }
+        void saveFnRef.current();
+      }
+    });
+    return () => sub.remove();
+  }, [hidratado]);
+
+  // ====================================================
+  // 🍽️ ACCIONES — DESPENSA
+  // ====================================================
 
   const toggleFavorito = useCallback((id: string) => {
     setFavoritos(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
@@ -352,7 +394,11 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
       });
     }
     setComprados([]);
-    alert('🛒 Compra actualizada.\n\nLos ingredientes marcados ya están en tu despensa.');
+    // 🆕 Alert.alert en vez de alert()
+    Alert.alert(
+      '🛒 Compra actualizada',
+      'Los ingredientes marcados ya están en tu despensa.',
+    );
   }, []);
 
   const prepararRecetas = confirmarCompra;
@@ -387,7 +433,11 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
       });
     }
 
-    alert(`🍳 ¡Receta preparada!\n\nSe descontaron $${Math.round(costoReceta)} de tu presupuesto.`);
+    // 🆕 Alert.alert en vez de alert()
+    Alert.alert(
+      '🍳 ¡Receta preparada!',
+      `Se descontaron $${Math.round(costoReceta)} de tu presupuesto.`,
+    );
   }, []);
 
   const borrarHistorial = useCallback(() => { setPreparaciones([]); }, []);
@@ -423,6 +473,10 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // ====================================================
+  // 🧩 VALUES MEMOIZADOS
+  // ====================================================
+
   const dataValue = useMemo<IngredientesData>(() => ({
     ingredientes, favoritos, comprados, presupuesto,
     carrito, porcionesCarrito,
@@ -456,6 +510,10 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     [dataValue, actionsValue]
   );
 
+  // ====================================================
+  // 🚦 GATE: hidratación + error UI
+  // ====================================================
+
   if (!hidratado) {
     return (
       <View style={{ flex: 1, backgroundColor: '#1D1410', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
@@ -469,6 +527,7 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
             </Text>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Reintentar carga de datos"
               onPress={() => { setErrorCarga(false); setIntentoCarga(prev => prev + 1); }}
               style={{ padding: 16, backgroundColor: '#F2B35B', borderRadius: 12 }}
             >
@@ -493,6 +552,7 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
               </Text>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel="Reintentar guardado"
                 onPress={() => setIntentoGuardado(prev => prev + 1)}
                 style={{ paddingVertical: 12 }}
               >
@@ -506,6 +566,10 @@ export function IngredientesProvider({ children }: { children: ReactNode }) {
     </IngredientesActionsContext.Provider>
   );
 }
+
+// ======================================================
+// 🪝 HOOKS
+// ======================================================
 
 export function useIngredientes(): IngredientesContextType {
   const context = useContext(IngredientesContext);

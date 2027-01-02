@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
-
+import { ChefModeProvider } from '@/context/ChefModeContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { IngredientesProvider } from '@/context/IngredientesContext';
 import { LogrosProvider } from '@/context/LogrosContext';
@@ -15,13 +15,46 @@ import { PremiumProvider } from '@/context/PremiumContext';
 import { CiudadProvider } from '@/hooks/use-ciudad';
 import { SemanaProProvider } from '@/context/SemanaProContext';
 import { SesionCompraProvider } from '@/context/SesionCompraContext';
-
 import { PerfilNutricionalProvider } from '@/context/PerfilNutricionalContext';
 import { MiNegocioProvider } from '@/context/MiNegocioContext';
 import { PreciosAprendidosProvider } from '@/context/PreciosAprendidosContext';
 
 import { LogroUnlockModal } from '@/components/logros/LogroUnlockModal';
 import { validarCatalogo } from '@/data/validadores/validarCatalogo';
+import * as Sentry from '@sentry/react-native';
+
+Sentry.init({
+  dsn: 'https://4ba2299a6d40bf47d5656d7e8d453759@o4512564174913536.ingest.us.sentry.io/4512689854742528',
+
+  // Solo enviar en builds reales, no en desarrollo
+  enabled: !__DEV__,
+  environment: __DEV__ ? 'development' : 'production',
+
+  // No capturar IP, cookies ni datos personales por defecto
+  sendDefaultPii: false,
+
+  // Muestreo de rendimiento en producción (20%)
+  tracesSampleRate: 0.2,
+  profilesSampleRate: 0.2,
+
+  // Logs de Sentry (puedes desactivarlo si no los usas)
+  enableLogs: true,
+
+  // Replays: 5% de sesiones normales, 100% si hay error
+  replaysSessionSampleRate: 0.05,
+  replaysOnErrorSampleRate: 1,
+
+  integrations: [
+    Sentry.mobileReplayIntegration({
+      // Enmascara textos para no filtrar datos del usuario en replays
+      maskAllText: true,
+    }),
+    Sentry.feedbackIntegration(),
+    Sentry.expoRouterIntegration({
+      enableTimeToInitialDisplay: true,
+    }),
+  ],
+});
 
 SplashScreen.preventAutoHideAsync();
 
@@ -73,7 +106,7 @@ function RootLayoutContent() {
   );
 }
 
-export default function RootLayout() {
+export default Sentry.wrap(function RootLayout() {
   const [appIsReady, setAppIsReady] = useState(false);
 
   useEffect(() => {
@@ -96,33 +129,35 @@ export default function RootLayout() {
 
   if (!appIsReady) return null;
 
-   return (
+  return (
     <SafeAreaProvider>
-      <PremiumProvider>
-        <ThemeProvider>
-          <CiudadProvider>
-            <IngredientesProvider>
-              <LogrosProvider>
-                <UserPreferencesProvider>
-                  <WeeklyMenuProvider>
-                    <SemanaProProvider>
-                      <SesionCompraProvider>
-                        <PerfilNutricionalProvider>
-                          <MiNegocioProvider>
-                            <PreciosAprendidosProvider>
-                              <RootLayoutContent />
-                            </PreciosAprendidosProvider>
-                          </MiNegocioProvider>
-                        </PerfilNutricionalProvider>
-                      </SesionCompraProvider>
-                    </SemanaProProvider>
-                  </WeeklyMenuProvider>
-                </UserPreferencesProvider>
-              </LogrosProvider>
-            </IngredientesProvider>
-          </CiudadProvider>
-        </ThemeProvider>
-      </PremiumProvider>
+      <ChefModeProvider>
+        <PremiumProvider>
+          <ThemeProvider>
+            <CiudadProvider>
+              <IngredientesProvider>
+                <LogrosProvider>
+                  <UserPreferencesProvider>
+                    <WeeklyMenuProvider>
+                      <SemanaProProvider>
+                        <SesionCompraProvider>
+                          <PerfilNutricionalProvider>
+                            <MiNegocioProvider>
+                              <PreciosAprendidosProvider>
+                                <RootLayoutContent />
+                              </PreciosAprendidosProvider>
+                            </MiNegocioProvider>
+                          </PerfilNutricionalProvider>
+                        </SesionCompraProvider>
+                      </SemanaProProvider>
+                    </WeeklyMenuProvider>
+                  </UserPreferencesProvider>
+                </LogrosProvider>
+              </IngredientesProvider>
+            </CiudadProvider>
+          </ThemeProvider>
+        </PremiumProvider>
+      </ChefModeProvider>
     </SafeAreaProvider>
   );
-}
+});

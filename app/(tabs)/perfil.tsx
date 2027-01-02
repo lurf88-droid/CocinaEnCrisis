@@ -10,7 +10,7 @@ import {
   Alert,
   TextInput,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import {
@@ -137,21 +137,7 @@ export default function PerfilScreen() {
     }
   };
 
-  const resetearStorageDebug = async () => {
-    try {
-      await AsyncStorage.multiRemove([
-        '@chef_luna_theme',
-        '@chef_luna_unlocked_themes',
-        '@chef_luna_progreso',
-      ]);
-      Alert.alert(
-        '✅ Storage reseteado',
-        'Cierra la app por completo (force close) y vuelve a abrirla para ver el estado inicial.',
-      );
-    } catch (e) {
-      Alert.alert('Error', String(e));
-    }
-  };
+ 
 
   // 🥗 Handler del objetivo con gating
   const handleSeleccionarObjetivo = (o: ObjetivoNutricional) => {
@@ -909,53 +895,13 @@ export default function PerfilScreen() {
             Versión de la App
           </AppText>
           <AppText style={{ color: theme.textMuted, fontSize: 13 }}>
-            v{Constants.expoConfig?.version || '1.0.8'}
+            v{Constants.expoConfig?.version || '1.0.14'}
           </AppText>
         </View>
       </View>
 
-      {__DEV__ && (
-        <>
-          <AppText
-            style={[styles.sectionTitle, { color: '#FF3B5C', marginTop: 24 }]}
-          >
-            DEBUG (solo dev)
-          </AppText>
-          <TouchableOpacity
-            onPress={resetearStorageDebug}
-            activeOpacity={0.8}
-            style={styles.debugResetButton}
-          >
-            <AppText style={styles.debugResetText}>
-              🧹 RESET STORAGE
-            </AppText>
-            <AppText style={styles.debugResetSubtext}>
-              Borra tema, logros y progreso
-            </AppText>
-          </TouchableOpacity>
-        </>
-      )}
-      {__DEV__ && (
-        <>
-          <AppText
-            style={[styles.sectionTitle, { color: '#FF3B5C', marginTop: 24 }]}
-          >
-            DEBUG (solo dev)
-          </AppText>
-          <TouchableOpacity
-            onPress={resetearStorageDebug}
-            activeOpacity={0.8}
-            style={styles.debugResetButton}
-          >
-            <AppText style={styles.debugResetText}>
-              🧹 RESET STORAGE
-            </AppText>
-            <AppText style={styles.debugResetSubtext}>
-              Borra tema, logros y progreso
-            </AppText>
-          </TouchableOpacity>
-        </>
-      )}
+    
+     
       <View style={{ height: 120 }} />
     </Screen>
   );
@@ -1143,25 +1089,4 @@ const styles = StyleSheet.create({
   itemDesc: { fontSize: 12, fontWeight: '500', marginTop: 2 },
   divider: { height: 1, marginLeft: 68 },
 
-  debugResetButton: {
-    padding: 18,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#FF3B5C',
-    backgroundColor: '#FF3B5C15',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  debugResetText: {
-    color: '#FF3B5C',
-    fontWeight: '900',
-    fontSize: 15,
-  },
-  debugResetSubtext: {
-    color: '#FF3B5C',
-    fontWeight: '600',
-    fontSize: 11,
-    marginTop: 4,
-    opacity: 0.7,
-  },
 });

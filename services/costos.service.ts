@@ -84,6 +84,14 @@ const PESO_FALLBACK_PIEZA: Record<string, number> = {
   limon: 80,
   papa: 150,
   zanahoria: 100,
+    // Embutidos
+  salchicha: 50,
+  salchicha_cerdo: 50,
+  salchicha_pavo: 45,
+  chorizo: 60,
+  longaniza: 70,
+  tocino: 15,
+  jamon: 30,
 };
 
 // ======================================================

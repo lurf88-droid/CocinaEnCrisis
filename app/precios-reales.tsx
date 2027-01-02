@@ -164,7 +164,7 @@ export default function PreciosRealesScreen() {
   const grupos = useMemo(() => {
     const q = normalizar(busqueda);
 
-    let list: IngredienteCatalogo[] = CATALOGO_INGREDIENTES;
+    let list: IngredienteCatalogo[] = [...CATALOGO_INGREDIENTES];
 
     if (soloDespensa) {
       list = list.filter((i) => setDespensa.has(i.id));

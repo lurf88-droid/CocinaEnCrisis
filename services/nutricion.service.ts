@@ -155,25 +155,52 @@ function convertirAGramos(
   const u = normalizarUnidad(unidad);
 
   // Conversiones directas de peso / volumen
-  if (u === 'kg' || u === 'kilo' || u === 'kilos' || u === 'kilogramos') {
+  if (
+    u === 'kg' ||
+    u === 'kilo' ||
+    u === 'kilos' ||
+    u === 'kilogramo' ||
+    u === 'kilogramos'
+  ) {
     return cantidad * 1000;
   }
-  if (u === 'g' || u === 'gr' || u === 'grs' || u === 'gramos') {
+  if (
+    u === 'g' ||
+    u === 'gr' ||
+    u === 'grs' ||
+    u === 'gramo' ||
+    u === 'gramos'
+  ) {
     return cantidad;
   }
   if (u === 'litro' || u === 'litros' || u === 'l' || u === 'lt') {
     return cantidad * 1000;
   }
-  if (u === 'ml' || u === 'mililitros' || u === 'cc') {
+  if (
+    u === 'ml' ||
+    u === 'mililitro' ||
+    u === 'mililitros' ||
+    u === 'cc'
+  ) {
     return cantidad;
   }
 
   // Medidas caseras
   if (u === 'taza' || u === 'tazas') return cantidad * 240;
-  if (u === 'cda' || u === 'cdas' || u === 'cucharada' || u === 'cucharadas') {
+  if (
+    u === 'cda' ||
+    u === 'cdas' ||
+    u === 'cucharada' ||
+    u === 'cucharadas'
+  ) {
     return cantidad * 15;
   }
-  if (u === 'cdta' || u === 'cdtas' || u === 'cucharadita' || u === 'cucharaditas') {
+  if (
+    u === 'cdta' ||
+    u === 'cdtas' ||
+    u === 'cucharadita' ||
+    u === 'cucharaditas'
+  ) {
     return cantidad * 5;
   }
 
@@ -187,10 +214,7 @@ function convertirAGramos(
     u === 'unidades'
   ) {
     const idNorm = normalizarId(ingredienteId);
-    const peso =
-      PESO_POR_UNIDAD[idNorm] ??
-      PESO_POR_UNIDAD[ingredienteId] ??
-      null;
+    const peso = PESO_POR_UNIDAD[idNorm] ?? PESO_POR_UNIDAD[ingredienteId] ?? null;
 
     if (typeof peso === 'number' && peso > 0) {
       return cantidad * peso;
@@ -254,7 +278,8 @@ export function calcularNutricionReceta(receta: Receta): NutricionReceta {
   let conDatos = 0;
   let sinDatos = 0;
 
-  for (const ing of receta.ingredientes) {
+  // 🔒 guard defensivo: ingredientes puede faltar en datos corruptos
+  for (const ing of receta.ingredientes ?? []) {
     const cantidadNum = typeof ing.cantidad === 'number' ? ing.cantidad : 0;
     const r = calcularNutricionIngrediente(ing.id, cantidadNum, ing.unidad);
 
@@ -311,7 +336,7 @@ export function calcularNutricionDia(recetas: Receta[]): NutricionDia {
   let grasa = 0;
   let fibra = 0;
 
-  for (const r of recetas) {
+  for (const r of recetas ?? []) {
     const n = calcularNutricionReceta(r);
     kcal += n.caloriasPorPorcion;
     prot += n.proteinaPorPorcion;
@@ -416,6 +441,8 @@ export function formatearMacroCorto(
   unidad: 'g' | 'kcal' = 'g',
 ): string {
   if (unidad === 'kcal') {
+    // 🆕 valores < 100 kcal se muestran completos (evita "0k")
+    if (valor < 100) return `${Math.round(valor)} kcal`;
     return `${Math.round(valor / 100) / 10}k`;
   }
   return `${Math.round(valor)}g`;

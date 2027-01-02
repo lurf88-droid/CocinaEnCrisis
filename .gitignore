@@ -45,3 +45,14 @@ app-example
 .env
 
 tsc-out.txt
+
+.env.local
+# Credenciales locales (NO subir a Git)
+credentials.json
+*.jks
+*.keystore
+
+# Credenciales de firma locales
+credentials.json
+*.jks
+*.keystore

@@ -1,6 +1,7 @@
 // app/(tabs)/chef.tsx
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   ScrollView,
@@ -30,15 +31,28 @@ import {
   type EstadoTecnica,
 } from '@/data/tecnicas';
 
-import { RECETAS, RECETAS_POR_ID, normalizarIngrediente } from '@/data/recetas';
+import {
+  RECETAS,
+  RECETAS_POR_ID,
+  normalizarIngrediente,
+} from '@/data/recetas';
 
 import { useIngredientes } from '@/context/IngredientesContext';
 import { useUserPreferences } from '@/context/UserPreferencesContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useCiudad } from '@/hooks/use-ciudad';
+import { useChefMode } from '@/context/ChefModeContext';
 
 import { ChefEngine } from '@/services/chef-engine';
 import type { ChefMode } from '@/utils/chefMode';
+
+const ROUTES = {
+  despensa: '/(tabs)/despensa',
+  explore: '/(tabs)/explore',
+  scanner: '/scanner',
+  receta: '/receta/[id]',
+  cooking: '/cooking/[id]',
+} as const;
 
 const MODOS_COMPACTOS: {
   id: ChefMode;
@@ -51,7 +65,58 @@ const MODOS_COMPACTOS: {
   { id: 'antojo', label: 'Antojo', icon: 'heart-outline' },
 ];
 
+function estadoVisual(estado: EstadoTecnica, theme: any) {
+  switch (estado) {
+    case 'dominada':
+      return { icon: 'check-circle' as const, color: theme.success };
+    case 'en-progreso':
+      return { icon: 'progress-clock' as const, color: theme.accent };
+    case 'nueva':
+      return { icon: 'creation' as const, color: theme.accent };
+    case 'bloqueada':
+      return { icon: 'lock-outline' as const, color: theme.textMuted };
+  }
+}
+
+function getModeIcon(
+  modo: ChefMode,
+): keyof typeof MaterialCommunityIcons.glyphMap {
+  switch (modo) {
+    case 'crisis':
+      return 'fire';
+    case 'ahorro':
+      return 'piggy-bank-outline';
+    case 'rapido':
+      return 'clock-fast';
+    case 'antojo':
+      return 'heart-outline';
+    default: {
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        console.warn(`[Chef] Modo sin icono definido: ${String(modo)}`);
+      }
+      return 'heart-outline';
+    }
+  }
+}
+
+function hasLearningContent(receta: {
+  aprendizajes?: string[];
+  tecnicas?: string[];
+  tip?: string;
+  trucoChef?: string;
+  nivelChef?: number;
+}): boolean {
+  return Boolean(
+    (receta.aprendizajes?.length ?? 0) > 0 ||
+      (receta.tecnicas?.length ?? 0) > 0 ||
+      receta.tip ||
+      receta.trucoChef ||
+      receta.nivelChef,
+  );
+}
+
 export default function ChefScreen() {
+  
   const {
     ingredientes,
     presupuesto,
@@ -59,29 +124,54 @@ export default function ChefScreen() {
     tecnicasUsuario,
     agregarIngrediente,
   } = useIngredientes();
-  const { buscarRecetas } = useCiudad();
+  const { buscarRecetas, cargando: cargandoPrecios } = useCiudad();
   const { colors: theme } = useTheme();
-  const { preferences } = useUserPreferences();
+  const {
+    preferences,
+    isLoaded: preferencesLoaded,
+  } = useUserPreferences();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const [modo, setModo] = useState<ChefMode>('crisis');
+  // 🆕 Modo compartido con Home
+  const { modo, setModo } = useChefMode();
 
-  const nombreUsuario = preferences.nombreUsuario ?? 'Chef';
+  const nombreUsuario = (preferences.nombreUsuario ?? '').trim() || 'Chef';
+  const tieneIngredientes = ingredientes.length > 0;
 
   const resultados = useMemo(() => {
-    if (ingredientes.length === 0) return [];
+    if (!preferencesLoaded || cargandoPrecios) return [];
+    if (!tieneIngredientes) return [];
     const recetas = buscarRecetas(ingredientes, presupuesto);
     return aplicarPreferenciasAlimenticias(recetas, preferences);
-  }, [ingredientes, presupuesto, buscarRecetas, preferences]);
+  }, [
+    preferencesLoaded,
+    cargandoPrecios,
+    tieneIngredientes,
+    ingredientes,
+    presupuesto,
+    buscarRecetas,
+    preferences,
+  ]);
+const ultimaRecetaId = historial[0];
 
-  const dashboard = useMemo(() => {
-    return ChefEngine.dashboard({ resultados, presupuesto, modo });
-  }, [resultados, presupuesto, modo]);
+const resultadosFiltrados = useMemo(() => {
+  if (!ultimaRecetaId) return resultados;
+  const filtrados = resultados.filter(r => r.id !== ultimaRecetaId);
+  return filtrados.length > 0 ? filtrados : resultados;
+}, [resultados, ultimaRecetaId]);
 
-  const recomendacion = dashboard.recomendacionPrincipal;
+const dashboard = useMemo(() => {
+  const d = ChefEngine.dashboard({
+    resultados: resultadosFiltrados, 
+    presupuesto,
+    modo,
+  });
+  
+  return d;
+}, [resultadosFiltrados, presupuesto, modo]); 
 
-  const recetaRecomendada =
-    recomendacion?.receta ?? dashboard.mejorReceta;
+const recomendacion = dashboard.recomendacionPrincipal;
+  const recetaRecomendada = recomendacion?.receta ?? dashboard.mejorReceta;
 
   const alternativas = dashboard.alternativas ?? [];
   const desbloqueo = dashboard.desbloqueo ?? null;
@@ -89,11 +179,7 @@ export default function ChefScreen() {
 
   const compraSugerida = useMemo(() => {
     if (!desbloqueo) return null;
-    const d = desbloqueo as unknown as {
-      recetasDesbloqueadas?: number;
-      cantidad?: number;
-    };
-    const cantidad = d.recetasDesbloqueadas ?? d.cantidad ?? 0;
+    const cantidad = desbloqueo.recetasDesbloqueadas ?? desbloqueo.cantidad ?? 0;
     return {
       ingrediente: desbloqueo.ingrediente,
       cantidad,
@@ -104,9 +190,16 @@ export default function ChefScreen() {
     };
   }, [desbloqueo]);
 
-  const mensajeReceta = recetaRecomendada
-    ? obtenerMensajeRecetaChef(recetaRecomendada)
-    : '';
+  const mensajeReceta = useMemo(
+    () =>
+      recetaRecomendada ? obtenerMensajeRecetaChef(recetaRecomendada) : '',
+    [recetaRecomendada],
+  );
+
+  const tieneAprendizaje = useMemo(
+    () => (recetaRecomendada ? hasLearningContent(recetaRecomendada) : false),
+    [recetaRecomendada],
+  );
 
   const mensajeMemoria = useMemo(
     () => obtenerMensajeMemoriaChef(historial),
@@ -122,23 +215,26 @@ export default function ChefScreen() {
   );
 
   const irADespensa = useCallback(() => {
-    router.push('/(tabs)/despensa');
+    router.push(ROUTES.despensa);
   }, []);
 
   const irAScanner = useCallback(() => {
-    router.push('/scanner');
+    router.push(ROUTES.scanner);
   }, []);
 
   const abrirReceta = useCallback((id: string) => {
-    router.push({ pathname: '/receta/[id]', params: { id } });
+    router.push({ pathname: ROUTES.receta, params: { id } });
   }, []);
 
   const prepararReceta = useCallback(() => {
     if (!recetaRecomendada) return;
-    router.push({
-      pathname: '/cooking/[id]',
-      params: { id: recetaRecomendada.id, costo: recetaRecomendada.costoTotal },
-    });
+    const params: { id: string; costo?: string } = {
+      id: recetaRecomendada.id,
+    };
+    if (typeof recetaRecomendada.costoTotal === 'number') {
+      params.costo = String(recetaRecomendada.costoTotal);
+    }
+    router.push({ pathname: ROUTES.cooking, params });
   }, [recetaRecomendada]);
 
   const abrirOportunidad = useCallback(() => {
@@ -150,9 +246,9 @@ export default function ChefScreen() {
       return;
     }
 
-    const idObjetivo = desbloqueo.recetasNuevas?.[0];
-
     agregarIngrediente(desbloqueo.ingrediente);
+
+    const idObjetivo = desbloqueo.recetasNuevas?.[0];
 
     if (!idObjetivo) {
       Alert.alert(
@@ -186,7 +282,7 @@ export default function ChefScreen() {
     }
 
     router.push({
-      pathname: '/receta/[id]',
+      pathname: ROUTES.receta,
       params: {
         id: recetaOportunidad.id,
         modo: 'oportunidad',
@@ -195,18 +291,16 @@ export default function ChefScreen() {
     });
   }, [desbloqueo, resultados, agregarIngrediente]);
 
-  const estadoVisual = (estado: EstadoTecnica) => {
-    switch (estado) {
-      case 'dominada':
-        return { icon: 'check-circle' as const, color: theme.success };
-      case 'en-progreso':
-        return { icon: 'progress-clock' as const, color: theme.accent };
-      case 'nueva':
-        return { icon: 'creation' as const, color: theme.accent };
-      case 'bloqueada':
-        return { icon: 'lock-outline' as const, color: theme.textMuted };
-    }
-  };
+  // ⏳ Esperar a que carguen preferencias + precios
+  if (!preferencesLoaded || cargandoPrecios) {
+    return (
+      <Screen style={styles.screen}>
+        <View style={styles.loaderWrap}>
+          <ActivityIndicator size="large" color={theme.accent} />
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen style={styles.screen}>
@@ -298,7 +392,7 @@ export default function ChefScreen() {
         </View>
 
         {/* MODO PILLS */}
-        {ingredientes.length > 0 && (
+        {tieneIngredientes && (
           <View style={styles.modeSection}>
             <View style={styles.modeHeader}>
               <AppText style={styles.modeEyebrow}>
@@ -356,7 +450,7 @@ export default function ChefScreen() {
         )}
 
         {/* EMPTY */}
-        {ingredientes.length === 0 && (
+        {!tieneIngredientes && (
           <View style={styles.emptyPantry}>
             <View style={styles.emptyPantryIcon}>
               <MaterialCommunityIcons
@@ -395,7 +489,7 @@ export default function ChefScreen() {
         )}
 
         {/* RESULTADOS */}
-        {ingredientes.length > 0 && (
+        {tieneIngredientes && (
           <>
             {recetaRecomendada ? (
               <>
@@ -467,7 +561,7 @@ export default function ChefScreen() {
                   </TouchableOpacity>
                 </View>
 
-                {hasLearningContent(recetaRecomendada) && (
+                {tieneAprendizaje && (
                   <View style={styles.learningSection}>
                     <View style={styles.sectionHeader}>
                       <View style={styles.flexOne}>
@@ -498,7 +592,7 @@ export default function ChefScreen() {
                             tecnicasUsuario.aprendidas,
                             tecnicasUsuario.enProgreso,
                           );
-                          const visual = estadoVisual(estado);
+                          const visual = estadoVisual(estado, theme);
                           const count =
                             tecnicasUsuario.enProgreso[tecId] ?? 0;
                           const prereqNombres = tecnica.prerequisitos
@@ -620,7 +714,7 @@ export default function ChefScreen() {
                     <TouchableOpacity
                       activeOpacity={0.82}
                       style={styles.viewRecipeButton}
-                      onPress={() => router.push('/(tabs)/explore')}
+                      onPress={() => router.push(ROUTES.explore)}
                       accessibilityRole="button"
                       accessibilityLabel={`Ver todas las recetas, ${resultados.length} disponibles`}
                     >
@@ -738,41 +832,14 @@ function HeroStat({
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
-    <View style={styles.heroStat} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View
+      style={styles.heroStat}
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+    >
       <AppText style={styles.heroStatValue}>{value}</AppText>
       <AppText style={styles.heroStatLabel}>{label}</AppText>
     </View>
-  );
-}
-
-function getModeIcon(
-  modo: ChefMode,
-): keyof typeof MaterialCommunityIcons.glyphMap {
-  switch (modo) {
-    case 'crisis':
-      return 'fire';
-    case 'ahorro':
-      return 'piggy-bank-outline';
-    case 'rapido':
-      return 'clock-fast';
-    default:
-      return 'heart-outline';
-  }
-}
-
-function hasLearningContent(receta: {
-  aprendizajes?: string[];
-  tecnicas?: string[];
-  tip?: string;
-  trucoChef?: string;
-  nivelChef?: number;
-}): boolean {
-  return Boolean(
-    (receta.aprendizajes?.length ?? 0) > 0 ||
-      (receta.tecnicas?.length ?? 0) > 0 ||
-      receta.tip ||
-      receta.trucoChef ||
-      receta.nivelChef,
   );
 }
 
@@ -781,6 +848,7 @@ const createStyles = (theme: any) =>
     screen: { backgroundColor: theme.background },
     container: { padding: 20, paddingBottom: 140 },
     flexOne: { flex: 1 },
+    loaderWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
     hero: {
       backgroundColor: theme.card,
@@ -880,11 +948,7 @@ const createStyles = (theme: any) =>
       justifyContent: 'center',
     },
     scanTextWrap: { flex: 1 },
-    scanTitle: {
-      color: theme.text,
-      fontSize: 14,
-      fontWeight: '900',
-    },
+    scanTitle: { color: theme.text, fontSize: 14, fontWeight: '900' },
     scanSubtitle: {
       color: theme.textMuted,
       fontSize: 11,

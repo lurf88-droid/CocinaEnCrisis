@@ -217,37 +217,41 @@ export class ChefEngine {
 
     let candidatas = universo;
 
-    if (modo === 'crisis') {
-      const listas = candidatas.filter(r => r.puedeCocinar);
-      if (listas.length > 0) candidatas = listas;
-      else {
-        const casi = candidatas.filter(
-          r => r.faltantes.length === 1 && r.dentroPresupuesto && r.tiempoMinutos <= 60
-        );
-        if (casi.length > 0) candidatas = casi;
-      }
-    } else if (modo === 'rapido') {
-      const listas = candidatas.filter(r => r.puedeCocinar);
-      if (listas.length > 0) candidatas = listas;
-      else {
-        const casi = candidatas.filter(
-          r => r.faltantes.length === 1 && r.dentroPresupuesto && r.tiempoMinutos <= 30
-        );
-        if (casi.length > 0) candidatas = casi;
-      }
-    } else if (modo === 'ahorro') {
-      const listas = candidatas.filter(r => r.puedeCocinar);
-      if (listas.length > 0) candidatas = listas;
-      // si no hay cookables, el sort por faltante decide
-    } else if (modo === 'antojo') {
-      const listas = candidatas.filter(r => r.puedeCocinar);
-      const casi = candidatas.filter(
-        r => !r.puedeCocinar && r.faltantes.length === 1 && r.dentroPresupuesto
-      );
-      const pool = [...listas, ...casi];
-      if (pool.length > 0) candidatas = pool;
-    }
+   // Pool base: cookables + casi-cookables (1 faltante, dentro de presupuesto)
+const listas = candidatas.filter(r => r.puedeCocinar);
+const casiListas = candidatas.filter(
+  r => !r.puedeCocinar && r.faltantes.length === 1 && r.dentroPresupuesto,
+);
 
+// ¿Hay suficiente variedad entre los cookables?
+// Si hay 3+ recetas que ya puedes cocinar, los modos comparten ese
+// pool "seguro" (no mostrar recetas que requieren comprar). Si hay
+// menos, expandimos a casi-listas para que los modos puedan mostrar
+// opciones DISTINTAS (Rápido → la más rápida, Antojo → la más popular).
+const hayVariedadCocinable = listas.length >= 3;
+
+if (modo === 'crisis') {
+  // Crisis = no quiero/ puedo comprar. Solo cookables. Fallback: casi.
+  if (listas.length > 0) candidatas = listas;
+  else if (casiListas.length > 0) candidatas = casiListas;
+} else if (modo === 'rapido') {
+  // Rápido = poco tiempo. Si hay variedad cookable, usar solo esas.
+  // Si no, expandir para poder mostrar la más rápida aunque falte 1.
+  const pool = hayVariedadCocinable ? listas : [...listas, ...casiListas];
+  if (pool.length > 0) candidatas = pool;
+  // ordenarPorModo('rapido') prioriza tiempo → la más rápida gana
+} else if (modo === 'ahorro') {
+  // Ahorro = poco dinero. Igual: si hay variedad, usar cookables.
+  // Si no, expandir a casi-listas (1 compra barata puede valer la pena).
+  const pool = hayVariedadCocinable ? listas : [...listas, ...casiListas];
+  if (pool.length > 0) candidatas = pool;
+} else if (modo === 'antojo') {
+  // Antojo = darse un gusto. Igual: si hay variedad, usar cookables.
+  // Si no, expandir para poder mostrar la más popular.
+  const pool = hayVariedadCocinable ? listas : [...listas, ...casiListas];
+  if (pool.length > 0) candidatas = pool;
+  // ordenarPorModo('antojo') prioriza popularidad → la más popular gana
+}
     return this.ordenarPorModo(candidatas, modo)[0] ?? null;
   }
 
@@ -351,28 +355,36 @@ export class ChefEngine {
     return razones.slice(0, 4);
   }
 
-  static consejoDesbloqueo(recetas: ResultadoBusqueda[], modo: ChefMode = 'crisis') {
-    const resultado = encontrarIngredienteClave(recetas, modo);
-    if (!resultado) return null;
+  static consejoDesbloqueo(
+  recetas: ResultadoBusqueda[],
+  modo: ChefMode = 'crisis',
+) {
+  const resultado = encontrarIngredienteClave(recetas, modo);
+  if (!resultado) return null;
 
-    const recetasNuevas = resultado.recetasNuevas ?? [];
-    const cantidad = recetasNuevas.length > 0 ? recetasNuevas.length : resultado.recetasDesbloqueadas;
-    if (cantidad <= 0) return null;
+  const recetasNuevas = resultado.recetasNuevas ?? [];
+  const cantidad =
+    recetasNuevas.length > 0
+      ? recetasNuevas.length
+      : (resultado.recetasDesbloqueadas ?? 0);
+  if (cantidad <= 0) return null;
 
-    const ingredienteInfo = obtenerIngrediente(resultado.ingrediente);
-    const nombreIngrediente = ingredienteInfo?.nombre ?? resultado.ingrediente;
+  const ingredienteInfo = obtenerIngrediente(resultado.ingrediente);
+  const nombreIngrediente = ingredienteInfo?.nombre ?? resultado.ingrediente;
 
-    return {
-      mensajeChef: cantidad === 1 ? `Con ${nombreIngrediente} desbloqueas una receta nueva.` : `Con ${nombreIngrediente} desbloqueas ${cantidad} recetas nuevas.`,
-      ingrediente: resultado.ingrediente,
-      cantidad,
-      recetasDesbloqueadas: cantidad,
-      recetasNuevas,
-      costo: resultado.costo,
-      razon: resultado.razon,
-    };
-  }
-
+  return {
+    mensajeChef:
+      cantidad === 1
+        ? `Con ${nombreIngrediente} desbloqueas una receta nueva.`
+        : `Con ${nombreIngrediente} desbloqueas ${cantidad} recetas nuevas.`,
+    ingrediente: resultado.ingrediente,
+    cantidad,
+    recetasDesbloqueadas: cantidad,
+    recetasNuevas,
+    costo: resultado.costo ?? 0,
+    razon: resultado.razon ?? '',
+  };
+}
   static resumenChef(receta: ResultadoBusqueda): string[] {
     const resumen: string[] = [
       `${receta.compatibilidad}% compatible`,

@@ -1,3 +1,4 @@
+// components/navigation/ChefButton.tsx
 import { useEffect, useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -17,9 +18,19 @@ import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 
 type Props = {
   onPress: () => void;
+  isActive?: boolean;
+  accessibilityLabel?: string;
+  accessibilityRole?: 'button' | 'tab';
+  accessibilityHint?: string;
 };
 
-export function ChefButton({ onPress }: Props) {
+export function ChefButton({
+  onPress,
+  isActive = true,
+  accessibilityLabel = 'Abrir Chef Luna',
+  accessibilityRole = 'button',
+  accessibilityHint,
+}: Props) {
   const { colors: theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
@@ -37,18 +48,25 @@ export function ChefButton({ onPress }: Props) {
           withTiming(1, {
             duration: 1200,
             easing: Easing.inOut(Easing.ease),
-          })
+          }),
         ),
         -1,
-        false
-      )
+        false,
+      ),
     );
-  }, []);
+  }, [scale]);
 
   useEffect(() => {
+    if (!isActive) {
+      cancelAnimation(scale);
+      scale.value = 1;
+      return;
+    }
     startPulse();
-    return () => cancelAnimation(scale);
-  }, []);
+    return () => {
+      cancelAnimation(scale);
+    };
+  }, [isActive, startPulse, scale]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -56,19 +74,25 @@ export function ChefButton({ onPress }: Props) {
 
   const onPressWithReset = useCallback(() => {
     cancelAnimation(scale);
-    scale.value = withTiming(1, { duration: 150 });
-    startPulse();
+    scale.value = 1;
+    if (isActive) {
+      startPulse();
+    }
     onPress();
-  }, [onPress, startPulse]);
+  }, [onPress, startPulse, scale, isActive]);
 
   return (
     <Animated.View style={[styles.container, animatedStyle]}>
       <Pressable
         onPress={onPressWithReset}
+        hitSlop={8}
         style={({ pressed }) => [
           styles.pressable,
           pressed && styles.pressed,
         ]}
+        accessibilityRole={accessibilityRole}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
       >
         <View style={styles.outerRing}>
           <View style={styles.circle}>

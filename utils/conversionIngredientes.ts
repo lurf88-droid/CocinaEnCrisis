@@ -96,6 +96,14 @@ export const PESO_POR_UNIDAD: Record<string, number> = {
   caldo_res: 1000,
   caldo_de_verduras: 1000,
   caldo_verduras: 1000,
+    // Embutidos
+  salchicha: 50,
+  salchicha_cerdo: 50,
+  salchicha_pavo: 45,
+  chorizo: 60,
+  longaniza: 70,
+  tocino: 15,
+  jamon: 30,
 };
 
 // ======================================================

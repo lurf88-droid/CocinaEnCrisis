@@ -9,7 +9,7 @@ const KEY_COUNTER = '@chef_luna_semanas_mes';
 const KEY_AHORRO = '@chef_luna_ahorro_anual';
 
 // Free: 1 generación inteligente al mes
-export const LIMITE_FREE_POR_MES = 1;
+export const LIMITE_FREE_POR_MES = 5;
 
 export type SemanaProData = {
   generadaEn: string;

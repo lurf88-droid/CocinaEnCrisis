@@ -615,66 +615,99 @@ export default function RecetaDetalleScreen() {
       Alert.alert('Error', 'No se pudo generar el PDF. Intenta de nuevo.');
     }
   }, [recetaParaLista, presupuesto, efectivoPremium]);
-  const exportarPdfCompleto = useCallback(async () => {
-  if (!receta) return;
+   const generarPdfConModo = useCallback(
+    async (modo: 'compartir' | 'imprimir') => {
+      if (!receta) return;
 
-  if (!efectivoPremium) {
+      try {
+        const [imagenBase64, logoBase64] = await Promise.all([
+          typeof receta.imagen === 'number'
+            ? cargarImagenBase64(receta.imagen)
+            : Promise.resolve(undefined),
+          cargarImagenBase64(LOGO_CHEF_LUNA),
+        ]);
+
+        const html = generarPdfRecetaCompleta({
+          receta,
+          ingredientes: ingredientesEscalados,
+          porciones: porcionesSeleccionadas,
+          costoTotal: costoTotalEscalado,
+          costoPorPorcion,
+          imagenBase64,
+          logoBase64,
+          modo,
+        });
+
+        const esImpresion = modo === 'imprimir';
+
+        const res = await generarYCompartirPdf({
+          html,
+          nombreArchivo: `${receta.id}-receta-${
+            esImpresion ? 'impresion' : 'compartir'
+          }-${Date.now()}.pdf`,
+          dialogTitle: esImpresion
+            ? 'Imprimir o guardar receta'
+            : 'Compartir receta completa',
+        });
+
+        if (!res.compartido) {
+          Alert.alert('PDF generado', `Guardado en: ${res.uri}`);
+        }
+      } catch (error) {
+        if (__DEV__) {
+          console.error('Error generando PDF completo:', error);
+        }
+
+        Alert.alert(
+          'Error',
+          'No se pudo generar el PDF de la receta. Intenta de nuevo.',
+        );
+      }
+    },
+    [
+      receta,
+      ingredientesEscalados,
+      porcionesSeleccionadas,
+      costoTotalEscalado,
+      costoPorPorcion,
+    ],
+  );
+
+  const exportarPdfCompleto = useCallback(() => {
+    if (!receta) return;
+
+    if (!efectivoPremium) {
+      Alert.alert(
+        '📄 PDF de receta completa es Premium',
+        PREMIUM_COPY.alertaCompartirLista(),
+        [
+          { text: 'Después', style: 'cancel' },
+          { text: 'Ver Premium', onPress: () => router.push('/premium') },
+        ],
+      );
+      return;
+    }
+
     Alert.alert(
-      '📄 PDF de receta completa es Premium',
-      PREMIUM_COPY.alertaCompartirLista(),
+      '¿Compartir o imprimir?',
+      'Diseño oscuro: elegante para WhatsApp.\nFondo blanco: ahorra tinta al imprimir.',
       [
-        { text: 'Después', style: 'cancel' },
-        { text: 'Ver Premium', onPress: () => router.push('/premium') },
+        {
+          text: 'Compartir (oscuro)',
+          onPress: () => {
+            generarPdfConModo('compartir');
+          },
+        },
+        {
+          text: 'Imprimir (blanco)',
+          onPress: () => {
+            generarPdfConModo('imprimir');
+          },
+        },
+        { text: 'Cancelar', style: 'cancel' },
       ],
     );
-    return;
-  }
-
-  try {
-    const [imagenBase64, logoBase64] = await Promise.all([
-      typeof receta.imagen === 'number'
-        ? cargarImagenBase64(receta.imagen)
-        : Promise.resolve(undefined),
-      cargarImagenBase64(LOGO_CHEF_LUNA),
-    ]);
-
-    const html = generarPdfRecetaCompleta({
-      receta,
-      ingredientes: ingredientesEscalados,
-      porciones: porcionesSeleccionadas,
-      costoTotal: costoTotalEscalado,
-      costoPorPorcion,
-      imagenBase64,
-      logoBase64,
-    });
-
-    const res = await generarYCompartirPdf({
-      html,
-      nombreArchivo: `${receta.id}-receta-completa-${Date.now()}.pdf`,
-      dialogTitle: 'Compartir receta completa',
-    });
-
-    if (!res.compartido) {
-      Alert.alert('PDF generado', `Guardado en: ${res.uri}`);
-    }
-  } catch (error) {
-    if (__DEV__) {
-      console.error('Error generando PDF completo:', error);
-    }
-
-    Alert.alert(
-      'Error',
-      'No se pudo generar el PDF de la receta. Intenta de nuevo.',
-    );
-  }
-}, [
-  receta,
-  efectivoPremium,
-  ingredientesEscalados,
-  porcionesSeleccionadas,
-  costoTotalEscalado,
-  costoPorPorcion,
-]);
+  }, [receta, efectivoPremium, generarPdfConModo]);
   // ============ 🥗 NUTRICIÓN ============
   const nutricion = useMemo(() => {
     if (!receta) return null;

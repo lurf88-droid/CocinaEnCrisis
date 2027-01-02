@@ -23,7 +23,7 @@ import type { NutricionSemana } from '@/services/nutricion.service';
 import { PREMIUM_COPY } from '@/constants/premium';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
-const DIAS_SHORT = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const DIAS_SHORT = ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'];
 
 type Props = { nutricion: NutricionSemana };
 type Clase = 'ok' | 'bajo' | 'alto';
@@ -60,27 +60,45 @@ export function NutricionSemanaCard({ nutricion }: Props) {
 
   const prom = nutricion.promedioDiario;
 
-  const kcalObj = perfil?.caloriasDiariasObjetivo ?? 2000;
-  const protObj = perfil?.proteinaDiariaObjetivo ?? 100;
-  const carbObj = perfil?.carbosDiariosObjetivo ?? 250;
-  const grasaObj = perfil?.grasaDiariaObjetivo ?? 65;
-  const fibraObj = (perfil as any)?.fibraDiariaObjetivo ?? 25;
+  // 🆕 acceso directo (perfil nunca es null)
+  const kcalObj = perfil.caloriasDiariasObjetivo;
+  const protObj = perfil.proteinaDiariaObjetivo;
+  const carbObj = perfil.carbosDiariosObjetivo;
+  const grasaObj = perfil.grasaDiariaObjetivo;
+  const fibraObj = perfil.fibraDiariaObjetivo;
 
-  const meta = OBJETIVOS[objetivo];
+  // 🆕 fallback si objetivo llegó corrupto del storage
+  const meta = OBJETIVOS[objetivo] ?? OBJETIVOS['sin-objetivo'];
+
   const kcalCls = clasificar(prom.kcal, kcalObj);
   const diffKcal = prom.kcal - kcalObj;
   const kcalPct = kcalObj > 0 ? Math.min(1, prom.kcal / kcalObj) : 0;
   const sinDatos = prom.kcal === 0;
 
+  // 🆕 color reutilizable
+  const kcalColor =
+    kcalCls === 'ok'
+      ? theme.success
+      : kcalCls === 'alto'
+        ? theme.danger
+        : theme.accent;
+
+  // 🆕 movido antes del score para reutilizarlo
+  const diasConDatos = useMemo(
+    () => DIAS.filter(d => (nutricion.dias[d]?.kcal ?? 0) > 0).length,
+    [nutricion.dias],
+  );
+
   const score = useMemo(() => {
-    if (!efectivoPremium || prom.kcal === 0) return null;
+    if (!efectivoPremium || prom.kcal === 0 || kcalObj <= 0) return null;
     let s = 0;
+
     const ratioKcal = prom.kcal / kcalObj;
     if (ratioKcal >= 0.85 && ratioKcal <= 1.15) s += 40;
     else if (ratioKcal >= 0.7 && ratioKcal <= 1.3) s += 25;
     else if (ratioKcal >= 0.5 && ratioKcal <= 1.5) s += 12;
 
-    const ratioProt = prom.prot / protObj;
+    const ratioProt = protObj > 0 ? prom.prot / protObj : 0;
     if (ratioProt >= 0.9) s += 30;
     else if (ratioProt >= 0.7) s += 20;
     else if (ratioProt >= 0.5) s += 10;
@@ -89,10 +107,18 @@ export function NutricionSemanaCard({ nutricion }: Props) {
     else if (prom.fibra >= 15) s += 12;
     else if (prom.fibra >= 10) s += 6;
 
-    const diasConDatos = DIAS.filter(d => (nutricion.dias[d]?.kcal ?? 0) > 0).length;
-    s += Math.min(10, diasConDatos);
+    // 🆕 escalado: 7 días = 10 pts (antes max 7)
+    s += Math.min(10, Math.round((diasConDatos / 7) * 10));
     return Math.min(100, Math.max(0, s));
-  }, [efectivoPremium, prom, kcalObj, protObj, nutricion.dias]);
+  }, [
+    efectivoPremium,
+    prom.kcal,
+    prom.prot,
+    prom.fibra,
+    kcalObj,
+    protObj,
+    diasConDatos,
+  ]);
 
   const calidad = useMemo(() => {
     if (score === null) return null;
@@ -119,11 +145,6 @@ export function NutricionSemanaCard({ nutricion }: Props) {
     }
     return maxVal > 0 ? { dia: maxDia, kcal: maxVal } : null;
   }, [nutricion.dias]);
-
-  const diasConDatos = useMemo(
-    () => DIAS.filter(d => (nutricion.dias[d]?.kcal ?? 0) > 0).length,
-    [nutricion.dias],
-  );
 
   const tips = useMemo(() => {
     if (!efectivoPremium || sinDatos) return [] as TipItem[];
@@ -176,7 +197,21 @@ export function NutricionSemanaCard({ nutricion }: Props) {
       });
     }
     return arr.slice(0, 3);
-  }, [efectivoPremium, sinDatos, prom, protObj, carbObj, grasaObj, fibraObj, kcalObj, score]);
+  }, [
+    efectivoPremium,
+    sinDatos,
+    prom.prot,
+    prom.fibra,
+    prom.carb,
+    prom.grasa,
+    prom.kcal,
+    protObj,
+    fibraObj,
+    carbObj,
+    grasaObj,
+    kcalObj,
+    score,
+  ]);
 
   const barColor = (kcal: number): string => {
     if (kcal === 0) return theme.divider;
@@ -187,14 +222,20 @@ export function NutricionSemanaCard({ nutricion }: Props) {
   };
 
   const irAPremium = () => {
-    const objLabel = OBJETIVOS[objetivo]?.label;
-    Alert.alert('🥗 Nutrición real es Premium', PREMIUM_COPY.alertaNutricion(objLabel), [
-      { text: 'Después', style: 'cancel' },
-      { text: 'Ver Premium', onPress: () => router.push('/premium') },
-    ]);
+    const objLabel = OBJETIVOS[objetivo]?.label ?? 'tu objetivo';
+    Alert.alert(
+      '🥗 Nutrición real es Premium',
+      PREMIUM_COPY.alertaNutricion(objLabel),
+      [
+        { text: 'Después', style: 'cancel' },
+        { text: 'Ver Premium', onPress: () => router.push('/premium') },
+      ],
+    );
   };
 
   const irAExplorar = (filtro?: string) => {
+    // Cast: /(tabs)/explore no declara tipos de params en el filesystem,
+    // pero el screen los lee vía useLocalSearchParams.
     router.push({
       pathname: '/(tabs)/explore',
       params: filtro ? { filtro } : {},
@@ -204,7 +245,7 @@ export function NutricionSemanaCard({ nutricion }: Props) {
   const explainScore = () => {
     Alert.alert(
       '🎯 Score nutricional',
-      'Mide qué tan cerca estás de tus metas diarias:\n\n• 40 pts — Calorías dentro de tu meta\n• 30 pts — Proteína suficiente\n• 20 pts — Fibra adecuada\n• 10 pts — Días con datos registrados\n\n85+ Excelente · 70+ Bueno · 50+ Aceptable · Menos: Mejorable',
+      'Mide qué tan cerca estás de tus metas diarias:\n\n• 40 pts — Calorías dentro de tu meta\n• 30 pts — Proteína suficiente\n• 20 pts — Fibra adecuada\n• Hasta 10 pts — Días con datos (7/7 = 10 pts)\n\n85+ Excelente · 70+ Bueno · 50+ Aceptable · Menos: Mejorable',
       [{ text: 'Entendido' }],
     );
   };
@@ -222,7 +263,7 @@ export function NutricionSemanaCard({ nutricion }: Props) {
           </View>
           <View style={{ flex: 1 }}>
             <AppText style={[styles.title, { color: theme.text }]}>Nutrición de la semana</AppText>
-            {efectivoPremium && perfil && (
+            {efectivoPremium && (
               <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
                 {meta.emoji} {meta.label} · {diasConDatos}/7 días con datos
               </AppText>
@@ -251,6 +292,8 @@ export function NutricionSemanaCard({ nutricion }: Props) {
           </AppText>
           <Pressable
             onPress={() => irAExplorar()}
+            accessibilityRole="button"
+            accessibilityLabel="Explorar recetas"
             style={({ pressed }) => [
               styles.emptyCta,
               { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
@@ -270,18 +313,8 @@ export function NutricionSemanaCard({ nutricion }: Props) {
               style={[
                 styles.insightRow,
                 {
-                  backgroundColor:
-                    (kcalCls === 'ok'
-                      ? theme.success
-                      : kcalCls === 'alto'
-                      ? theme.danger
-                      : theme.accent) + '14',
-                  borderColor:
-                    (kcalCls === 'ok'
-                      ? theme.success
-                      : kcalCls === 'alto'
-                      ? theme.danger
-                      : theme.accent) + '40',
+                  backgroundColor: kcalColor + '14',
+                  borderColor: kcalColor + '40',
                 },
               ]}
             >
@@ -292,24 +325,12 @@ export function NutricionSemanaCard({ nutricion }: Props) {
               ) : (
                 <TrendingDown size={14} color={theme.accent} strokeWidth={2.5} />
               )}
-              <AppText
-                style={[
-                  styles.insightText,
-                  {
-                    color:
-                      kcalCls === 'ok'
-                        ? theme.success
-                        : kcalCls === 'alto'
-                        ? theme.danger
-                        : theme.accent,
-                  },
-                ]}
-              >
+              <AppText style={[styles.insightText, { color: kcalColor }]}>
                 {kcalCls === 'ok'
                   ? `En meta · ${Math.round(prom.kcal)} kcal/día`
                   : kcalCls === 'alto'
-                  ? `+${Math.abs(diffKcal)} kcal arriba de tu meta`
-                  : `${Math.abs(diffKcal)} kcal abajo de tu meta`}
+                    ? `+${Math.abs(diffKcal)} kcal arriba de tu meta`
+                    : `${Math.abs(diffKcal)} kcal abajo de tu meta`}
               </AppText>
             </View>
           )}
@@ -321,13 +342,16 @@ export function NutricionSemanaCard({ nutricion }: Props) {
                 PROMEDIO DIARIO
               </AppText>
               <View style={styles.heroValueRow}>
-                <AppText style={[styles.heroValue, { color: theme.text }]}>
-                  {prom.kcal.toLocaleString('es-MX')}
-                </AppText>
-                <AppText style={[styles.heroUnit, { color: theme.textMuted }]}>
-                  / {kcalObj.toLocaleString('es-MX')} kcal
-                </AppText>
-              </View>
+  <AppText style={[styles.heroValue, { color: theme.text }]}>
+    {Math.round(prom.kcal).toLocaleString('es-MX')}
+  </AppText>
+  <AppText style={[styles.heroUnit, { color: theme.textMuted }]}>
+    kcal/día
+  </AppText>
+</View>
+<AppText style={[styles.heroMeta, { color: theme.textMuted }]}>
+  Meta: {Math.round(kcalObj).toLocaleString('es-MX')} kcal
+</AppText>
 
               <View style={styles.progressTrack}>
                 <View
@@ -340,60 +364,25 @@ export function NutricionSemanaCard({ nutricion }: Props) {
                   ]}
                 />
               </View>
-              <View style={styles.heroTargetRow}>
-                <Target size={12} color={theme.textMuted} strokeWidth={2.5} />
-                <AppText style={[styles.heroTarget, { color: theme.textMuted }]}>
-                  {Math.round(kcalPct * 100)}% de tu meta diaria
-                </AppText>
-                <View
-                  style={[
-                    styles.heroDiffBadge,
-                    {
-                      backgroundColor:
-                        (kcalCls === 'ok'
-                          ? theme.success
-                          : kcalCls === 'alto'
-                          ? theme.danger
-                          : theme.accent) + '20',
-                    },
-                  ]}
-                >
-                  {diffKcal >= 0 ? (
-                    <TrendingUp
-                      size={10}
-                      color={kcalCls === 'ok' ? theme.success : theme.danger}
-                      strokeWidth={3}
-                    />
-                  ) : (
-                    <TrendingDown
-                      size={10}
-                      color={kcalCls === 'ok' ? theme.success : theme.accent}
-                      strokeWidth={3}
-                    />
-                  )}
-                  <AppText
-                    style={[
-                      styles.heroDiffText,
-                      {
-                        color:
-                          kcalCls === 'ok'
-                            ? theme.success
-                            : kcalCls === 'alto'
-                            ? theme.danger
-                            : theme.accent,
-                      },
-                    ]}
-                  >
-                    {diffKcal >= 0 ? '+' : ''}
-                    {diffKcal}
-                  </AppText>
-                </View>
-              </View>
+             <View style={styles.heroTargetRow}>
+  <Target size={12} color={theme.textMuted} strokeWidth={2.5} />
+  <AppText style={[styles.heroTarget, { color: theme.textMuted }]}>
+    {Math.round(kcalPct * 100)}% de tu meta ·{' '}
+    {diffKcal >= 0
+      ? `+${Math.round(diffKcal).toLocaleString('es-MX')} kcal arriba`
+      : `faltan ${Math.round(Math.abs(diffKcal)).toLocaleString('es-MX')} kcal`}
+  </AppText>
+</View>
             </View>
 
             {/* SCORE */}
             {efectivoPremium && score !== null && calidad ? (
-              <Pressable onPress={explainScore} style={styles.scoreBox}>
+              <Pressable
+                onPress={explainScore}
+                style={styles.scoreBox}
+                accessibilityRole="button"
+                accessibilityLabel={`Score nutricional ${score} de 100. ${calidad.label}. Toca para ver cómo se calcula`}
+              >
                 <View style={[styles.scoreRingOuter, { borderColor: calidad.color + '30' }]}>
                   <View
                     style={[
@@ -415,7 +404,11 @@ export function NutricionSemanaCard({ nutricion }: Props) {
                 </AppText>
               </Pressable>
             ) : !efectivoPremium ? (
-              <View style={[styles.scoreBox, { opacity: 0.5 }]}>
+              <View
+                style={[styles.scoreBox, { opacity: 0.5 }]}
+                accessible
+                accessibilityLabel="Score nutricional bloqueado. Requiere Premium"
+              >
                 <View style={[styles.scoreRingOuter, { borderColor: theme.divider }]}>
                   <View style={[styles.scoreRing, { borderColor: theme.divider }]}>
                     <Lock size={18} color={theme.textMuted} strokeWidth={2.5} />
@@ -426,44 +419,27 @@ export function NutricionSemanaCard({ nutricion }: Props) {
             ) : null}
           </View>
 
-          {/* MACROS */}
-          <View style={styles.macrosBox}>
-            <AppText style={[styles.sectionLabel, { color: theme.textMuted }]}>
-              MACRONUTRIENTES
-            </AppText>
-            <MacroBar
-              kind="prot"
-              value={prom.prot}
-              objetivo={protObj}
-              locked={!efectivoPremium}
-              theme={theme}
-              styles={styles}
-            />
-            <MacroBar
-              kind="carb"
-              value={prom.carb}
-              objetivo={carbObj}
-              locked={!efectivoPremium}
-              theme={theme}
-              styles={styles}
-            />
-            <MacroBar
-              kind="grasa"
-              value={prom.grasa}
-              objetivo={grasaObj}
-              locked={!efectivoPremium}
-              theme={theme}
-              styles={styles}
-            />
-            <MacroBar
-              kind="fibra"
-              value={prom.fibra}
-              objetivo={fibraObj}
-              locked={!efectivoPremium}
-              theme={theme}
-              styles={styles}
-            />
-          </View>
+         {/* MACROS */}
+<View style={styles.macrosBox}>
+  <AppText style={[styles.sectionLabel, { color: theme.textMuted }]}>
+    MACRONUTRIENTES
+  </AppText>
+  {efectivoPremium ? (
+    <>
+      <MacroBar kind="prot" value={prom.prot} objetivo={protObj} locked={false} theme={theme} styles={styles} />
+      <MacroBar kind="carb" value={prom.carb} objetivo={carbObj} locked={false} theme={theme} styles={styles} />
+      <MacroBar kind="grasa" value={prom.grasa} objetivo={grasaObj} locked={false} theme={theme} styles={styles} />
+      <MacroBar kind="fibra" value={prom.fibra} objetivo={fibraObj} locked={false} theme={theme} styles={styles} />
+    </>
+  ) : (
+    <View style={[styles.macrosLockedBox, { backgroundColor: theme.inputBg, borderColor: theme.cardBorder }]}>
+      <Lock size={16} color={theme.textMuted} strokeWidth={2} />
+      <AppText style={[styles.macrosLockedText, { color: theme.textMuted }]}>
+        Proteína, carbohidratos, grasa y fibra diarios
+      </AppText>
+    </View>
+  )}
+</View>
 
           {/* DÍA POR DÍA */}
           {efectivoPremium && (
@@ -545,14 +521,14 @@ export function NutricionSemanaCard({ nutricion }: Props) {
                   t.kind === 'warning'
                     ? theme.accent
                     : t.kind === 'success'
-                    ? theme.success
-                    : theme.textMuted;
+                      ? theme.success
+                      : theme.textMuted;
                 const Icon =
                   t.kind === 'success'
                     ? CheckCircle2
                     : t.kind === 'warning'
-                    ? AlertTriangle
-                    : Info;
+                      ? AlertTriangle
+                      : Info;
                 return (
                   <View
                     key={i}
@@ -571,6 +547,8 @@ export function NutricionSemanaCard({ nutricion }: Props) {
                     {t.accion && (
                       <Pressable
                         onPress={() => irAExplorar(t.filtro)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t.accion}
                         style={({ pressed }) => [
                           styles.tipButton,
                           { backgroundColor: color, opacity: pressed ? 0.75 : 1 },
@@ -592,6 +570,8 @@ export function NutricionSemanaCard({ nutricion }: Props) {
           {!efectivoPremium && (
             <Pressable
               onPress={irAPremium}
+              accessibilityRole="button"
+              accessibilityLabel="Desbloquear nutrición real con Premium"
               style={({ pressed }) => [
                 styles.lockCta,
                 { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 },
@@ -648,11 +628,13 @@ function MacroBar({ kind, value, objetivo, locked, theme, styles }: MacroBarProp
     <View style={styles.macroRow}>
       <View style={styles.macroHeader}>
         <View style={styles.macroLabelRow}>
-          <View style={[styles.macroDot, { backgroundColor: baseColor }]}>
-            <AppText style={styles.macroDotText}>{short}</AppText>
-          </View>
-          <AppText style={[styles.macroLabel, { color: theme.text }]}>{full}</AppText>
-        </View>
+  <View style={[styles.macroDot, { backgroundColor: baseColor }]}>
+    <AppText style={styles.macroDotText}>{short}</AppText>
+  </View>
+  <AppText style={[styles.macroLabel, { color: theme.text }]} numberOfLines={1}>
+    {full}
+  </AppText>
+</View>
         <View style={styles.macroRight}>
           <AppText
             style={[styles.macroValue, { color: locked ? theme.textMuted : statusColor }]}
@@ -783,8 +765,8 @@ function createStyles(theme: ThemeColors) {
       gap: 6,
       marginTop: 6,
     },
-    heroValue: { fontSize: 38, fontWeight: '900', letterSpacing: -0.5 },
-    heroUnit: { fontSize: 14, fontWeight: '700' },
+   heroValue: { fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
+heroUnit: { fontSize: 16, fontWeight: '700' },
     progressTrack: {
       height: 10,
       borderRadius: 5,
@@ -833,7 +815,7 @@ function createStyles(theme: ThemeColors) {
     scoreOf: { fontSize: 10, fontWeight: '700' },
     scoreLabel: { fontSize: 11, fontWeight: '800', marginTop: 6 },
 
-    // Section label (sin marginBottom, se maneja por contenedor)
+    // Section label
     sectionLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
 
     // Macros
@@ -853,7 +835,7 @@ function createStyles(theme: ThemeColors) {
       justifyContent: 'center',
     },
     macroDotText: { fontSize: 10, fontWeight: '900', color: '#fff' },
-    macroLabel: { fontSize: 13, fontWeight: '700' },
+    macroLabel: { fontSize: 13, fontWeight: '700',flex: 1  },
     macroRight: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
     macroValue: { fontSize: 14, fontWeight: '900' },
     macroObj: { fontSize: 11, fontWeight: '600' },
@@ -941,5 +923,15 @@ function createStyles(theme: ThemeColors) {
       marginTop: 8,
     },
     lockCtaText: { fontSize: 13, fontWeight: '800' },
+    heroMeta: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+    macrosLockedBox: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 10,
+  padding: 14,
+  borderRadius: 14,
+  borderWidth: 1,
+},
+macrosLockedText: { fontSize: 12, fontWeight: '700', flex: 1 },
   });
 }

@@ -52,10 +52,7 @@ const BENEFICIOS = [
   {
     icon: 'school' as const,
     titulo: 'Academia completa',
-    // ⚠️ VERIFICAR: ¿realmente tienes 36 lecciones? Si no, ajusta el número
-    // o usa un claim sin número ("Formación completa de cocina con Salsas
-    // Madre, Cocina del Mundo y Chef Avanzado"). Google Play puede rechazar
-    // apps con claims numéricos que no coinciden con la realidad.
+    // Confirmado: 20 técnicas (TECNICAS) + 30 lecciones nuevas = 50 lecciones reales.
    desc: 'Formación completa de chef: Fundamentos, Cocina Mexicana, Salsas Madre, Cocina del Mundo y Chef Avanzado',
   },
 ];

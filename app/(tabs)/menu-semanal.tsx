@@ -66,15 +66,16 @@ const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
 type DiaSemana = typeof DIAS[number];
 type RecetaConCosto = NonNullable<ReturnType<typeof useCiudad>['recetasConCosto']>[number];
 type Theme = ReturnType<typeof useTheme>['colors'];
-type TipoMenu = 'todos' | 'vegetariano' | 'sinGluten';
+type TipoMenu = 'todos' | 'vegetariano' | 'vegano' | 'sinGluten' | 'sinLacteos';
 type TipoSlot = 'comida' | 'bebida';
 
 const TIPOS_MENU: { key: TipoMenu; label: string; emoji: string }[] = [
   { key: 'todos', label: 'Todos', emoji: '🍽️' },
   { key: 'vegetariano', label: 'Vegetariano', emoji: '🥬' },
+  { key: 'vegano', label: 'Vegano', emoji: '🌱' },
   { key: 'sinGluten', label: 'Sin gluten', emoji: '🌾' },
+  { key: 'sinLacteos', label: 'Sin lácteos', emoji: '🥛' },
 ];
-
 function normalizarTexto(texto: string): string {
   return texto.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
@@ -370,18 +371,20 @@ export default function MenuSemanalScreen() {
   const [editandoPresupuesto, setEditandoPresupuesto] = useState(false);
   const [mostrarWow, setMostrarWow] = useState(false);
   const [generandoPdf, setGenerandoPdf] = useState(false);
-
-  const recetasConCosto = useMemo(() => {
-    const prefsEfectivas =
-      tipoMenu === 'todos'
-        ? preferences
-        : {
-            ...preferences,
-            ...(tipoMenu === 'vegetariano' && { vegetariano: true }),
-            ...(tipoMenu === 'sinGluten' && { sinGluten: true }),
-          };
-    return aplicarPreferenciasAlimenticias(recetasConCostoRaw, prefsEfectivas);
-  }, [recetasConCostoRaw, preferences, tipoMenu]);
+  const [generandoSemana, setGenerandoSemana] = useState(false);
+ const recetasConCosto = useMemo(() => {
+  const prefsEfectivas =
+    tipoMenu === 'todos'
+      ? preferences
+      : {
+          ...preferences,
+          ...(tipoMenu === 'vegetariano' && { vegetariano: true }),
+          ...(tipoMenu === 'vegano' && { vegano: true }),
+          ...(tipoMenu === 'sinGluten' && { sinGluten: true }),
+          ...(tipoMenu === 'sinLacteos' && { sinLacteos: true }),
+        };
+  return aplicarPreferenciasAlimenticias(recetasConCostoRaw, prefsEfectivas);
+}, [recetasConCostoRaw, preferences, tipoMenu]);
 
   const prefsActivas = useMemo(() => {
     const arr: string[] = [];
@@ -392,19 +395,22 @@ export default function MenuSemanalScreen() {
     return arr;
   }, [preferences]);
 
-  const stats = useMemo(() => {
-    let total = 0;
-    let planificados = 0;
-    let sinCosto = 0;
-    let porciones = 0;
-    let bebidasPlanificadas = 0;
-    const recetas: RecetaConCosto[] = [];
+const stats = useMemo(() => {
+  let total = 0;
+  let planificados = 0;
+  let sinCosto = 0;
+  let porciones = 0;
+  let comidasPlanificadas = 0;
+  let bebidasPlanificadas = 0;
+  const recetas: RecetaConCosto[] = [];
 
-    for (const dia of DIAS) {
-      const idComida = menu[dia];
-      const idBebida = bebidas[dia];
+  for (const dia of DIAS) {
+    const idComida = menu[dia];
+    const idBebida = bebidas[dia];
 
-      if (idComida || idBebida) planificados++;
+    if (idComida || idBebida) planificados++;
+    if (idComida) comidasPlanificadas++;
+    
 
       if (idComida) {
         const r = recetasConCostoRaw.find((x) => x?.id === idComida);
@@ -434,6 +440,7 @@ export default function MenuSemanalScreen() {
       totalSemanal: total,
       recetasSeleccionadas: recetas,
       diasPlanificados: planificados,
+       comidasPlanificadas,
       diasLibres: DIAS.length - planificados,
       recetasSinCosto: sinCosto,
       totalPorciones: porciones,
@@ -442,16 +449,17 @@ export default function MenuSemanalScreen() {
     };
   }, [menu, bebidas, recetasConCostoRaw, presupuesto]);
 
-  const {
-    totalSemanal,
-    recetasSeleccionadas,
-    diasPlanificados,
-    diasLibres,
-    recetasSinCosto,
-    totalPorciones,
-    bebidasPlanificadas,
-    restante,
-  } = stats;
+const {
+  totalSemanal,
+  recetasSeleccionadas,
+  diasPlanificados,
+  diasLibres,
+  recetasSinCosto,
+  totalPorciones,
+  comidasPlanificadas,
+  bebidasPlanificadas,
+  restante,
+} = stats;
 
   const indiceHoyVal = useMemo(() => indiceHoy(), []);
 
@@ -701,8 +709,8 @@ export default function MenuSemanalScreen() {
   // ✨ GENERAR SEMANA CON CHEF LUNA
   // ======================================================
 
-  const handleGenerarSemanaPro = useCallback(async () => {
-    if (semanaConfirmada) return;
+    const handleGenerarSemanaPro = useCallback(async () => {
+    if (semanaConfirmada || generandoSemana) return;
 
     const { ok } = puedeGenerar(isPremium);
     if (!ok) {
@@ -733,99 +741,104 @@ export default function MenuSemanalScreen() {
       return;
     }
 
-    const resultadosRaw = buscarRecetas(ingredientes, presupuesto);
-    const resultados = aplicarPreferenciasAlimenticias(resultadosRaw, preferences);
-    const diasOcupados = DIAS.filter(d => menu[d] || bebidas[d]) as DiaSemana[];
+    setGenerandoSemana(true);
+    try {
+      const resultadosRaw = buscarRecetas(ingredientes, presupuesto);
+      const resultados = aplicarPreferenciasAlimenticias(resultadosRaw, preferences);
+      const diasOcupados = DIAS.filter((d) => menu[d]) as DiaSemana[];
 
-    const propuesta = generarSemana({
-      resultados,
-      presupuesto,
-      diasOcupados,
-    });
-
-  if (!propuesta) {
-  // Fallback: usar generador aleatorio simple para no dejar sin menú
-  generarMenuAutomatico(false);
-  Alert.alert(
-    'Menú generado',
-    'No se pudo optimizar con Chef Luna, pero armamos una combinación con lo disponible. Puedes ajustar manualmente.',
-  );
-  return;
-}
-
-    propuesta.dias.forEach(d => {
-      asignarReceta(d.dia, d.recetaId);
-    });
-
-    const bebidasPool = resultados.filter(
-      (r) =>
-        r?.id &&
-        Number.isFinite(r.costoTotal) &&
-        r.costoTotal > 0 &&
-        esBebida(r.categoria),
-    );
-
-    if (bebidasPool.length > 0) {
-      const costoComidasExistentes = DIAS.reduce((sum, dia) => {
-        const id = menu[dia];
-        if (!id) return sum;
-        const r = recetasConCostoRaw.find(x => x.id === id);
-        return sum + (r && Number.isFinite(r.costoTotal) ? r.costoTotal : 0);
-      }, 0);
-
-      const costoComidasNuevas = propuesta.dias.reduce((sum, d) => {
-        const rec = resultados.find(r => r.id === d.recetaId);
-        return sum + (rec && Number.isFinite(rec.costoTotal) ? rec.costoTotal : 0);
-      }, 0);
-
-      let disponibleBebidas = Math.max(
-        0,
-        presupuesto - costoComidasExistentes - costoComidasNuevas,
-      );
-
-      const bebidasOrdenadas = [...bebidasPool].sort(
-        (a, b) => a.costoTotal - b.costoTotal,
-      );
-      const bebidasUsadas = new Set<string>();
-
-      propuesta.dias.forEach(d => {
-        if (bebidas[d.dia]) return;
-
-        const distinta = bebidasOrdenadas.find(
-          b => !bebidasUsadas.has(b.id) && b.costoTotal <= disponibleBebidas,
-        );
-
-        if (distinta) {
-          bebidasUsadas.add(distinta.id);
-          disponibleBebidas -= distinta.costoTotal;
-          asignarBebida(d.dia, distinta.id);
-          return;
-        }
-
-        const cualquier = bebidasOrdenadas.find(
-          b => b.costoTotal <= disponibleBebidas,
-        );
-
-        if (cualquier) {
-          disponibleBebidas -= cualquier.costoTotal;
-          asignarBebida(d.dia, cualquier.id);
-        }
+      const propuesta = generarSemana({
+        resultados,
+        presupuesto,
+        diasOcupados,
       });
+
+      if (!propuesta) {
+        generarMenuAutomatico(false);
+        Alert.alert(
+          'Menú generado',
+          'No se pudo optimizar con Chef Luna, pero armamos una combinación con lo disponible. Puedes ajustar manualmente.',
+        );
+        return;
+      }
+
+      propuesta.dias.forEach((d) => {
+        asignarReceta(d.dia, d.recetaId);
+      });
+
+      const bebidasPool = resultados.filter(
+        (r) =>
+          r?.id &&
+          Number.isFinite(r.costoTotal) &&
+          r.costoTotal > 0 &&
+          esBebida(r.categoria),
+      );
+
+      if (bebidasPool.length > 0) {
+        const costoComidasExistentes = DIAS.reduce((sum, dia) => {
+          const id = menu[dia];
+          if (!id) return sum;
+          const r = recetasConCostoRaw.find((x) => x.id === id);
+          return sum + (r && Number.isFinite(r.costoTotal) ? r.costoTotal : 0);
+        }, 0);
+
+        const costoComidasNuevas = propuesta.dias.reduce((sum, d) => {
+          const rec = resultados.find((r) => r.id === d.recetaId);
+          return sum + (rec && Number.isFinite(rec.costoTotal) ? rec.costoTotal : 0);
+        }, 0);
+
+        let disponibleBebidas = Math.max(
+          0,
+          presupuesto - costoComidasExistentes - costoComidasNuevas,
+        );
+
+        const bebidasOrdenadas = [...bebidasPool].sort(
+          (a, b) => a.costoTotal - b.costoTotal,
+        );
+        const bebidasUsadas = new Set<string>();
+
+        propuesta.dias.forEach((d) => {
+          if (bebidas[d.dia]) return;
+
+          const distinta = bebidasOrdenadas.find(
+            (b) => !bebidasUsadas.has(b.id) && b.costoTotal <= disponibleBebidas,
+          );
+
+          if (distinta) {
+            bebidasUsadas.add(distinta.id);
+            disponibleBebidas -= distinta.costoTotal;
+            asignarBebida(d.dia, distinta.id);
+            return;
+          }
+
+          const cualquier = bebidasOrdenadas.find(
+            (b) => b.costoTotal <= disponibleBebidas,
+          );
+
+          if (cualquier) {
+            disponibleBebidas -= cualquier.costoTotal;
+            asignarBebida(d.dia, cualquier.id);
+          }
+        });
+      }
+
+      await guardarGeneracion({
+        generadaEn: propuesta.generadaEn,
+        ahorroEstimado: propuesta.ahorroEstimado,
+        costoTotal: propuesta.costoTotal,
+        costoCompra: propuesta.costoCompra,
+        valorDespensa: propuesta.valorDespensa,
+        diasCount: propuesta.dias.length,
+        recetasUsadas: propuesta.dias.map((d) => d.recetaId),
+      });
+
+      setMostrarWow(true);
+    } finally {
+      setGenerandoSemana(false);
     }
-
-    await guardarGeneracion({
-      generadaEn: propuesta.generadaEn,
-      ahorroEstimado: propuesta.ahorroEstimado,
-      costoTotal: propuesta.costoTotal,
-      costoCompra: propuesta.costoCompra,
-      valorDespensa: propuesta.valorDespensa,
-      diasCount: propuesta.dias.length,
-      recetasUsadas: propuesta.dias.map(d => d.recetaId),
-    });
-
-    setMostrarWow(true);
   }, [
     semanaConfirmada,
+    generandoSemana,
     puedeGenerar,
     isPremium,
     presupuesto,
@@ -840,7 +853,6 @@ export default function MenuSemanalScreen() {
     guardarGeneracion,
     handleAutoGenerar,
   ]);
-
   // ======================================================
   // ✅ CONFIRMAR MENÚ
   // ======================================================
@@ -1082,8 +1094,8 @@ export default function MenuSemanalScreen() {
     (dia: DiaSemana, index: number) => {
       const idReceta = menu[dia];
       const idBebida = bebidas[dia];
-      const receta = idReceta ? recetasConCosto.find((r) => r?.id === idReceta) ?? null : null;
-      const bebida = idBebida ? recetasConCosto.find((r) => r?.id === idBebida) ?? null : null;
+      const receta = idReceta ? recetasConCostoRaw.find((r) => r?.id === idReceta) ?? null : null;
+      const bebida = idBebida ? recetasConCostoRaw.find((r) => r?.id === idBebida) ?? null : null;
       return (
         <DayCard
           key={dia}
@@ -1105,6 +1117,7 @@ export default function MenuSemanalScreen() {
     [
       menu,
       bebidas,
+        recetasConCostoRaw,
       recetasConCosto,
       indiceHoyVal,
       semanaConfirmada,
@@ -1153,12 +1166,16 @@ export default function MenuSemanalScreen() {
           )}
         </View>
         <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
-          {semanaConfirmada
-            ? 'Tu menú está listo. ¡A cocinar!'
-            : diasPlanificados === 0
-              ? 'Aún no has planificado ningún día'
-              : `${diasPlanificados} de 7 días · ${bebidasPlanificadas} bebidas`}
-        </AppText>
+  {semanaConfirmada
+    ? 'Tu menú está listo. ¡A cocinar!'
+    : diasPlanificados === 0
+      ? 'Aún no has planificado ningún día'
+      : `${diasPlanificados} de 7 días · ${comidasPlanificadas} ${
+          comidasPlanificadas === 1 ? 'comida' : 'comidas'
+        } · ${bebidasPlanificadas} ${
+          bebidasPlanificadas === 1 ? 'bebida' : 'bebidas'
+        }`}
+</AppText>
       </View>
 
       <View style={styles.tipoMenuSection}>
@@ -1221,6 +1238,24 @@ export default function MenuSemanalScreen() {
             </View>
             <AppText style={[styles.budgetAmount, { color: theme.text }]}>{formatearPrecio(presupuesto)}</AppText>
           </View>
+                  {presupuesto > 0 && (
+          <View style={[styles.budgetTrack, { backgroundColor: theme.divider }]}>
+            <View
+              style={[
+                styles.budgetFill,
+                {
+                  width: `${Math.min(100, (totalSemanal / presupuesto) * 100)}%`,
+                  backgroundColor:
+                    restante < 0
+                      ? theme.danger
+                      : restante === 0
+                        ? theme.accent
+                        : theme.success,
+                },
+              ]}
+            />
+          </View>
+        )}
         </View>
         {diasPlanificados > 0 && (
           <>
@@ -1259,23 +1294,27 @@ export default function MenuSemanalScreen() {
 
       {!semanaConfirmada && (
         <>
-          <TouchableOpacity
+                    <TouchableOpacity
             style={[
               styles.smartButton,
               { backgroundColor: theme.accent, borderColor: theme.accent },
+              generandoSemana && { opacity: 0.7 },
             ]}
             onPress={handleGenerarSemanaPro}
             activeOpacity={0.86}
+            disabled={generandoSemana}
           >
             <Sparkles size={22} color={theme.primaryText} strokeWidth={2.5} />
             <View style={{ flex: 1 }}>
               <AppText style={[styles.smartButtonText, { color: theme.primaryText }]}>
-                Generar semana con Chef Luna
+                {generandoSemana ? 'Chef Luna está armando tu semana…' : 'Generar semana con Chef Luna'}
               </AppText>
               <AppText style={[styles.smartButtonHint, { color: theme.primaryText }]}>
-                {isPremium
-                  ? 'Optimiza con tu despensa · sin límite'
-                  : `${puedeGenerar(isPremium).restantes}/${puedeGenerar(isPremium).limite} gratis este mes · Premium ilimitado`}
+                {generandoSemana
+                  ? 'Optimizando con tu despensa y presupuesto'
+                  : isPremium
+                    ? 'Optimiza con tu despensa · sin límite'
+                    : `${puedeGenerar(isPremium).restantes}/${puedeGenerar(isPremium).limite} gratis este mes · Premium ilimitado`}
               </AppText>
             </View>
           </TouchableOpacity>
@@ -1615,5 +1654,17 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row', alignItems: 'center', gap: 4,
       paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: theme.success,
     },
-    completadoText: { color: theme.primaryText, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+        completadoText: { color: theme.primaryText, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+
+    budgetTrack: {
+      height: 6,
+      borderRadius: 3,
+      overflow: 'hidden',
+      marginTop: 12,
+    },
+    budgetFill: {
+      height: '100%',
+      borderRadius: 3,
+    },
   });
+  

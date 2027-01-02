@@ -1,13 +1,16 @@
-
+// utils/generarPdfReceta.ts (o el nombre real de tu archivo)
 import type { Receta } from '@/types/receta';
 import { obtenerIngrediente } from '@/data/catalogo-ingredientes';
 import { formatearPrecio } from '@/data/recetas';
+import { formatearCantidad } from '@/utils/escalarReceta';
 
 type IngredienteEscalado = {
   id: string;
   cantidad: number;
   unidad: string;
 };
+
+export type ModoPdf = 'compartir' | 'imprimir';
 
 type DatosPdfReceta = {
   receta: Receta;
@@ -17,6 +20,8 @@ type DatosPdfReceta = {
   costoPorPorcion: number;
   imagenBase64?: string;
   logoBase64?: string;
+  /** 'compartir' = azul elegante (WhatsApp) · 'imprimir' = fondo blanco */
+  modo?: ModoPdf;
 };
 
 function escaparHtml(valor: unknown): string {
@@ -28,6 +33,490 @@ function escaparHtml(valor: unknown): string {
     .replace(/'/g, '&#039;');
 }
 
+
+
+// ======================================================
+// 🎨 PALETAS (AZUL ELEGANTE vs IMPRESIÓN BLANCA)
+// ======================================================
+
+function generarCss(modo: ModoPdf): string {
+  const impresion = modo === 'imprimir';
+
+  const p = impresion
+    ? {
+        bg: '#ffffff',
+        card: '#ffffff',
+        cardBorder: '#e5e7eb',
+        text: '#1f2937',
+        textSoft: '#4b5563',
+        muted: '#6b7280',
+        accent: '#b45309',
+        accentSoft: '#92400e',
+        statBg: '#f9fafb',
+        statBorder: '#e5e7eb',
+        tableHead: '#f3f4f6',
+        tableBorder: '#e5e7eb',
+        rowBorder: '#e5e7eb',
+        detailBg: '#f9fafb',
+        detailText: '#374151',
+        green: '#15803d',
+        red: '#b91c1c',
+        blue: '#1d4ed8',
+        footerBorder: '#e5e7eb',
+        h1: '#111827',
+        h2: '#b45309',
+        h3: '#1f2937',
+        badgeBg: '#fef3c7',
+        badgeText: '#92400e',
+      }
+    : {
+        bg: '#101321',
+        card: '#181d30',
+        cardBorder: '#30364b',
+        text: '#f1eee7',
+        textSoft: '#c1c3cc',
+        muted: '#9296a5',
+        accent: '#d6b66b',
+        accentSoft: '#f1d99b',
+        statBg: '#20263b',
+        statBorder: '#343b53',
+        tableHead: '#292f45',
+        tableBorder: '#343b53',
+        rowBorder: '#30364a',
+        detailBg: '#242a3e',
+        detailText: '#e0e0e4',
+        green: '#9bc6a0',
+        red: '#e99b91',
+        blue: '#9bc6e4',
+        footerBorder: '#343b53',
+        h1: '#f7f2e8',
+        h2: '#d6b66b',
+        h3: '#f2e8d2',
+        badgeBg: '#2b2318',
+        badgeText: '#f1d99b',
+      };
+
+  return `
+    @page {
+      size: A4;
+      margin: 11mm 12mm;
+      background: ${p.bg};
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: ${p.bg};
+      color: ${p.text};
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    body {
+      padding: 0;
+    }
+
+   .portada {
+        background: ${p.card};
+        border: 1px solid ${p.cardBorder};
+        border-radius: 14px;
+        padding: 11px 13px;
+        text-align: center;
+        margin-bottom: 8px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+ .logo {
+        display: block;
+        width: 88px;
+        height: 88px;
+        object-fit: contain;
+        margin: 0 auto 4px;
+      }
+
+
+    .marca {
+        color: ${p.accent};
+        font-size: 9px;
+        font-weight: bold;
+        letter-spacing: 4px;
+        margin-bottom: 4px;
+      }
+
+     h1 {
+        color: ${p.h1};
+        font-size: 23px;
+        line-height: 1.15;
+        margin: 2px 0 4px;
+      }
+
+
+   .descripcion {
+        color: ${p.textSoft};
+        font-size: 10.5px;
+        line-height: 1.4;
+        margin: 0 auto 6px;
+        max-width: 460px;
+      }
+
+  .foto {
+        display: block;
+        width: 100%;
+        height: 320px;
+        object-fit: cover;
+        border-radius: 10px;
+        margin: 6px auto 0;
+      }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 14px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+      .stat {
+        flex: 1;
+        text-align: center;
+        background: ${p.statBg};
+        border: 1px solid ${p.statBorder};
+        border-radius: 10px;
+        padding: 6px 5px;
+      }
+
+    .stat strong {
+      display: block;
+      color: ${p.text};
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+
+    .stat span {
+      color: ${p.accent};
+      font-size: 8px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .bloque {
+        margin: 10px 0;
+      }
+    .bloque-ingredientes {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+     h2 {
+        color: ${p.h2};
+        font-size: 14px;
+        letter-spacing: .5px;
+        margin: 0 0 6px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid ${p.rowBorder};
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+
+    h3 {
+      color: ${p.h3};
+      font-size: 12px;
+      margin: 0 0 5px;
+    }
+
+    p {
+      margin: 5px 0;
+    }
+
+    .bloque > p {
+      color: ${p.textSoft};
+    }
+
+  table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin-top: 4px;
+        background: ${p.card};
+        border: 1px solid ${p.tableBorder};
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+   thead {
+        display: table-header-group;
+      }
+
+  th {
+  background: ${p.tableHead};
+  color: ${p.accent};
+  text-align: left;
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  padding: 5px 8px;
+  border: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: 1px solid ${p.tableBorder};
+}
+  th + th {
+  border-left: none;
+}
+td {
+        padding: 4.5px 8px;
+        border-top: none;
+        border-left: none;
+        border-right: none;
+        border-bottom: 1px solid ${p.rowBorder};
+        font-size: 10.5px;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .ingrediente-nombre {
+      color: ${p.text};
+    }
+
+    .indice {
+      color: ${p.accent};
+      font-size: 9px;
+      font-weight: bold;
+      margin-right: 7px;
+    }
+
+    .cantidad {
+      text-align: right;
+      color: ${p.accentSoft};
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .paso {
+      display: flex;
+      gap: 10px;
+      margin: 10px 0;
+      padding: 10px;
+      background: ${p.card};
+      border: 1px solid ${p.rowBorder};
+      border-radius: 9px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .paso-numero {
+      background: ${p.accent};
+      color: ${impresion ? '#ffffff' : '#101321'};
+      border-radius: 50%;
+      width: 25px;
+      height: 25px;
+      min-width: 25px;
+      text-align: center;
+      line-height: 25px;
+      font-weight: bold;
+      font-size: 11px;
+    }
+
+    .paso-contenido {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .paso-contenido > p {
+      color: ${p.textSoft};
+    }
+
+    .etiqueta {
+      font-size: 9px;
+      font-weight: bold;
+    }
+
+    .tiempo {
+      color: ${p.accent} !important;
+    }
+
+    .detalle {
+      padding: 7px 9px;
+      margin-top: 7px;
+      border-radius: 6px;
+      background: ${p.detailBg};
+    }
+
+    .detalle strong {
+      display: block;
+      font-size: 8px;
+      letter-spacing: .8px;
+      margin-bottom: 2px;
+    }
+
+    .detalle p {
+      color: ${p.detailText};
+      font-size: 10px;
+    }
+
+    .consejo strong,
+    .senal strong {
+      color: ${p.green};
+    }
+
+    .error strong {
+      color: ${p.red};
+    }
+
+    .rescate strong {
+      color: ${p.blue};
+    }
+
+    .nota {
+      background: ${p.statBg};
+      border: 1px solid ${p.statBorder};
+      border-left: 3px solid ${p.accent};
+      border-radius: 7px;
+      padding: 10px;
+      margin: 8px 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .nota h3 {
+      color: ${p.accent};
+    }
+
+    .nota p {
+      color: ${p.textSoft};
+    }
+
+    ul {
+      padding-left: 18px;
+      margin: 6px 0;
+    }
+
+    li {
+      color: ${p.textSoft};
+      margin-bottom: 5px;
+    }
+
+    li strong {
+      color: ${p.accentSoft};
+    }
+
+    .tarjetas-senales {
+      display: flex;
+      gap: 7px;
+    }
+
+    .tarjetas-senales > div {
+      flex: 1;
+      background: ${p.statBg};
+      border: 1px solid ${p.statBorder};
+      border-radius: 8px;
+      padding: 9px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .tarjetas-senales strong {
+      color: ${p.accent};
+      font-size: 9px;
+      letter-spacing: 1px;
+    }
+
+    .tarjetas-senales p {
+      color: ${p.textSoft};
+      font-size: 10px;
+    }
+
+    .costos {
+      background: ${p.statBg};
+      border: 1px solid ${p.statBorder};
+      border-radius: 12px;
+      padding: 13px;
+      margin-top: 16px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .costos h2 {
+      margin-top: 0;
+    }
+
+    .costos p {
+      color: ${p.textSoft};
+    }
+
+    .costo-total {
+      color: ${p.accent} !important;
+      font-size: 23px;
+      font-weight: bold;
+      margin: 5px 0;
+    }
+
+    .costo-porcion {
+      color: ${p.text} !important;
+      font-size: 11px;
+    }
+
+    .footer {
+      text-align: center;
+      color: ${p.muted};
+      border-top: 1px solid ${p.footerBorder};
+      margin-top: 17px;
+      padding-top: 9px;
+      font-size: 9px;
+    }
+
+    .footer strong {
+      color: ${p.accent};
+      letter-spacing: 1px;
+    }
+
+    .badge-porcion {
+      display: inline-block;
+      background: ${p.badgeBg};
+      color: ${p.badgeText};
+      font-size: 9px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    @media print {
+      html, body {
+        background: ${p.bg} !important;
+      }
+
+      .portada,
+      .stats,
+      .paso,
+      .nota,
+      .costos,
+      .tarjetas-senales,
+      table {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  `;
+}
+
+// ======================================================
+// 📄 GENERAR HTML COMPLETO
+// ======================================================
+
 export function generarPdfRecetaCompleta({
   receta,
   ingredientes,
@@ -36,50 +525,69 @@ export function generarPdfRecetaCompleta({
   costoPorPorcion,
   imagenBase64,
   logoBase64,
+  modo = 'compartir',
 }: DatosPdfReceta): string {
   const nombreIngrediente = (id: string) =>
     obtenerIngrediente(id)?.nombre ?? id;
 
-  const listaIngredientes = ingredientes.map((item, index) => `
-    <tr>
-      <td class="ingrediente-nombre">
-        <span class="indice">${String(index + 1).padStart(2, '0')}</span>
-        ${escaparHtml(nombreIngrediente(item.id))}
-      </td>
-      <td class="cantidad">
-        ${escaparHtml(item.cantidad)} ${escaparHtml(item.unidad)}
-      </td>
-    </tr>
-  `).join('');
+  const listaIngredientes = ingredientes
+    .map((item, index) => {
+   const cantidadTexto = formatearCantidad(item.cantidad, item.unidad);
 
-  const pasos = receta.pasos.map((paso) => `
-    <section class="paso">
-      <div class="paso-numero">${escaparHtml(paso.numero)}</div>
-      <div class="paso-contenido">
-        <h3>${escaparHtml(paso.titulo)}</h3>
-        <p>${escaparHtml(paso.descripcion)}</p>
-        ${paso.tiempo ? `<p class="etiqueta tiempo">⏱ ${escaparHtml(paso.tiempo)}</p>` : ''}
-        ${paso.consejo ? `<div class="detalle consejo"><strong>CONSEJO DEL CHEF</strong><p>${escaparHtml(paso.consejo)}</p></div>` : ''}
-        ${paso.señalCorrecta ? `<div class="detalle senal"><strong>SEÑAL DE ÉXITO</strong><p>${escaparHtml(paso.señalCorrecta)}</p></div>` : ''}
-        ${paso.errorEvitar ? `<div class="detalle error"><strong>EVITA ESTO</strong><p>${escaparHtml(paso.errorEvitar)}</p></div>` : ''}
-        ${paso.rescate ? `<div class="detalle rescate"><strong>SI ALGO SALE MAL</strong><p>${escaparHtml(paso.rescate)}</p></div>` : ''}
-      </div>
-    </section>
-  `).join('');
+      return `
+        <tr>
+          <td class="ingrediente-nombre">
+            <span class="indice">${String(index + 1).padStart(2, '0')}</span>
+            ${escaparHtml(nombreIngrediente(item.id))}
+          </td>
+          <td class="cantidad">
+            ${escaparHtml(cantidadTexto)}
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
 
-  const sustituciones = (receta.sustituciones ?? []).map((item) => `
-    <li>
-      <strong>${escaparHtml(nombreIngrediente(item.falta))}</strong>
-      <span>${escaparHtml(item.reemplazo)}</span>
-    </li>
-  `).join('');
+  const pasos = receta.pasos
+    .map(
+      (paso) => `
+      <section class="paso">
+        <div class="paso-numero">${escaparHtml(paso.numero)}</div>
+        <div class="paso-contenido">
+          <h3>${escaparHtml(paso.titulo)}</h3>
+          <p>${escaparHtml(paso.descripcion)}</p>
+          ${paso.tiempo ? `<p class="etiqueta tiempo">⏱ ${escaparHtml(paso.tiempo)}</p>` : ''}
+          ${paso.consejo ? `<div class="detalle consejo"><strong>CONSEJO DEL CHEF</strong><p>${escaparHtml(paso.consejo)}</p></div>` : ''}
+          ${paso.señalCorrecta ? `<div class="detalle senal"><strong>SEÑAL DE ÉXITO</strong><p>${escaparHtml(paso.señalCorrecta)}</p></div>` : ''}
+          ${paso.errorEvitar ? `<div class="detalle error"><strong>EVITA ESTO</strong><p>${escaparHtml(paso.errorEvitar)}</p></div>` : ''}
+          ${paso.rescate ? `<div class="detalle rescate"><strong>SI ALGO SALE MAL</strong><p>${escaparHtml(paso.rescate)}</p></div>` : ''}
+        </div>
+      </section>
+    `,
+    )
+    .join('');
 
-  const rescates = (receta.rescates ?? []).map((item) => `
-    <li>
-      <strong>${escaparHtml(item.problema)}</strong>
-      <span>${escaparHtml(item.solucion)}</span>
-    </li>
-  `).join('');
+  const sustituciones = (receta.sustituciones ?? [])
+    .map(
+      (item) => `
+      <li>
+        <strong>${escaparHtml(nombreIngrediente(item.falta))}</strong>
+        <span>${escaparHtml(item.reemplazo)}</span>
+      </li>
+    `,
+    )
+    .join('');
+
+  const rescates = (receta.rescates ?? [])
+    .map(
+      (item) => `
+      <li>
+        <strong>${escaparHtml(item.problema)}</strong>
+        <span>${escaparHtml(item.solucion)}</span>
+      </li>
+    `,
+    )
+    .join('');
 
   const historia = receta.historiaChef
     ? `<section class="bloque"><h2>Historia de la receta</h2><p>${escaparHtml(receta.historiaChef)}</p></section>`
@@ -97,12 +605,16 @@ export function generarPdfRecetaCompleta({
     receta.chefFinal ? ['Mensaje final', receta.chefFinal] : null,
   ].filter((item): item is [string, string] => item !== null);
 
-  const notasHtml = notas.map(([titulo, contenido]) => `
-    <div class="nota">
-      <h3>${escaparHtml(titulo)}</h3>
-      <p>${escaparHtml(contenido)}</p>
-    </div>
-  `).join('');
+  const notasHtml = notas
+    .map(
+      ([titulo, contenido]) => `
+      <div class="nota">
+        <h3>${escaparHtml(titulo)}</h3>
+        <p>${escaparHtml(contenido)}</p>
+      </div>
+    `,
+    )
+    .join('');
 
   const senales = receta.señalesExito
     ? `
@@ -125,382 +637,7 @@ export function generarPdfRecetaCompleta({
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <style>
-      @page {
-        size: A4;
-        margin: 11mm 12mm;
-        background: #101321;
-      }
-
-      * {
-        box-sizing: border-box;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      html, body {
-        margin: 0;
-        padding: 0;
-        background: #101321;
-        color: #f1eee7;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 11px;
-        line-height: 1.5;
-      }
-
-      body {
-        padding: 0;
-      }
-
-      .portada {
-        background: #181d30;
-        border: 1px solid #30364b;
-        border-radius: 15px;
-        padding: 17px;
-        text-align: center;
-        margin-bottom: 12px;
-        page-break-inside: avoid;
-      }
-
-      .logo {
-        display: block;
-        width: 66px;
-        height: 66px;
-        object-fit: contain;
-        margin: 0 auto 7px;
-      }
-
-      .marca {
-        color: #d6b66b;
-        font-size: 10px;
-        font-weight: bold;
-        letter-spacing: 4px;
-        margin-bottom: 7px;
-      }
-
-      h1 {
-        color: #f7f2e8;
-        font-size: 25px;
-        line-height: 1.2;
-        margin: 5px 0 8px;
-      }
-
-      .descripcion {
-        color: #c1c3cc;
-        font-size: 11px;
-        margin: 0 auto 10px;
-        max-width: 450px;
-      }
-
-      .foto {
-        display: block;
-        width: 100%;
-        height: 205px;
-        object-fit: cover;
-        border-radius: 10px;
-        margin: 10px auto 0;
-      }
-
-      .stats {
-        display: flex;
-        gap: 8px;
-        margin: 10px 0 14px;
-        page-break-inside: avoid;
-      }
-
-      .stat {
-        flex: 1;
-        text-align: center;
-        background: #20263b;
-        border: 1px solid #343b53;
-        border-radius: 10px;
-        padding: 9px 5px;
-      }
-
-      .stat strong {
-        display: block;
-        color: #f5f0e6;
-        font-size: 15px;
-        margin-bottom: 3px;
-      }
-
-      .stat span {
-        color: #d6b66b;
-        font-size: 8px;
-        font-weight: bold;
-        letter-spacing: 1px;
-      }
-
-      .bloque {
-        margin: 15px 0;
-      }
-
-      h2 {
-        color: #d6b66b;
-        font-size: 15px;
-        letter-spacing: .5px;
-        margin: 0 0 9px;
-        padding-bottom: 6px;
-        border-bottom: 1px solid #3b4052;
-        break-after: avoid;
-        page-break-after: avoid;
-      }
-
-      h3 {
-        color: #f2e8d2;
-        font-size: 12px;
-        margin: 0 0 5px;
-      }
-
-      p {
-        margin: 5px 0;
-      }
-
-      .bloque > p {
-        color: #d1d1d5;
-      }
-
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 5px;
-        background: #181d30;
-        border: 1px solid #343b53;
-        border-radius: 8px;
-      }
-
-      thead {
-        display: table-header-group;
-      }
-
-      th {
-        background: #292f45;
-        color: #d6b66b;
-        text-align: left;
-        font-size: 9px;
-        letter-spacing: 1px;
-      }
-
-      th, td {
-        padding: 7px 9px;
-        border-bottom: 1px solid #30364a;
-      }
-
-      tr {
-        page-break-inside: avoid;
-        break-inside: avoid;
-      }
-
-      .ingrediente-nombre {
-        color: #eeeae1;
-      }
-
-      .indice {
-        color: #d6b66b;
-        font-size: 9px;
-        font-weight: bold;
-        margin-right: 7px;
-      }
-
-      .cantidad {
-        text-align: right;
-        color: #f1d99b;
-        font-weight: bold;
-        white-space: nowrap;
-      }
-
-      .paso {
-        display: flex;
-        gap: 10px;
-        margin: 10px 0;
-        padding: 10px;
-        background: #181d30;
-        border: 1px solid #30364a;
-        border-radius: 9px;
-        page-break-inside: avoid;
-        break-inside: avoid;
-      }
-
-      .paso-numero {
-        background: #d6b66b;
-        color: #101321;
-        border-radius: 50%;
-        width: 25px;
-        height: 25px;
-        min-width: 25px;
-        text-align: center;
-        line-height: 25px;
-        font-weight: bold;
-        font-size: 11px;
-      }
-
-      .paso-contenido {
-        flex: 1;
-        min-width: 0;
-      }
-
-      .paso-contenido > p {
-        color: #d1d1d8;
-      }
-
-      .etiqueta {
-        font-size: 9px;
-        font-weight: bold;
-      }
-
-      .tiempo {
-        color: #d6b66b !important;
-      }
-
-      .detalle {
-        padding: 7px 9px;
-        margin-top: 7px;
-        border-radius: 6px;
-        background: #242a3e;
-      }
-
-      .detalle strong {
-        display: block;
-        font-size: 8px;
-        letter-spacing: .8px;
-        margin-bottom: 2px;
-      }
-
-      .detalle p {
-        color: #e0e0e4;
-        font-size: 10px;
-      }
-
-      .consejo strong,
-      .senal strong {
-        color: #9bc6a0;
-      }
-
-      .error strong {
-        color: #e99b91;
-      }
-
-      .rescate strong {
-        color: #9bc6e4;
-      }
-
-      .nota {
-        background: #20263b;
-        border: 1px solid #343b53;
-        border-left: 3px solid #d6b66b;
-        border-radius: 7px;
-        padding: 10px;
-        margin: 8px 0;
-        page-break-inside: avoid;
-        break-inside: avoid;
-      }
-
-      .nota h3 {
-        color: #d6b66b;
-      }
-
-      .nota p {
-        color: #d1d1d8;
-      }
-
-      ul {
-        padding-left: 18px;
-        margin: 6px 0;
-      }
-
-      li {
-        color: #d5d5dc;
-        margin-bottom: 5px;
-      }
-
-      li strong {
-        color: #e5cb8c;
-      }
-
-      .tarjetas-senales {
-        display: flex;
-        gap: 7px;
-      }
-
-      .tarjetas-senales > div {
-        flex: 1;
-        background: #20263b;
-        border: 1px solid #343b53;
-        border-radius: 8px;
-        padding: 9px;
-        page-break-inside: avoid;
-      }
-
-      .tarjetas-senales strong {
-        color: #d6b66b;
-        font-size: 9px;
-        letter-spacing: 1px;
-      }
-
-      .tarjetas-senales p {
-        color: #d1d1d8;
-        font-size: 10px;
-      }
-
-      .costos {
-        background: #20263b;
-        border: 1px solid #454b60;
-        border-radius: 12px;
-        padding: 13px;
-        margin-top: 16px;
-        page-break-inside: avoid;
-        break-inside: avoid;
-      }
-
-      .costos h2 {
-        margin-top: 0;
-      }
-
-      .costos p {
-        color: #d1d1d8;
-      }
-
-      .costo-total {
-        color: #d6b66b !important;
-        font-size: 23px;
-        font-weight: bold;
-        margin: 5px 0;
-      }
-
-      .costo-porcion {
-        color: #f1eee7 !important;
-        font-size: 11px;
-      }
-
-      .footer {
-        text-align: center;
-        color: #9296a5;
-        border-top: 1px solid #343b53;
-        margin-top: 17px;
-        padding-top: 9px;
-        font-size: 9px;
-      }
-
-      .footer strong {
-        color: #d6b66b;
-        letter-spacing: 1px;
-      }
-
-      @media print {
-        html, body {
-          background: #101321 !important;
-        }
-
-        .portada,
-        .stats,
-        .paso,
-        .nota,
-        .costos,
-        .tarjetas-senales,
-        table {
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-        }
-      }
+      ${generarCss(modo)}
     </style>
   </head>
 
@@ -553,7 +690,7 @@ export function generarPdfRecetaCompleta({
       </section>
     ` : ''}
 
-    <section class="bloque">
+    <section class="bloque bloque-ingredientes">
       <h2>Ingredientes</h2>
 
       <table>
@@ -616,11 +753,11 @@ export function generarPdfRecetaCompleta({
       </p>
     </section>
 
- <div class="footer">
-  <strong>CHEF LUNA</strong>
-  <p>Aprende, cocina y perfecciona tu técnica.</p>
-  Tu escuela de cocina digital.
-</div>
+    <div class="footer">
+      <strong>CHEF LUNA</strong>
+      <p>Aprende, cocina y perfecciona tu técnica.</p>
+      Tu escuela de cocina digital.
+    </div>
   </body>
   </html>
   `;

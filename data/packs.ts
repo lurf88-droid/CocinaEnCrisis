@@ -117,7 +117,7 @@ export interface PackResuelto {
  * UI pueda ocultarlo o mostrar error.
  */
 export function resolverPacks(
-  catalogo: IngredienteCatalogo[] = CATALOGO_INGREDIENTES,
+ catalogo: IngredienteCatalogo[] = [...CATALOGO_INGREDIENTES],
 ): PackResuelto[] {
   return PACKS.map((pack) => {
     const ids: string[] = [];

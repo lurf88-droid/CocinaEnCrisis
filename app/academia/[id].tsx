@@ -137,8 +137,7 @@ export default function LeccionScreen() {
           <AppText style={styles.premiumGateDesc}>{leccion.descripcion}</AppText>
 
           <View style={styles.premiumGateFeatures}>
-            {[
-              'Acceso a esta y 20+ lecciones premium',
+            {['Acceso a esta y 30+ lecciones premium',
               'Salsas Madre, Cocina del Mundo y Chef Avanzado',
               'Técnicas de nivel profesional',
               'Sin anuncios · sin límites',

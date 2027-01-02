@@ -4,20 +4,18 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
-  Alert,
 } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Check, Crown, FlaskConical } from 'lucide-react-native';
+import { ArrowLeft, Check, Crown } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
 import { useTheme, THEMES, ThemeId } from '@/context/ThemeContext';
 import { usePremium } from '@/context/PremiumContext';
 
-// 🎨 TEMAS GRATIS — los primeros 4 de `allThemes` son gratis.
-// Si quieres otros, reordena `allThemes` en ThemeContext o ajusta
-// el conteo aquí.
-const TEMAS_GRATIS_COUNT = 4;
+// 👇 Los únicos temas gratis de base. El resto se desbloquea con
+// logros (unlockTheme desde LogrosProvider) o con Premium.
+const TEMAS_BASE_GRATIS: ThemeId[] = ['dark', 'cream'];
 
 export default function TemasScreen() {
   const {
@@ -25,39 +23,30 @@ export default function TemasScreen() {
     colors: theme,
     unlockedThemes,
     setTheme,
-    unlockTheme,
     allThemes,
   } = useTheme();
   const { isPremium, esBeta } = usePremium();
   const efectivoPremium = isPremium || esBeta;
 
-  // ¿Es uno de los 4 temas gratis (por posición)?
-  const esTemaGratis = (temaId: ThemeId): boolean => {
-    const idx = allThemes.findIndex((t) => t.id === temaId);
-    return idx >= 0 && idx < TEMAS_GRATIS_COUNT;
-  };
-
-  // ¿Está desbloqueado? Premium desbloquea todo; si no, los 4 gratis
-  // y los que ya se hubieran desbloqueado antes (compat con logros).
+  // 👇 Igual que en ThemeContext: la fuente de verdad es unlockedThemes
   const estaDesbloqueado = (temaId: ThemeId): boolean => {
     if (efectivoPremium) return true;
-    if (esTemaGratis(temaId)) return true;
-    if (unlockedThemes.includes(temaId)) return true;
-    return false;
+    return unlockedThemes.includes(temaId);
   };
 
-  // 🧪 Solo dev: desbloquea todos los temas
-  const desbloquearTodoDev = async () => {
-    for (const t of allThemes) {
-      if (!unlockedThemes.includes(t.id as ThemeId)) {
-        await unlockTheme(t.id as ThemeId);
-      }
-    }
-    Alert.alert('Modo prueba', 'Todos los temas han sido desbloqueados.');
-  };
+  const esTemaBaseGratis = (temaId: ThemeId): boolean =>
+    TEMAS_BASE_GRATIS.includes(temaId);
 
-  const gratisCount = Math.min(TEMAS_GRATIS_COUNT, allThemes.length);
-  const bloqueados = allThemes.filter((t) => !estaDesbloqueado(t.id as ThemeId)).length;
+  const esTemaLogro = (temaId: ThemeId): boolean =>
+    !esTemaBaseGratis(temaId) && unlockedThemes.includes(temaId);
+
+  const gratisCount = TEMAS_BASE_GRATIS.length;
+  const logroCount = unlockedThemes.filter(
+    (id) => !TEMAS_BASE_GRATIS.includes(id),
+  ).length;
+  const bloqueados = allThemes.filter(
+    (t) => !estaDesbloqueado(t.id as ThemeId),
+  ).length;
 
   return (
     <Screen style={styles.container}>
@@ -82,33 +71,8 @@ export default function TemasScreen() {
       <AppText style={[styles.subtitle, { color: theme.textMuted }]}>
         {efectivoPremium
           ? 'Tienes todos los temas desbloqueados con Premium. Elige el que más te guste.'
-          : `Tienes ${gratisCount} temas gratis disponibles. Desbloquea los ${bloqueados} restantes con Premium.`}
+          : `Tienes ${gratisCount} temas gratis${logroCount > 0 ? ` y ${logroCount} desbloqueados por logros` : ''}. Cocina recetas para desbloquear más o desbloquea los ${bloqueados} restantes con Premium.`}
       </AppText>
-
-      {/* 🧪 BOTÓN SOLO DEV */}
-      {__DEV__ && (
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={desbloquearTodoDev}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            backgroundColor: theme.iconBg,
-            borderWidth: 1,
-            borderColor: theme.accent,
-            borderRadius: 14,
-            paddingVertical: 12,
-            marginBottom: 18,
-          }}
-        >
-          <FlaskConical size={16} color={theme.accent} />
-          <AppText style={{ color: theme.accent, fontWeight: '900', fontSize: 12 }}>
-            MODO PRUEBA: Desbloquear todos los temas
-          </AppText>
-        </TouchableOpacity>
-      )}
 
       {/* TARJETAS */}
       <View style={{ gap: 16 }}>
@@ -116,7 +80,8 @@ export default function TemasScreen() {
           const tColors = THEMES[t.id];
           const unlocked = estaDesbloqueado(t.id as ThemeId);
           const active = mode === t.id;
-          const gratis = esTemaGratis(t.id as ThemeId);
+          const baseGratis = esTemaBaseGratis(t.id as ThemeId);
+          const porLogro = esTemaLogro(t.id as ThemeId);
 
           return (
             <View
@@ -213,11 +178,11 @@ export default function TemasScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                 <AppText style={{ fontSize: 28 }}>{t.emoji}</AppText>
                 <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <AppText style={{ color: tColors.text, fontSize: 17, fontWeight: '900' }}>
                       {t.label}
                     </AppText>
-                    {gratis && !efectivoPremium && (
+                    {baseGratis && !efectivoPremium && (
                       <View
                         style={{
                           paddingHorizontal: 6,
@@ -240,6 +205,29 @@ export default function TemasScreen() {
                         </AppText>
                       </View>
                     )}
+                    {porLogro && !efectivoPremium && (
+                      <View
+                        style={{
+                          paddingHorizontal: 6,
+                          paddingVertical: 2,
+                          borderRadius: 6,
+                          borderWidth: 1,
+                          borderColor: tColors.accent,
+                          backgroundColor: tColors.iconBg,
+                        }}
+                      >
+                        <AppText
+                          style={{
+                            color: tColors.accent,
+                            fontSize: 8,
+                            fontWeight: '900',
+                            letterSpacing: 0.5,
+                          }}
+                        >
+                          LOGRO
+                        </AppText>
+                      </View>
+                    )}
                   </View>
 
                   {active && (
@@ -251,14 +239,14 @@ export default function TemasScreen() {
                     <AppText style={{ color: tColors.textMuted, fontSize: 11, marginTop: 2, fontWeight: '600' }}>
                       {efectivoPremium
                         ? 'Desbloqueado con Premium'
-                        : gratis
+                        : baseGratis
                           ? 'Incluido gratis'
-                          : 'Disponible para ti'}
+                          : 'Desbloqueado por logro'}
                     </AppText>
                   )}
                   {!unlocked && (
                     <AppText style={{ color: tColors.textMuted, fontSize: 11, marginTop: 2, fontWeight: '600' }}>
-                      🔒 Bloqueado · Premium
+                      🔒 Bloqueado · Logro o Premium
                     </AppText>
                   )}
                 </View>

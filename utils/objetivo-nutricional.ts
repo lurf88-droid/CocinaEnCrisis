@@ -19,6 +19,8 @@ export type PerfilNutricional = {
   proteinaDiariaObjetivo: number;
   carbosDiariosObjetivo: number;
   grasaDiariaObjetivo: number;
+  /** Objetivo diario de fibra en gramos */
+  fibraDiariaObjetivo: number;
 };
 
 export type AnalisisNutricional = {
@@ -88,9 +90,11 @@ export function calcularObjetivos(
   caloriasBase: number = 2000,
 ): PerfilNutricional {
   let kcal = caloriasBase;
-  let protPct = 0.25; // 25% de kcal en proteína
+  let protPct = 0.25;
   let carbPct = 0.45;
   let grasaPct = 0.30;
+  // 🆕 objetivo de fibra en gramos por día
+  let fibraG = 25;
 
   switch (objetivo) {
     case 'bajar-peso':
@@ -98,6 +102,7 @@ export function calcularObjetivos(
       protPct = 0.30;
       carbPct = 0.40;
       grasaPct = 0.30;
+      fibraG = 25;
       break;
 
     case 'mantener':
@@ -105,6 +110,7 @@ export function calcularObjetivos(
       protPct = 0.25;
       carbPct = 0.45;
       grasaPct = 0.30;
+      fibraG = 25;
       break;
 
     case 'ganar-musculo':
@@ -112,6 +118,7 @@ export function calcularObjetivos(
       protPct = 0.35;
       carbPct = 0.45;
       grasaPct = 0.20;
+      fibraG = 25;
       break;
 
     case 'saludable':
@@ -119,6 +126,7 @@ export function calcularObjetivos(
       protPct = 0.25;
       carbPct = 0.50;
       grasaPct = 0.25;
+      fibraG = 30; // 🆕 más énfasis en fibra
       break;
 
     case 'sin-objetivo':
@@ -127,6 +135,7 @@ export function calcularObjetivos(
       protPct = 0.20;
       carbPct = 0.50;
       grasaPct = 0.30;
+      fibraG = 25;
       break;
   }
 
@@ -140,6 +149,7 @@ export function calcularObjetivos(
     proteinaDiariaObjetivo: Math.round(protG),
     carbosDiariosObjetivo: Math.round(carbG),
     grasaDiariaObjetivo: Math.round(grasaG),
+    fibraDiariaObjetivo: fibraG,
   };
 }
 
@@ -154,8 +164,12 @@ export function analizarSemana(
   const diffKcal = promedioDiario.kcal - perfil.caloriasDiariasObjetivo;
   const diffProt = promedioDiario.prot - perfil.proteinaDiariaObjetivo;
 
-  // Calcular cumplimiento
-  const pctKcal = Math.abs(diffKcal) / perfil.caloriasDiariasObjetivo;
+  // 🔒 Guard contra división por cero
+  const pctKcal =
+    perfil.caloriasDiariasObjetivo > 0
+      ? Math.abs(diffKcal) / perfil.caloriasDiariasObjetivo
+      : 0;
+
   let nivel: 'excelente' | 'bueno' | 'aceptable' | 'mejorable';
   if (pctKcal <= 0.05) nivel = 'excelente';
   else if (pctKcal <= 0.10) nivel = 'bueno';
@@ -197,8 +211,9 @@ export function analizarSemana(
       break;
 
     case 'saludable':
-      if (promedioDiario.fibra < 25) {
-        recomendacion = `Fibra baja (${promedioDiario.fibra}g). Agrega más verduras y leguminosas.`;
+      // 🆕 usa el objetivo del perfil en vez de 25 hardcodeado
+      if (promedioDiario.fibra < perfil.fibraDiariaObjetivo) {
+        recomendacion = `Fibra baja (${promedioDiario.fibra}g vs ${perfil.fibraDiariaObjetivo}g). Agrega más verduras y leguminosas.`;
       } else {
         recomendacion = 'Buen balance. Sigue con variedad de verduras y proteínas.';
       }

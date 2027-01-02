@@ -22,9 +22,11 @@ import { useIngredientes } from '@/context/IngredientesContext';
 import { useTheme, type ThemeColors } from '@/context/ThemeContext';
 import { CATALOGO_INGREDIENTES } from '@/data/catalogo-ingredientes';
 import { resolverIngredienteId } from '@/utils/resolverIngrediente';
-
+import Constants from 'expo-constants';
+// ✅ Después
 const CONTACT_EMAIL = 'lurf88@gmail.com';
-const USER_AGENT = `ChefLuna/1.0.5 (com.lunacode.cocinaencrisis) - ${CONTACT_EMAIL}`;
+const APP_VERSION = Constants.expoConfig?.version ?? '1.0.12';
+const USER_AGENT = `ChefLuna/${APP_VERSION} (com.lunacode.cocinaencrisis) - ${CONTACT_EMAIL}`;
 const CACHE_KEY = '@chef_luna_scanner_cache';
 const CACHE_TTL = 1000 * 60 * 60 * 24 * 7;
 
